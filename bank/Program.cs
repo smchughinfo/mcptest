@@ -25,7 +25,9 @@ builder.Services.ConfigureApplicationCookie(o =>
     o.Cookie.HttpOnly = true;
     o.Cookie.SameSite = SameSiteMode.Lax;
 });
+builder.Services.AddAuthorization();
 builder.Services.AddAntiforgery();
+builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
 
 var app = builder.Build();
 
@@ -40,7 +42,7 @@ using (var scope = app.Services.CreateScope())
     if (await users.FindByIdAsync(aliceId) is null)
     {
         var alice = new IdentityUser { Id = aliceId, UserName = "alice@bank.test", Email = "alice@bank.test" };
-        var pw = builder.Configuration["Bank:AlicePassword"] ?? "alice-demo-pass";
+        var pw = builder.Configuration["Bank:AlicePassword"] ?? "alice-demo-pass1";
         var r = await users.CreateAsync(alice, pw);
         if (!r.Succeeded) throw new Exception("Seeding Alice failed: " + string.Join("; ", r.Errors.Select(e => e.Code)));
     }
