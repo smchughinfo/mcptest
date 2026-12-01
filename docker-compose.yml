@@ -1,0 +1,8 @@
+services:
+  bank:
+    build: ./bank
+    ports: ["5080:8080"]
+    volumes: ["bank-data:/data"]
+    restart: unless-stopped
+volumes:
+  bank-data:
