@@ -5,6 +5,7 @@ set -euo pipefail
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 MSG="${1:-mcptest update}"
 python3 "$REPO/mcptest/tools/snapshot.py"
+python3 "$REPO/mcptest/tools/dbsnapshot.py" || echo "(keeping previous BankDB snapshot)"
 cd "$REPO"
 git fetch -q origin
 W="$(mktemp -d)/wt"
@@ -14,8 +15,10 @@ mkdir -p "$W/mcptest"
 # copy only our own paths (excludes build output and databases)
 (cd mcptest && tar --exclude=bin --exclude=obj --exclude='*.db' --exclude='*.db-*' -cf - .) | (cd "$W/mcptest" && tar -xf -)
 cp static/mcptest.html static/mcptest-files.json "$W/static/"
+[ -f static/mcptest-db.json ] && cp static/mcptest-db.json "$W/static/"
 cd "$W"
 git add mcptest static/mcptest.html static/mcptest-files.json static/staticwebapp.config.json
+[ -f static/mcptest-db.json ] && git add static/mcptest-db.json
 if git diff --cached --quiet; then echo "nothing to publish"; exit 0; fi
 git commit -q -m "$MSG
 
