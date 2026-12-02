@@ -1,0 +1,63 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Platform.Auth;
+using Platform.Data;
+using Platform.Services;
+using Platform.Tools;
+
+namespace Platform.Startup;
+
+public static class ServiceRegistration
+{
+    public const string ReadPolicy = "RecommendationsRead";
+
+    /// <summary>Registers everything the platform needs: database, token validation, the scope policy, MCP.</summary>
+    public static void AddPlatformServices(this WebApplicationBuilder builder)
+    {
+        var auth = builder.Configuration.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions();
+        builder.Services.Configure<AuthOptions>(builder.Configuration.GetSection("Auth"));
+        if (auth.DevKeyDir is not null) DevKeys.EnsureKeys(auth.DevKeyDir);   // before IssuerKeys loads the public key
+
+        AddDatabase(builder);
+        AddTokenValidation(builder.Services, auth);
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddScoped<CallerAccessor>();
+        builder.Services.AddScoped<IRecommendationService, StubRecommendationService>();
+
+        builder.Services.AddMcpServer()
+            .WithHttpTransport(o => o.Stateless = true)    // no sessions: every request carries its own token and stands alone
+            .WithTools<RecommendationTools>();
+    }
+
+    private static void AddDatabase(WebApplicationBuilder builder)
+    {
+        var dbPath = builder.Configuration["Platform:DbPath"] ?? "platform.db";
+        builder.Services.AddDbContext<PlatformDb>(o => o.UseSqlite($"Data Source={dbPath}"));
+    }
+
+    private static void AddTokenValidation(IServiceCollection services, AuthOptions auth)
+    {
+        services.AddSingleton<IssuerKeys>();
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+
+        // Configured via DI (not inline) so the key resolver can use the app's single IssuerKeys instance.
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme).Configure<IssuerKeys>((o, keys) =>
+        {
+            o.MapInboundClaims = false;                     // keep claim names as written in the token ("sub", not a long URI)
+            o.RequireHttpsMetadata = false;
+            o.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateIssuer = true,  ValidIssuers = auth.Issuers.Select(i => i.Issuer).ToList(),
+                ValidateAudience = true, ValidAudience = auth.Audience,
+                ValidateLifetime = true, RequireExpirationTime = true, ClockSkew = TimeSpan.FromSeconds(30),
+                ValidateIssuerSigningKey = true, RequireSignedTokens = true,
+                ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
+                IssuerSigningKeyResolver = (_, token, _, _) => keys.For(token.Issuer),
+            };
+        });
+        services.AddAuthorization(o => o.AddPolicy(ReadPolicy, p => p
+            .RequireAuthenticatedUser()
+            .RequireAssertion(ctx => (ctx.User.FindFirst("scope")?.Value ?? "").Split(' ').Contains(auth.RequiredScope))));
+    }
+}

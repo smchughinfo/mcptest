@@ -1,0 +1,26 @@
+using Microsoft.EntityFrameworkCore;
+using Platform.Auth;
+using Platform.Data;
+using Platform.Domain;
+
+namespace Platform.Startup;
+
+public static class DatabaseSeeder
+{
+    // Alice's id matches the bank's fixed id, so the demo data lines up once the bank issues the tokens.
+    private const string AliceSubject = "11111111-1111-1111-1111-111111111111";
+
+    public static async Task SeedDatabaseAsync(this WebApplication app)
+    {
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDb>();
+        db.Database.EnsureCreated();   // demo shortcut: no migrations
+
+        var issuer = app.Configuration.GetSection("Auth").Get<AuthOptions>()!.Issuers.First().Issuer;
+        if (!await db.MemberProfiles.AnyAsync(m => m.Issuer == issuer && m.Subject == AliceSubject))
+        {
+            db.MemberProfiles.Add(new MemberProfile { Issuer = issuer, Subject = AliceSubject, CreatedAt = DateTime.UtcNow });
+            await db.SaveChangesAsync();
+        }
+    }
+}

@@ -1,0 +1,27 @@
+using Platform.Auth;
+using Platform.Startup;
+
+// Platform API: the product. MCP over HTTP, one tool, partner rules enforced in code (no LLM in the core).
+// Step 2: skeleton + stub recommendations behind real token validation.
+
+// Dev helper: `dotnet Platform.dll mint-token sub=... scope=...` prints a locally signed test token (see Auth/DevKeys.cs).
+if (args.FirstOrDefault() == "mint-token")
+{
+    var cfg = new ConfigurationBuilder().AddJsonFile("appsettings.json").AddEnvironmentVariables().Build();
+    return DevKeys.RunCli(args.Skip(1).ToArray(), cfg.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions());
+}
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddPlatformServices();          // Startup/ServiceRegistration.cs
+
+var app = builder.Build();
+await app.SeedDatabaseAsync();          // Startup/DatabaseSeeder.cs
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+app.MapMcp("/mcp").RequireAuthorization(ServiceRegistration.ReadPolicy);   // token + scope required on every MCP call
+
+app.Run();
+return 0;

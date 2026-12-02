@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""No-AI test client for the platform API. Mints dev tokens inside the container, calls /mcp with curl.exe
+(Docker's published ports aren't reachable from WSL), and checks auth + tool behavior. Exit 1 on any FAIL."""
+import base64, json, subprocess, sys, uuid, sqlite3, os
+
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5090"
+CONTAINER = "mcptest-platform-1"
+fails = 0
+
+def mint(**kv):
+    args = [f"{k}={v}" for k, v in kv.items()]
+    return subprocess.check_output(["docker.exe", "exec", CONTAINER, "dotnet", "Platform.dll", "mint-token", *args]).decode().strip()
+
+def post(body, token=None):
+    cmd = ["curl.exe", "-s", "-m", "15", "-w", "\n%{http_code}", "-X", "POST", BASE + "/mcp", "-H", "Content-Type: application/json",
+           "-H", "Accept: application/json, text/event-stream", "--data-binary", "@-"]
+    if token is not None: cmd += ["-H", f"Authorization: Bearer {token}"]
+    out = subprocess.run(cmd, input=json.dumps(body).encode(), capture_output=True).stdout.decode()
+    text, _, code = out.rpartition("\n")
+    data = None
+    for line in text.splitlines():
+        if line.startswith("data:"): data = json.loads(line[5:])
+    return int(code), data
+
+def rpc(method, params=None, token=None, id=1):
+    body = {"jsonrpc": "2.0", "id": id, "method": method}
+    if params is not None: body["params"] = params
+    return post(body, token)
+
+def call(args, token):
+    code, data = rpc("tools/call", {"name": "get_recommendations", "arguments": args}, token)
+    if code != 200 or not data or "result" not in data: return code, None, data
+    res = data["result"]
+    payload = None if res.get("isError") else json.loads(res["content"][0]["text"])
+    return code, payload, res
+
+def check(name, ok, detail=""):
+    global fails
+    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  ({detail})"))
+    fails += 0 if ok else 1
+
+good = mint()
+
+# ---- health + auth gate ----
+health = subprocess.run(["curl.exe", "-s", "-m", "10", BASE + "/health"], capture_output=True).stdout.decode()
+check("health", health == '{"status":"ok"}', health)
+check("no token -> 401", rpc("tools/list")[0] == 401)
+check("garbage token -> 401", rpc("tools/list", token="not.a.jwt")[0] == 401)
+check("expired token -> 401", rpc("tools/list", token=mint(minutes=-10))[0] == 401)
+check("wrong audience -> 401", rpc("tools/list", token=mint(aud="some-other-api"))[0] == 401)
+check("untrusted issuer -> 401", rpc("tools/list", token=mint(iss="https://evil.test"))[0] == 401)
+h, p, s = good.split(".")
+claims = json.loads(base64.urlsafe_b64decode(p + "=="))
+claims["sub"] = "99999999-9999-9999-9999-999999999999"
+forged = ".".join([h, base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("="), s])
+check("tampered payload (bad signature) -> 401", rpc("tools/list", token=forged)[0] == 401)
+none_hdr = base64.urlsafe_b64encode(b'{"alg":"none","typ":"JWT"}').decode().rstrip("=")
+check("alg=none token -> 401", rpc("tools/list", token=f"{none_hdr}.{p}.")[0] == 401)
+check("wrong scope -> 403", rpc("tools/list", token=mint(scope="something:else"))[0] == 403)
+
+# ---- the tool surface ----
+code, data = rpc("tools/list", token=good)
+tools = data["result"]["tools"] if data else []
+check("exactly one tool: get_recommendations", [t["name"] for t in tools] == ["get_recommendations"], str([t["name"] for t in tools]))
+props = {k.lower() for t in tools for k in t["inputSchema"].get("properties", {})}
+check("no memberId/bankId/partner arguments", not ({"memberid", "bankid", "partnerid", "partner", "member", "bank"} & props), str(props))
+
+# ---- behavior ----
+c, r, _ = call({}, good)
+check("no args -> all 6, partner from issuer, stub flagged", c == 200 and r and len(r["recommendations"]) == 6 and r["partner"] == "partner-dev" and r["stub"], str(r))
+c, r, _ = call({"categories": ["alaska"]}, good)
+check("categories narrow (case-insensitive)", r and {x["category"] for x in r["recommendations"]} == {"Alaska"} and len(r["recommendations"]) == 2, str(r))
+c, r, _ = call({"maxPricePerPerson": 900}, good)
+check("max price narrows", r and r["recommendations"] and all(x["pricePerPerson"] <= 900 for x in r["recommendations"]), str(r))
+c, r, _ = call({"categories": ["Caribbean"], "maxPricePerPerson": 800}, good)
+check("both preferences intersect", r and [x["id"] for x in r["recommendations"]] == ["cr-004"], str(r))
+c, r, _ = call({"categories": ["Nowhere"]}, good)
+check("unknown category -> empty list, not an error", c == 200 and r is not None and r["recommendations"] == [], str(r))
+
+# ---- untrusted input ----
+for name, args in [("11 categories", {"categories": ["a"] * 11}), ("category with markup", {"categories": ["<script>"]}),
+                   ("overlong category", {"categories": ["x" * 41]}), ("negative price", {"maxPricePerPerson": -5}), ("price too large", {"maxPricePerPerson": 10**7})]:
+    c, r, raw = call(args, good)
+    check(f"rejects {name}", r is None and raw is not None and raw.get("isError") is True, str(raw)[:120])
+c, r, raw = call({"memberId": "someone-else", "bankId": "other-bank"}, good)
+check("extra memberId/bankId arguments can't change identity", (r is None) or r["partner"] == "partner-dev", str(r))
+
+# ---- identity comes from the token only ----
+new_sub = str(uuid.uuid4())
+c, r, _ = call({}, mint(sub=new_sub))
+check("new valid member can call", c == 200 and r is not None, str(r))
+win_tmp = subprocess.check_output(["cmd.exe", "/c", "echo %TEMP%"], cwd="/mnt/c").decode().strip()
+for suffix in ("", "-wal", "-shm"):    # WAL mode: recent writes live in the -wal file
+    subprocess.run(["docker.exe", "cp", f"{CONTAINER}:/data/platform.db{suffix}", win_tmp + "\\platform-test.db" + suffix], capture_output=True)
+wsl = subprocess.check_output(["wslpath", "-u", win_tmp + "\\platform-test.db"]).decode().strip()
+db = sqlite3.connect(wsl)
+n = db.execute("select count(*) from MemberProfiles where Subject=?", (new_sub,)).fetchone()[0]
+alice = db.execute("select count(*) from MemberProfiles where Subject='11111111-1111-1111-1111-111111111111'").fetchone()[0]
+db.close()
+for suffix in ("", "-wal", "-shm"):
+    if os.path.exists(wsl + suffix): os.remove(wsl + suffix)
+check("new member got an empty profile; Alice is preloaded", n == 1 and alice == 1, f"new={n} alice={alice}")
+
+# ---- logs ----
+logs = subprocess.run(["docker.exe", "logs", CONTAINER], capture_output=True).stdout.decode() + subprocess.run(["docker.exe", "logs", CONTAINER], capture_output=True).stderr.decode()
+check("no tokens in logs", "eyJ" not in logs and good[-20:] not in logs)
+check("logs show partner + member ref, not the raw subject", "partner=partner-dev" in logs and "11111111-1111" not in logs.split("get_recommendations")[-1])
+sys.exit(1 if fails else 0)

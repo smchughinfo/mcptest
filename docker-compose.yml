@@ -4,5 +4,13 @@ services:
     ports: ["5080:8080"]
     volumes: ["bank-data:/data"]
     restart: unless-stopped
+  platform:
+    build: ./platform
+    ports: ["5090:8080"]
+    environment:
+      Auth__DevKeyDir: /data/dev-keys   # dev only: throwaway signing key lives in the volume, never in the repo
+    volumes: ["platform-data:/data"]
+    restart: unless-stopped
 volumes:
   bank-data:
+  platform-data:

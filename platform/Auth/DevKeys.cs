@@ -1,0 +1,49 @@
+using System.Security.Claims;
+using System.Security.Cryptography;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+
+namespace Platform.Auth;
+
+/// <summary>
+/// DEV ONLY. Creates a throwaway RSA key pair inside the container's volume (never in the repo) and mints
+/// test tokens with it: `docker exec ... dotnet Platform.dll mint-token sub=... scope=...`.
+/// The platform itself only ever holds the PUBLIC key, exactly as it will for the bank's real keys.
+/// </summary>
+public static class DevKeys
+{
+    public static void EnsureKeys(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        var priv = Path.Combine(dir, "private.pem");
+        if (File.Exists(priv)) return;
+        using var rsa = RSA.Create(2048);
+        File.WriteAllText(priv, rsa.ExportPkcs8PrivateKeyPem());
+        File.WriteAllText(Path.Combine(dir, "public.pem"), rsa.ExportSubjectPublicKeyInfoPem());
+    }
+
+    /// <summary>CLI: mint-token [sub=] [scope=] [aud=] [iss=] [minutes=]. Prints the token. Overrides let tests make bad tokens.</summary>
+    public static int RunCli(string[] args, AuthOptions o)
+    {
+        if (o.DevKeyDir is null) { Console.Error.WriteLine("Dev keys are not enabled (Auth:DevKeyDir)."); return 2; }
+        var a = args.Select(x => x.Split('=', 2)).Where(p => p.Length == 2).ToDictionary(p => p[0], p => p[1]);
+        var dev = o.Issuers.First();
+        var minutes = int.Parse(a.GetValueOrDefault("minutes", "10"));
+        var expires = DateTime.UtcNow.AddMinutes(minutes);
+
+        using var rsa = RSA.Create();
+        rsa.ImportFromPem(File.ReadAllText(Path.Combine(o.DevKeyDir, "private.pem")));
+        var descriptor = new SecurityTokenDescriptor
+        {
+            Issuer = a.GetValueOrDefault("iss", dev.Issuer),
+            Audience = a.GetValueOrDefault("aud", o.Audience),
+            Subject = new ClaimsIdentity([new Claim("sub", a.GetValueOrDefault("sub", "11111111-1111-1111-1111-111111111111")),
+                                          new Claim("scope", a.GetValueOrDefault("scope", o.RequiredScope))]),
+            NotBefore = minutes < 0 ? expires.AddMinutes(-5) : DateTime.UtcNow,
+            Expires = expires,
+            SigningCredentials = new SigningCredentials(new RsaSecurityKey(rsa) { KeyId = "dev-1" }, SecurityAlgorithms.RsaSha256),
+        };
+        Console.WriteLine(new JsonWebTokenHandler().CreateToken(descriptor));
+        return 0;
+    }
+}

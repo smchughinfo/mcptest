@@ -18,16 +18,19 @@ SOURCES = {
         },
         mask={"AspNetUsers": ["PasswordHash"]}),      # shown only as "present" / null, never the value
     "api": dict(container="mcptest-platform-1", db="/data/platform.db", out="mcptest-apidb.json",
-        show={}, mask={}),                             # allowlist grows as the platform's tables are designed
+        show={"MemberProfiles": ["Id", "Issuer", "Subject", "CreatedAt"]}, mask={}),   # grows as the platform's tables are designed
 }
 
 def snapshot(name, cfg):
     win_tmp = subprocess.check_output(["cmd.exe", "/c", "echo %TEMP%"], cwd="/mnt/c").decode().strip()
     win_file = f"{win_tmp}\\{name}-snapshot.db"
     wsl_file = subprocess.check_output(["wslpath", "-u", win_file]).decode().strip()
+    # SQLite may be in WAL mode: recent writes live in <db>-wal until checkpointed, so copy all three files.
     subprocess.check_call(["docker.exe", "cp", f"{cfg['container']}:{cfg['db']}", win_file], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for suffix in ("-wal", "-shm"):
+        subprocess.run(["docker.exe", "cp", f"{cfg['container']}:{cfg['db']}{suffix}", win_file + suffix], capture_output=True)
     try:
-        db = sqlite3.connect(f"file:{wsl_file}?mode=ro", uri=True)
+        db = sqlite3.connect(wsl_file)   # a private temp copy; we only ever SELECT from it
         tables = []
         for (t,) in db.execute("select name from sqlite_master where type='table' order by name"):
             if t in SKIP_TABLES: continue
@@ -44,8 +47,9 @@ def snapshot(name, cfg):
             tables.append({"name": t, "rowCount": db.execute(f'select count(*) from "{t}"').fetchone()[0], "columns": cols, "rows": rows})
         db.close()
     finally:
-        try: os.remove(wsl_file)
-        except OSError: pass
+        for suffix in ("", "-wal", "-shm"):
+            try: os.remove(wsl_file + suffix)
+            except OSError: pass
     out = os.path.join(STATIC, cfg["out"])
     with open(out, "w", encoding="utf-8") as f:
         json.dump({"generated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "tables": tables}, f, ensure_ascii=False, separators=(",", ":"))
