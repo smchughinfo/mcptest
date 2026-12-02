@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Snapshot each service's live SQLite DB (inside its Docker container) into static/*.json for the
-BankDB / APIDB tabs. DEFAULT-DENY: the output is published to a public site, so only columns on a
+BankDB / PlatformDB tabs. DEFAULT-DENY: the output is published to a public site, so only columns on a
 source's SHOW allowlist get values; anything else shows its name and type but never its data.
 A source whose container isn't running is skipped and its previous snapshot is kept."""
 import datetime, json, os, sqlite3, subprocess, sys
@@ -17,7 +17,7 @@ SOURCES = {
             "AspNetUserRoles": ["UserId", "RoleId"],
         },
         mask={"AspNetUsers": ["PasswordHash"]}),      # shown only as "present" / null, never the value
-    "api": dict(container="mcptest-platform-1", db="/data/platform.db", out="mcptest-apidb.json",
+    "platform": dict(container="mcptest-platform-1", db="/data/platform.db", out="mcptest-platformdb.json",
         show={"MemberProfiles": ["Id", "Issuer", "Subject", "CreatedAt"]}, mask={}),   # grows as the platform's tables are designed
 }
 
