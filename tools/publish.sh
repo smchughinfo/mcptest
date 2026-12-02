@@ -15,10 +15,10 @@ mkdir -p "$W/mcptest"
 # copy only our own paths (excludes build output and databases)
 (cd mcptest && tar --exclude=bin --exclude=obj --exclude='*.db' --exclude='*.db-*' -cf - .) | (cd "$W/mcptest" && tar -xf -)
 cp static/mcptest.html static/mcptest-files.json "$W/static/"
-[ -f static/mcptest-db.json ] && cp static/mcptest-db.json "$W/static/"
+for f in mcptest-db.json mcptest-apidb.json; do if [ -f "static/$f" ]; then cp "static/$f" "$W/static/"; fi; done
 cd "$W"
 git add mcptest static/mcptest.html static/mcptest-files.json static/staticwebapp.config.json
-[ -f static/mcptest-db.json ] && git add static/mcptest-db.json
+for f in mcptest-db.json mcptest-apidb.json; do if [ -f "static/$f" ]; then git add "static/$f"; fi; done
 if git diff --cached --quiet; then echo "nothing to publish"; exit 0; fi
 git commit -q -m "$MSG
 
