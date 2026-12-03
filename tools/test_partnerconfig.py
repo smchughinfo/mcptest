@@ -24,7 +24,7 @@ check("bank's partner: cap 3, excludes cruise", c == 200 and d["maxRecommendatio
 c, d = req("GET", "/partners/partner-dev")
 check("dev partner: no cap (null), no exclusions", c == 200 and d["maxRecommendations"] is None and d["excludedCategories"] == [], d)
 c, d = req("GET", "/partners/partner-club")
-check("club partner: cap 5, two exclusions (sorted)", c == 200 and d["maxRecommendations"] == 5 and d["excludedCategories"] == ["all-inclusive", "cruise"], d)
+check("club partner: cap 5, two exclusions in its OWN words (sorted)", c == 200 and d["maxRecommendations"] == 5 and d["excludedCategories"] == ["all inclusive", "cruises"], d)
 c, d = req("GET", "/partners/partner-club")
 check("response carries version and a UTC timestamp (ends in Z)", d["version"] == 1 and d["updatedAt"].endswith("Z"), d)
 c, d = req("GET", "/partners/nobody"); check("unknown partner -> 404", c == 404, (c, d))

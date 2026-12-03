@@ -9,6 +9,8 @@ public class PlatformDb(DbContextOptions<PlatformDb> options) : DbContext(option
     public DbSet<Offer> Offers => Set<Offer>();
     public DbSet<OfferComponent> OfferComponents => Set<OfferComponent>();
     public DbSet<OfferTag> OfferTags => Set<OfferTag>();
+    public DbSet<VocabularyTerm> Terms => Set<VocabularyTerm>();
+    public DbSet<PartnerTermMap> PartnerTermMaps => Set<PartnerTermMap>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -20,5 +22,15 @@ public class PlatformDb(DbContextOptions<PlatformDb> options) : DbContext(option
             e.HasMany(o => o.Tags).WithOne().HasForeignKey(t => t.OfferId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<OfferTag>().HasIndex(t => new { t.OfferId, t.Tag }).IsUnique();   // no duplicate tags on one offer
+
+        // The canonical vocabulary: offers may only use words from it (foreign keys), and so may partner translations.
+        b.Entity<VocabularyTerm>(e => { e.ToTable("Terms"); e.HasKey(t => t.Term); });
+        b.Entity<OfferComponent>().HasOne<VocabularyTerm>().WithMany().HasForeignKey(c => c.ComponentType);
+        b.Entity<OfferTag>().HasOne<VocabularyTerm>().WithMany().HasForeignKey(t => t.Tag);
+        b.Entity<PartnerTermMap>(e =>
+        {
+            e.HasOne<VocabularyTerm>().WithMany().HasForeignKey(m => m.CanonicalTerm);
+            e.HasIndex(m => new { m.PartnerId, m.PartnerTerm }).IsUnique();       // one meaning per partner word
+        });
     }
 }

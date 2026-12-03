@@ -26,7 +26,8 @@ SOURCES = {
     "platform": dict(container="mcptest-platform-1", db="/data/platform.db", out="mcptest-platformdb.json",
         show={"MemberProfiles": ["Id", "Issuer", "Subject", "CreatedAt"],
               "Offers": ["Id", "Name", "Destination", "Category", "PricePerPerson", "Nights"],      # the catalog is demo data, safe to publish
-              "OfferComponents": ["Id", "OfferId", "ComponentType"], "OfferTags": ["Id", "OfferId", "Tag"]}, mask={}),   # grows as the platform's tables are designed
+              "OfferComponents": ["Id", "OfferId", "ComponentType"], "OfferTags": ["Id", "OfferId", "Tag"],
+              "Terms": ["Term", "Kind", "Description"], "PartnerTermMaps": ["Id", "PartnerId", "PartnerTerm", "CanonicalTerm"]}, mask={}),   # grows as the platform's tables are designed
     "partnerconfig": dict(container="mcptest-partnerconfig-1", db="/data/partnerconfig.db", out="mcptest-partnerconfigdb.json",
         show={"PartnerConfigs": ["PartnerId", "MaxRecommendations", "Version", "UpdatedAt"], "PartnerExclusions": ["Id", "PartnerId", "Category"]}, mask={}),   # demo rules, safe to publish
 }

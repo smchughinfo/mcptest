@@ -20,8 +20,9 @@ public static class Seeder
             new PartnerConfigRow { PartnerId = "partner-demo-bank", MaxRecommendations = 3, Version = 1, UpdatedAt = now, Exclusions = [Ex("cruise")] },
             // The partner behind the dev issuer: no cap, no exclusions.
             new PartnerConfigRow { PartnerId = "partner-dev", MaxRecommendations = null, Version = 1, UpdatedAt = now },
-            // A third shape (no issuer yet): bigger cap, two exclusions.
-            new PartnerConfigRow { PartnerId = "partner-club", MaxRecommendations = 5, Version = 1, UpdatedAt = now, Exclusions = [Ex("cruise"), Ex("all-inclusive")] });
+            // A third shape (no issuer yet): bigger cap, two exclusions, written in THEIR words (not ours): the platform
+            // translates "cruises" and "all inclusive" into its own vocabulary using its partner translation rows.
+            new PartnerConfigRow { PartnerId = "partner-club", MaxRecommendations = 5, Version = 1, UpdatedAt = now, Exclusions = [Ex("cruises"), Ex("all inclusive")] });
         await db.SaveChangesAsync();
     }
 }
