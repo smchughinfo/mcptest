@@ -182,11 +182,44 @@ d4.text(34, 433, "Browsers use http://192.168.0.100:5080/. That exact string is"
 d4.rect(640, 410, 400, 56, "b ds"); d4.text(655, 432, "vibes.seanmchugh.dev/mcptest", "h"); d4.text(655, 450, "static snapshot, not part of the runtime", "dm s")
 d4.line([(820, 366), (820, 410)], "l ds", "a"); d4.text(808, 392, "publish.sh: file and DB copies", "dm s", "end")
 
+# ============ 5. Our data model ============
+d5 = Svg("p5", 900, 542, "Entity diagram of the platform database: Offers with their components and tags, and member profiles, plus a worked example")
+d5.rect(20, 10, 610, 410, "b ds"); d5.text(34, 30, "platform database (platform.db)", "dm s")
+def entity(x, y, w, title, sub, cols, cls="b"):
+    h = 28 + 22 * len(cols) + 8
+    d5.rect(x, y, w, h, cls); d5.rect(x, y, w, 28, "ba")
+    d5.text(x + 10, y + 19, title, "h"); d5.text(x + w - 10, y + 19, sub, "dm s", "end")
+    for i, (tag, name, note) in enumerate(cols):
+        cy = y + 28 + 22 * i + 15
+        if tag: d5.text(x + 10, cy, tag, "dm s h")
+        d5.text(x + 38, cy, name, ""); d5.text(x + w - 10, cy, note, "dm s", "end")
+    return h
+entity(40, 48, 250, "Offers", "one row per trip", [("PK", "Id", "cr-001"), ("", "Name", ""), ("", "Destination", "where"), ("", "Category", "the LABEL"), ("", "PricePerPerson", ""), ("", "Nights", "")])
+entity(380, 48, 240, "OfferComponents", "ingredients", [("PK", "Id", ""), ("FK", "OfferId", "→ Offers"), ("", "ComponentType", "flight, cruise…")])
+entity(380, 190, 240, "OfferTags", "sticky notes", [("PK", "Id", ""), ("FK", "OfferId", "→ Offers"), ("", "Tag", "all-inclusive")])
+entity(40, 250, 250, "MemberProfiles", "who we've seen", [("PK", "Id", ""), ("", "Issuer", "bank's address"), ("", "Subject", "bank's user id"), ("", "CreatedAt", "")])
+d5.line([(290, 87), (330, 87), (330, 109), (380, 109)], "l")
+d5.line([(290, 196), (345, 196), (345, 251), (380, 251)], "l")
+d5.text(296, 82, "1", "s h"); d5.text(296, 191, "1", "s h"); d5.text(351, 104, "many", "dm s"); d5.text(351, 246, "many", "dm s")
+d5.text(40, 392, "created the first time someone calls; not linked to offers.", "dm s"); d5.text(40, 407, "Unique on (Issuer, Subject): one profile per person per bank.", "dm s")
+d5.text(650, 30, "Worked example: pk-001", "h")
+d5.rect(650, 48, 240, 84, "b"); d5.text(662, 68, "Offers", "dm s h")
+d5.text(662, 86, "pk-001 · Bahamas Cruise & Stay", "s"); d5.text(662, 103, "Bahamas · label: package", "s"); d5.text(662, 120, "1299 per person · 9 nights", "s")
+d5.text(650, 156, "OfferComponents for pk-001", "dm s")
+for i, (c, cls) in enumerate((("flight", "b"), ("hotel", "b"), ("cruise", "bo"))):
+    d5.rect(650, 164 + 26 * i, 240, 22, cls, 5); d5.text(662, 164 + 26 * i + 15, "pk-001", "dm s"); d5.text(730, 164 + 26 * i + 15, c, "s h" if c == "cruise" else "s")
+d5.text(650, 262, "The label says \"package\".", "s"); d5.text(650, 277, "The ingredient list says cruise.", "s h")
+d5.rect(20, 440, 430, 84, "b ds"); d5.text(34, 462, "Not in this database", "h")
+d5.text(34, 481, "Partner rules (cap, ban list) live in the partner-config", "dm s"); d5.text(34, 496, "service. A banned word is compared with ComponentType:", "dm s"); d5.text(34, 511, "exact match against a fixed vocabulary, no guessing.", "dm s")
+d5.rect(470, 440, 420, 84, "b ds"); d5.text(484, 462, "Not built yet", "h")
+d5.text(484, 481, "Member data: loyalty tier and the last 5 bookings.", "dm s"); d5.text(484, 496, "Another upstream service, like partner-config.", "dm s")
+
 figs = [
  (d1, "OAuth code + PKCE: the four steps", "Steps 1 to 4 are the four steps from the walkthrough; 1a, 1b, … label each arrow. Orange arrows pass through the browser, so the code and the hashed challenge are useless on their own; the secret half (V) travels only on the green server-to-server call."),
  (d2, "Which token is which", "Each token has one creator and one reader. The platform accepts only a bank-signed access token (and the dev token, in tests). The ID token is addressed to the client, the refresh token is opaque, and the cookies never leave the bank."),
  (d3, "One request through the platform", "Steps 1 to 2 run before any of our tool code does. The platform never calls the bank per request: it verifies signatures against cached public keys."),
  (d4, "System map", "Three containers on one Docker network. Browsers reach the bank by its LAN address; the platform reaches it by container name only to fetch public keys. The partner-config service is published on the desktop's loopback only and will be called by the platform (read-only) in the next step. The file and database viewer is a separate static snapshot."),
+ (d5, "Our data model (platform database)", "Offers are the trips we can sell. What an offer really contains is its component rows; the Category is only a label. Tags add extra attributes. MemberProfiles is separate: our own record of who has called. A new kind of component or tag is a new row, never a new column."),
 ]
 out = '<div id="diagrams" hidden>\n'
 for svg, title, cap in figs:
