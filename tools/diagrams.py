@@ -31,42 +31,74 @@ class Svg:
 COL = {"o": ("lo", ORANGE), "g": ("lg", GREEN), "b": ("lb", BLUE), "r": ("lr", RED), "a": ("l", None)}
 
 # ============ 1. OAuth code + PKCE sequence ============
-d1 = Svg("p1", 900, 790, "Sequence of the OAuth authorization code flow with PKCE between browser, client app, bank and platform API")
+d1 = Svg("p1", 900, 100, "Sequence of the OAuth authorization code flow with PKCE between browser, client app, bank and platform API, in four explained steps")
 lanes = [("Browser", "the user", 110), ("Client app", "test CLI now, portal later", 330), ("Bank", "OpenIddict server", 570), ("Platform API", "MCP + token check", 790)]
-for name, sub, x in lanes:
-    d1.rect(x - 78, 8, 156, 46, "b")
-    d1.text(x, 28, name, "h", "middle"); d1.text(x, 45, sub, "dm s", "middle")
-    d1.line([(x, 54), (x, 748)], "life")
 X = {n: x for n, _, x in lanes}
-def arrow(y, a, b, label, detail, c, dashed=False):
+cur = [66]          # running y position
+body = Svg("p1", 900, 100, "")    # shapes are collected here (same marker ids as d1), then placed after the lifelines
+def banner(n, title, lines, cls):
+    h = 33 + 16 * len(lines); y = cur[0]
+    body.rect(14, y, 872, h, "pnl", 8); body.rect(14, y, 872, h, cls, 8)
+    if n: body.badge(36, y + 17, n, {"ba": BLUE, "bg": GREEN}.get(cls, "currentColor"))
+    body.text(54 if n else 30, y + 21, title, "h")
+    for i, t in enumerate(lines): body.text(30, y + 39 + 16 * i, t, "dm s")
+    cur[0] += h + 14
+def arrow(tag, a, b, label, details, c, dashed=False):
+    y = cur[0] + 18
     x1, x2 = X[a], X[b]; s = 5 if x2 > x1 else -5
     cls, m = COL[c]
-    d1.line([(x1 + s, y), (x2 - s, y)], cls + (" ds" if dashed else ""), c)
+    body.line([(x1 + s, y), (x2 - s, y)], cls + (" ds" if dashed else ""), c)
     mid = (x1 + x2) // 2
-    d1.text(mid, y - 7, label, "", "middle")
-    if detail: d1.text(mid, y + 15, detail, "dm s", "middle")
-def note(lane, y, lines, w=200, left=None):
-    h = 10 + 15 * len(lines)
+    body.text(46, y + 4, tag, "dm s h", "middle")
+    body.text(mid, y - 7, label, "", "middle")
+    for i, t in enumerate(details): body.text(mid, y + 15 + 14 * i, t, "dm s", "middle")
+    cur[0] = y + 15 + 14 * max(len(details) - 1, 0) + 14
+def note(lane, lines, w=210, left=None):
+    h = 10 + 15 * len(lines); y = cur[0] + 2
     x0 = X[lane] - w // 2 if left is None else left
-    d1.rect(x0, y, w, h, "b")
-    for i, t in enumerate(lines): d1.text(x0 + w // 2, y + 17 + 15 * i, t, "s", "middle")
-note("Client app", 64, ["makes a random secret V (code_verifier)"], 244)
-arrow(124, "Client app", "Browser", "302: go log in at the bank", "code_challenge = hash(V) · state", "o"); d1.badge(24, 124, 1)
-arrow(182, "Browser", "Bank", "GET /connect/authorize?…", "no bank session yet", "o")
-arrow(240, "Bank", "Browser", "302 → /login", "authorize URL kept as returnUrl", "o")
-arrow(298, "Browser", "Bank", "POST /login", "the password goes only to the bank", "o")
-arrow(356, "Bank", "Browser", "302 → client /callback", "?code=C & state", "o"); d1.badge(24, 356, 2)
-arrow(414, "Browser", "Client app", "GET /callback?code=C&state", "client checks state matches", "o")
-arrow(484, "Client app", "Bank", "POST /connect/token", "code=C + code_verifier=V", "g"); d1.badge(24, 484, 3, GREEN)
-note("Bank", 508, ["hash(V) = the stored challenge?", "C unused, not expired?"], 214)
-arrow(590, "Bank", "Client app", "200: three tokens", "access (JWT) · id · refresh", "g"); d1.badge(24, 590, 4, GREEN)
-arrow(654, "Client app", "Platform API", "POST /mcp", "Authorization: Bearer <access token>", "b")
-note("Platform API", 676, ["checks signature (bank's public key),", "iss, aud, exp, scope"], 236, left=652)
-arrow(742, "Platform API", "Client app", "recommendations", "", "b", True)
-ly = 776
+    body.rect(x0, y, w, h, "b")
+    for i, t in enumerate(lines): body.text(x0 + w // 2, y + 17 + 15 * i, t, "s", "middle")
+    cur[0] = y + h + 8
+
+banner(1, "Redirect out: send the user to the bank, carrying a hash",
+       ["The client sends the browser to the bank's authorize page. It carries only a HASH of a secret the client keeps (V), so",
+        "anyone watching the URL learns nothing useful. The user logs in at the bank: the client never sees the password."], "ba")
+note("Client app", ["client makes a random secret V (code_verifier)", "and keeps it"], 270)
+arrow("1a", "Client app", "Browser", "302: go log in at the bank", ["code_challenge = SHA-256(V)", "plus state and the scopes it wants"], "o")
+arrow("1b", "Browser", "Bank", "GET /connect/authorize?…", ["client_id, redirect_uri, scope, state, code_challenge", "the bank sees no login session yet"], "o")
+arrow("1c", "Bank", "Browser", "302 → /login", ["the authorize URL rides along as returnUrl"], "o")
+arrow("1d", "Browser", "Bank", "POST /login", ["email + password + anti-forgery token", "only the bank ever sees the password"], "o")
+banner(2, "Redirect back: the bank returns a one-time code",
+       ["After login the bank sends the browser back to the client with a short-lived, single-use CODE (C) in the URL.",
+        "The code is only a claim ticket: useless without the secret V, which has not left the client."], "ba")
+arrow("2a", "Browser", "Bank", "GET /connect/authorize (again)", ["the browser follows returnUrl; the bank now recognizes the session cookie"], "o")
+arrow("2b", "Bank", "Browser", "302 → client /callback?code=C&state=…", ["C is single-use and expires in 1 minute;", "the bank ties the challenge to it"], "o")
+arrow("2c", "Browser", "Client app", "GET /callback?code=C&state=…", ["the client checks that state matches what it sent", "(this blocks forged logins)"], "o")
+banner(3, "Redeem the code: the client calls the bank directly",
+       ["No browser in between. The client sends the code AND the original secret V in a server-to-server POST.",
+        "This is the only time V is ever sent, and it never appears in a URL."], "bg")
+arrow("3a", "Client app", "Bank", "POST /connect/token", ["grant_type=authorization_code · code=C", "code_verifier=V · redirect_uri · client_id"], "g")
+note("Bank", ["hash(V) = the stored challenge?", "C unused, not expired, same client?", "a replayed C revokes the tokens it made"], 262)
+banner(4, "Receive the tokens",
+       ["If every check passes, the bank returns the tokens in the response body, never in a URL.",
+        "The client keeps them server-side. The access token is the one used next."], "bg")
+arrow("4a", "Bank", "Client app", "200: three tokens", ["access token: JWT, 10 min, aud = travel-api", "ID token (who logged in) · refresh token (1 day)"], "g")
+banner(None, "After the four steps: use the access token",
+       ["The client calls the platform with it. The platform does not call the bank: it checks the signature against the bank's",
+        "public key, fetched earlier and cached (see the system map)."], "b")
+arrow("5a", "Client app", "Platform API", "POST /mcp", ["Authorization: Bearer <access token>", "sent as a header, never in a URL"], "b")
+note("Platform API", ["checks signature, iss, aud, exp, scope", "partner from our config · member = (iss, sub)"], 300, left=590)
+arrow("5b", "Platform API", "Client app", "recommendations", ["JSON result for this member, under this partner's rules"], "b", True)
+H1 = cur[0] + 40
+for _, _, x in lanes:    # lifelines go first so everything draws over them
+    d1.line([(x, 54), (x, H1 - 28)], "life")
+for name, sub, x in lanes:
+    d1.rect(x - 78, 8, 156, 46, "b"); d1.text(x, 28, name, "h", "middle"); d1.text(x, 45, sub, "dm s", "middle")
+d1.parts += body.parts
+ly = H1 - 10
 for x, c, t in ((20, "lo", "via the browser: visible, so useless alone"), (330, "lg", "direct, server to server"), (580, "lb", "API call carrying the token")):
     d1.line([(x, ly), (x + 30, ly)], c); d1.text(x + 38, ly + 4, t, "dm s")
-d1.h = 792
+d1.h = H1 + 8
 
 # ============ 2. Which token is which ============
 d2 = Svg("p2", 900, 436, "Each token's creator, reader and whether the platform accepts it")
@@ -141,7 +173,7 @@ d4.rect(560, 410, 330, 56, "b ds"); d4.text(575, 432, "vibes.seanmchugh.dev/mcpt
 d4.line([(775, 366), (775, 410)], "l ds", "a"); d4.text(763, 392, "publish.sh: file and DB copies", "dm s", "end")
 
 figs = [
- (d1, "OAuth code + PKCE: the four steps", "The four steps from the walkthrough (badges 1–4). Orange arrows pass through the browser, so the code and the hashed challenge are useless on their own; the secret half (V) travels only on the green server-to-server call."),
+ (d1, "OAuth code + PKCE: the four steps", "Steps 1 to 4 are the four steps from the walkthrough; 1a, 1b, … label each arrow. Orange arrows pass through the browser, so the code and the hashed challenge are useless on their own; the secret half (V) travels only on the green server-to-server call."),
  (d2, "Which token is which", "Each token has one creator and one reader. The platform accepts only a bank-signed access token (and the dev token, in tests). The ID token is addressed to the client, the refresh token is opaque, and the cookies never leave the bank."),
  (d3, "One request through the platform", "Steps 1 to 2 run before any of our tool code does. The platform never calls the bank per request: it verifies signatures against cached public keys."),
  (d4, "System map", "Two containers on one Docker network. Browsers reach the bank by its LAN address; the platform reaches it by container name only to fetch public keys. The file and database viewer is a separate static snapshot."),
