@@ -53,11 +53,12 @@ public static class ServiceRegistration
                 ValidateLifetime = true, RequireExpirationTime = true, ClockSkew = TimeSpan.FromSeconds(30),
                 ValidateIssuerSigningKey = true, RequireSignedTokens = true,
                 ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
-                IssuerSigningKeyResolver = (_, token, _, _) => keys.For(token.Issuer),
+                IssuerSigningKeyResolver = (_, token, kid, _) => keys.For(token.Issuer, kid),
             };
         });
         services.AddAuthorization(o => o.AddPolicy(ReadPolicy, p => p
             .RequireAuthenticatedUser()
-            .RequireAssertion(ctx => (ctx.User.FindFirst("scope")?.Value ?? "").Split(' ').Contains(auth.RequiredScope))));
+            // "scope" may arrive as one space-separated string or as several claims, depending on the issuer: accept both.
+            .RequireAssertion(ctx => ctx.User.FindAll("scope").SelectMany(c => c.Value.Split(' ')).Contains(auth.RequiredScope))));
     }
 }

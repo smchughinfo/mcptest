@@ -95,11 +95,11 @@ for suffix in ("", "-wal", "-shm"):    # WAL mode: recent writes live in the -wa
 wsl = subprocess.check_output(["wslpath", "-u", win_tmp + "\\platform-test.db"]).decode().strip()
 db = sqlite3.connect(wsl)
 n = db.execute("select count(*) from MemberProfiles where Subject=?", (new_sub,)).fetchone()[0]
-alice = db.execute("select count(*) from MemberProfiles where Subject='11111111-1111-1111-1111-111111111111'").fetchone()[0]
+alice = db.execute("select count(*) from MemberProfiles where Issuer='https://dev-issuer.test' and Subject='11111111-1111-1111-1111-111111111111'").fetchone()[0]   # also preloaded under the bank issuer (see test_oauth.py)
 db.close()
 for suffix in ("", "-wal", "-shm"):
     if os.path.exists(wsl + suffix): os.remove(wsl + suffix)
-check("new member got an empty profile; Alice is preloaded", n == 1 and alice == 1, f"new={n} alice={alice}")
+check("new member got an empty profile; Alice is preloaded (dev issuer)", n == 1 and alice == 1, f"new={n} alice={alice}")
 
 # ---- logs ----
 logs = subprocess.run(["docker.exe", "logs", CONTAINER], capture_output=True).stdout.decode() + subprocess.run(["docker.exe", "logs", CONTAINER], capture_output=True).stderr.decode()

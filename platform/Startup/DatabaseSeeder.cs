@@ -16,11 +16,10 @@ public static class DatabaseSeeder
         var db = scope.ServiceProvider.GetRequiredService<PlatformDb>();
         db.Database.EnsureCreated();   // demo shortcut: no migrations
 
-        var issuer = app.Configuration.GetSection("Auth").Get<AuthOptions>()!.Issuers.First().Issuer;
-        if (!await db.MemberProfiles.AnyAsync(m => m.Issuer == issuer && m.Subject == AliceSubject))
-        {
-            db.MemberProfiles.Add(new MemberProfile { Issuer = issuer, Subject = AliceSubject, CreatedAt = DateTime.UtcNow });
-            await db.SaveChangesAsync();
-        }
+        // Alice exists under every trusted issuer (dev and bank), keyed by (issuer, subject).
+        foreach (var issuer in app.Configuration.GetSection("Auth").Get<AuthOptions>()!.Issuers.Select(i => i.Issuer))
+            if (!await db.MemberProfiles.AnyAsync(m => m.Issuer == issuer && m.Subject == AliceSubject))
+                db.MemberProfiles.Add(new MemberProfile { Issuer = issuer, Subject = AliceSubject, CreatedAt = DateTime.UtcNow });
+        await db.SaveChangesAsync();
     }
 }

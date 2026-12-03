@@ -16,5 +16,9 @@ public class TrustedIssuer
 {
     public string Issuer { get; set; } = "";
     public string PartnerId { get; set; } = "";
+    /// <summary>Where to read this issuer's public key from: a PEM file (dev issuer) or a JWKS URL (the bank).</summary>
     public string? PublicKeyFile { get; set; }
+    /// <summary>The bank's key set, fetched over the internal Docker network. Separate from <see cref="Issuer"/> on purpose:
+    /// the issuer is the address browsers use (written into tokens); this is the address THIS container can reach.</summary>
+    public string? JwksUrl { get; set; }
 }

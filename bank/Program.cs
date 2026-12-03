@@ -18,5 +18,6 @@ app.UseAntiforgery();
 app.MapPublicEndpoints();           // Endpoints/PublicEndpoints.cs   /health, /
 app.MapAuthEndpoints();             // Endpoints/AuthEndpoints.cs     /register, /login, /logout
 app.MapAccountEndpoints();          // Endpoints/AccountEndpoints.cs  /account
+app.MapOAuthEndpoints();            // Endpoints/OAuthEndpoints.cs    /connect/authorize, /connect/token, /connect/logout
 
 app.Run();

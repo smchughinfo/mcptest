@@ -15,8 +15,14 @@ SOURCES = {
             "AspNetUsers": ["Id", "UserName", "Email", "EmailConfirmed", "LockoutEnabled", "LockoutEnd", "AccessFailedCount", "TwoFactorEnabled"],
             "AspNetRoles": ["Id", "Name"],
             "AspNetUserRoles": ["UserId", "RoleId"],
+            # OpenIddict: client + scope definitions and token LIFECYCLE metadata only. Never payloads, reference ids,
+            # subjects, secrets or redirect details.
+            "OpenIddictApplications": ["Id", "ClientId", "DisplayName", "ApplicationType", "ClientType", "ConsentType"],
+            "OpenIddictScopes": ["Id", "Name", "DisplayName", "Resources"],
+            "OpenIddictAuthorizations": ["Id", "Type", "Status", "Scopes", "CreationDate"],
+            "OpenIddictTokens": ["Id", "Type", "Status", "CreationDate", "ExpirationDate", "RedemptionDate"],
         },
-        mask={"AspNetUsers": ["PasswordHash"]}),      # shown only as "present" / null, never the value
+        mask={"AspNetUsers": ["PasswordHash"], "OpenIddictApplications": ["ClientSecret"]}),      # shown only as "present" / null, never the value
     "platform": dict(container="mcptest-platform-1", db="/data/platform.db", out="mcptest-platformdb.json",
         show={"MemberProfiles": ["Id", "Issuer", "Subject", "CreatedAt"]}, mask={}),   # grows as the platform's tables are designed
 }

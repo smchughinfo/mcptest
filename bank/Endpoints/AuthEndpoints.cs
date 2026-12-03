@@ -39,21 +39,24 @@ public static class AuthEndpoints
     }
 
     // ---- Login ----
-    private static IResult LoginForm(HttpContext c, IAntiforgery af, string? error) => Page("Log in", $"""
-<div class="card"><form method="post" action="/login">{AntiforgeryField(c, af)}
+    private static IResult LoginForm(HttpContext c, IAntiforgery af, string? error, string? returnUrl) => Page("Log in", $"""
+<div class="card"><form method="post" action="/login">{AntiforgeryField(c, af)}<input type="hidden" name="returnUrl" value="{Encode(returnUrl)}">
 <label>Email<input name="email" type="email" required autocomplete="email"></label>
 <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
 <button>Log in</button>{ErrorLine(error)}
 </form></div><p class="dim"><a href="/register">Open an account</a></p>
 """);
 
-    private static async Task<IResult> Login([FromForm] string email, [FromForm] string password, SignInManager<IdentityUser> signIn)
+    private static async Task<IResult> Login([FromForm] string email, [FromForm] string password, [FromForm] string? returnUrl, SignInManager<IdentityUser> signIn)
     {
         var result = await signIn.PasswordSignInAsync(email, password, isPersistent: false, lockoutOnFailure: false);
-        return result.Succeeded
-            ? Results.Redirect("/account")
-            : Results.Redirect("/login?error=" + Uri.EscapeDataString("Wrong email or password."));
+        if (result.Succeeded) return Results.Redirect(IsLocal(returnUrl) ? returnUrl! : "/account");
+        return Results.Redirect("/login?error=" + Uri.EscapeDataString("Wrong email or password.") + (IsLocal(returnUrl) ? "&returnUrl=" + Uri.EscapeDataString(returnUrl!) : ""));
     }
+
+    /// <summary>Only follow return URLs that stay on this site (blocks open-redirect tricks like //evil.com or /\\evil.com).</summary>
+    private static bool IsLocal(string? url) =>
+        !string.IsNullOrEmpty(url) && url[0] == '/' && (url.Length == 1 || (url[1] != '/' && url[1] != '\\'));
 
     // ---- Logout ----
     private static async Task<IResult> Logout(SignInManager<IdentityUser> signIn)
