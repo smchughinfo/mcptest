@@ -20,6 +20,13 @@ services:
       Auth__Issuers__1__JwksUrl: http://bank:8080/.well-known/jwks
     volumes: ["platform-data:/data"]
     restart: unless-stopped
+  partnerconfig:
+    build: ./partnerconfig
+    # Published on the desktop's loopback only: no firewall rule, not reachable from the LAN. The platform will reach it as partnerconfig:8080.
+    ports: ["127.0.0.1:5100:8080"]
+    volumes: ["partnerconfig-data:/data"]
+    restart: unless-stopped
 volumes:
   bank-data:
   platform-data:
+  partnerconfig-data:

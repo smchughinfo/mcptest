@@ -153,30 +153,40 @@ d3.text(620, 476, "logs hold the partner and a short hash of", "dm s"); d3.text(
 d3.text(620, 292 + 52, "No memberId / bankId argument exists to be spoofed.", "dm s") if False else None
 
 # ============ 4. System map ============
-d4 = Svg("p4", 900, 486, "Containers, ports, volumes and network paths of the bank and platform, and how the file viewer relates")
-d4.rect(20, 132, 170, 92, "b"); d4.text(105, 160, "Browser / client", "h", "middle"); d4.text(105, 180, "your laptop over the VPN,", "dm s", "middle"); d4.text(105, 195, "or the test scripts", "dm s", "middle")
-d4.rect(240, 14, 650, 352, "b"); d4.text(256, 36, "Windows desktop · 192.168.0.100", "h")
-d4.text(256, 54, "firewall: only the home LAN and VPN subnets may connect", "dm s")
-d4.rect(280, 70, 590, 286, "b ds"); d4.text(296, 90, "Docker network (mcptest_default)", "dm s")
-d4.rect(310, 120, 190, 84, "bg"); d4.text(405, 148, "bank", "h", "middle"); d4.text(405, 166, "ASP.NET Identity + OpenIddict", "dm s", "middle"); d4.text(405, 183, "host :5080 → container :8080", "dm s", "middle")
-d4.rect(680, 120, 190, 84, "ba"); d4.text(775, 148, "platform", "h", "middle"); d4.text(775, 166, "MCP tool + JWT validation", "dm s", "middle"); d4.text(775, 183, "host :5090 → container :8080", "dm s", "middle")
-d4.rect(310, 270, 190, 70, "b"); d4.text(405, 294, "volume bank-data", "h", "middle"); d4.text(405, 312, "bank.db · keys/ (signing key)", "dm s", "middle"); d4.text(405, 328, "SQLite, WAL mode", "dm s", "middle")
-d4.rect(680, 270, 190, 70, "b"); d4.text(775, 294, "volume platform-data", "h", "middle"); d4.text(775, 312, "platform.db · dev-keys/", "dm s", "middle"); d4.text(775, 328, "SQLite, WAL mode", "dm s", "middle")
-d4.line([(405, 204), (405, 270)], "life"); d4.line([(775, 204), (775, 270)], "life")
-d4.line([(190, 150), (306, 150)], "lg", "g"); d4.text(248, 130, "login, authorize,", "s", "middle"); d4.text(248, 143, "token: HTTP", "s", "middle")
-d4.line([(190, 205), (250, 205), (250, 236), (775, 236), (775, 208)], "lb", "b"); d4.text(560, 230, "POST /mcp  +  Authorization: Bearer <access token>", "", "middle")
-d4.line([(676, 162), (504, 162)], "lb ds", "b")
-d4.text(590, 142, "GET /.well-known/jwks", "s", "middle"); d4.text(590, 180, "via bank:8080", "dm s", "middle"); d4.text(590, 193, "public keys, cached", "dm s", "middle")
+d4 = Svg("p4", 1060, 486, "Containers, ports, volumes and network paths of the bank, platform and partner-config services, and how the file viewer relates")
+d4.rect(10, 132, 140, 92, "b"); d4.text(80, 160, "Browser / client", "h", "middle"); d4.text(80, 180, "your laptop over the", "dm s", "middle"); d4.text(80, 195, "VPN, or test scripts", "dm s", "middle")
+d4.rect(210, 14, 830, 352, "b"); d4.text(226, 36, "Windows desktop · 192.168.0.100", "h")
+d4.text(226, 54, "firewall: only the home LAN and VPN subnets may connect to :5080 and :5090", "dm s")
+d4.rect(240, 70, 790, 286, "b ds"); d4.text(256, 90, "Docker network (mcptest_default)", "dm s")
+def box(x, cls, name, l2, l3):
+    d4.rect(x, 120, 164, 84, cls); c = x + 82
+    d4.text(c, 148, name, "h", "middle"); d4.text(c, 166, l2, "dm s", "middle"); d4.text(c, 183, l3, "dm s", "middle")
+def vol(x, name, files):
+    d4.rect(x, 270, 164, 70, "b"); c = x + 82
+    d4.text(c, 294, name, "h", "middle"); d4.text(c, 312, files, "dm s", "middle"); d4.text(c, 328, "SQLite, WAL mode", "dm s", "middle")
+    d4.line([(c, 204), (c, 270)], "life")
+box(256, "bg", "bank", "Identity + OpenIddict", "host :5080 → :8080")
+box(568, "ba", "platform", "MCP tool + JWT checks", "host :5090 → :8080")
+box(856, "b", "partner-config", "read-only rules API", "loopback :5100 → :8080")
+vol(256, "bank-data", "volume: bank.db, keys/")
+vol(568, "platform-data", "volume: platform.db, dev-keys/")
+vol(856, "partnerconfig-data", "volume: partnerconfig.db")
+d4.line([(150, 150), (252, 150)], "lg", "g"); d4.text(201, 130, "login, authorize,", "s", "middle"); d4.text(201, 143, "token: HTTP", "s", "middle")
+d4.line([(150, 205), (232, 205), (232, 238), (650, 238), (650, 208)], "lb", "b"); d4.text(440, 232, "POST /mcp  +  Authorization: Bearer <access token>", "", "middle")
+d4.line([(564, 162), (424, 162)], "lb ds", "b")
+d4.text(494, 142, "GET /.well-known/jwks", "s", "middle"); d4.text(494, 180, "via bank:8080", "dm s", "middle"); d4.text(494, 193, "public keys, cached", "dm s", "middle")
+d4.line([(732, 162), (852, 162)], "l ds", "a")
+d4.text(792, 142, "GET /partners/{id}", "s", "middle"); d4.text(792, 180, "read-only", "dm s", "middle"); d4.text(792, 193, "not wired up yet", "dm s", "middle")
 d4.rect(20, 392, 440, 74, "b ds"); d4.text(34, 414, "Two names for the bank", "h")
 d4.text(34, 433, "Browsers use http://192.168.0.100:5080/. That exact string is", "dm s"); d4.text(34, 448, "the \"iss\" in every token. The platform reaches the same bank", "dm s"); d4.text(34, 463, "as bank:8080, only to fetch keys. The two never get mixed up.", "dm s")
-d4.rect(560, 410, 330, 56, "b ds"); d4.text(575, 432, "vibes.seanmchugh.dev/mcptest", "h"); d4.text(575, 450, "static snapshot, not part of the runtime", "dm s")
-d4.line([(775, 366), (775, 410)], "l ds", "a"); d4.text(763, 392, "publish.sh: file and DB copies", "dm s", "end")
+d4.rect(640, 410, 400, 56, "b ds"); d4.text(655, 432, "vibes.seanmchugh.dev/mcptest", "h"); d4.text(655, 450, "static snapshot, not part of the runtime", "dm s")
+d4.line([(820, 366), (820, 410)], "l ds", "a"); d4.text(808, 392, "publish.sh: file and DB copies", "dm s", "end")
 
 figs = [
  (d1, "OAuth code + PKCE: the four steps", "Steps 1 to 4 are the four steps from the walkthrough; 1a, 1b, … label each arrow. Orange arrows pass through the browser, so the code and the hashed challenge are useless on their own; the secret half (V) travels only on the green server-to-server call."),
  (d2, "Which token is which", "Each token has one creator and one reader. The platform accepts only a bank-signed access token (and the dev token, in tests). The ID token is addressed to the client, the refresh token is opaque, and the cookies never leave the bank."),
  (d3, "One request through the platform", "Steps 1 to 2 run before any of our tool code does. The platform never calls the bank per request: it verifies signatures against cached public keys."),
- (d4, "System map", "Two containers on one Docker network. Browsers reach the bank by its LAN address; the platform reaches it by container name only to fetch public keys. The file and database viewer is a separate static snapshot."),
+ (d4, "System map", "Three containers on one Docker network. Browsers reach the bank by its LAN address; the platform reaches it by container name only to fetch public keys. The partner-config service is published on the desktop's loopback only and will be called by the platform (read-only) in the next step. The file and database viewer is a separate static snapshot."),
 ]
 out = '<div id="diagrams" hidden>\n'
 for svg, title, cap in figs:

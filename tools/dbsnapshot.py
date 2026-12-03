@@ -25,6 +25,8 @@ SOURCES = {
         mask={"AspNetUsers": ["PasswordHash"], "OpenIddictApplications": ["ClientSecret"]}),      # shown only as "present" / null, never the value
     "platform": dict(container="mcptest-platform-1", db="/data/platform.db", out="mcptest-platformdb.json",
         show={"MemberProfiles": ["Id", "Issuer", "Subject", "CreatedAt"]}, mask={}),   # grows as the platform's tables are designed
+    "partnerconfig": dict(container="mcptest-partnerconfig-1", db="/data/partnerconfig.db", out="mcptest-partnerconfigdb.json",
+        show={"PartnerConfigs": ["PartnerId", "MaxRecommendations", "Version", "UpdatedAt"], "PartnerExclusions": ["Id", "PartnerId", "Category"]}, mask={}),   # demo rules, safe to publish
 }
 
 def snapshot(name, cfg):

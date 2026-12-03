@@ -1,0 +1,27 @@
+using Microsoft.EntityFrameworkCore;
+using PartnerConfig.Data;
+
+namespace PartnerConfig.Startup;
+
+public static class Seeder
+{
+    /// <summary>Creates the schema and seeds three example partners. (Demo shortcut: no migrations.)</summary>
+    public static async Task SeedAsync(this WebApplication app)
+    {
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PartnerConfigDb>();
+        db.Database.EnsureCreated();
+        if (await db.PartnerConfigs.AnyAsync()) return;
+
+        var now = DateTime.UtcNow;
+        PartnerExclusion Ex(string c) => new() { Category = c };
+        db.PartnerConfigs.AddRange(
+            // The partner behind the bank's tokens: shows 3 at most and never cruises.
+            new PartnerConfigRow { PartnerId = "partner-demo-bank", MaxRecommendations = 3, Version = 1, UpdatedAt = now, Exclusions = [Ex("cruise")] },
+            // The partner behind the dev issuer: no cap, no exclusions.
+            new PartnerConfigRow { PartnerId = "partner-dev", MaxRecommendations = null, Version = 1, UpdatedAt = now },
+            // A third shape (no issuer yet): bigger cap, two exclusions.
+            new PartnerConfigRow { PartnerId = "partner-club", MaxRecommendations = 5, Version = 1, UpdatedAt = now, Exclusions = [Ex("cruise"), Ex("all-inclusive")] });
+        await db.SaveChangesAsync();
+    }
+}
