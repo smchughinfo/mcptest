@@ -19,7 +19,7 @@ public partial class RecommendationTools(CallerAccessor caller, IRecommendationS
     [McpServerTool(Name = "get_recommendations", ReadOnly = true)]
     [Description("Get travel recommendations for the signed-in member. Both arguments are optional preferences that can only narrow the results; partner rules always apply.")]
     public async Task<RecommendationResult> GetRecommendations(
-        [Description("Optional. Only return these categories, e.g. [\"Alaska\", \"Caribbean\"].")] string[]? categories = null,
+        [Description("Optional. Only return offers in these destinations or categories, e.g. [\"Alaska\", \"cruise\"].")] string[]? categories = null,
         [Description("Optional. Maximum price per person in USD.")] int? maxPricePerPerson = null,
         CancellationToken ct = default)
     {

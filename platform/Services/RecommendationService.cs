@@ -12,29 +12,22 @@ public interface IRecommendationService
     Task<RecommendationResult> GetAsync(CallerIdentity caller, RecommendationRequest request, CancellationToken ct);
 }
 
-/// <summary>STUB: a fixed catalog narrowed by the caller's preferences. Partner rules (exclusions, cap) come later.</summary>
+/// <summary>STUB for the rules: reads the catalog from the database and narrows by the caller's preferences, but applies no partner rules yet.</summary>
 public class StubRecommendationService(PlatformDb db, ILogger<StubRecommendationService> log) : IRecommendationService
 {
-    private static readonly Recommendation[] Catalog =
-    [
-        new("cr-001", "Alaska Inside Passage", "Alaska", 1450, 7),
-        new("cr-002", "Glacier Bay Explorer", "Alaska", 2100, 10),
-        new("cr-003", "Eastern Caribbean Getaway", "Caribbean", 899, 7),
-        new("cr-004", "Western Caribbean Sampler", "Caribbean", 749, 5),
-        new("cr-005", "Mediterranean Highlights", "Mediterranean", 1899, 10),
-        new("cr-006", "Norwegian Fjords", "Europe", 1650, 8),
-    ];
-
     public async Task<RecommendationResult> GetAsync(CallerIdentity caller, RecommendationRequest request, CancellationToken ct)
     {
         await EnsureProfileAsync(caller, ct);
 
-        IEnumerable<Recommendation> q = Catalog;
+        IQueryable<Offer> q = db.Offers.AsNoTracking();
         if (request.Categories.Count > 0)
-            q = q.Where(c => request.Categories.Contains(c.Category, StringComparer.OrdinalIgnoreCase));
-        if (request.MaxPricePerPerson is { } max)
-            q = q.Where(c => c.PricePerPerson <= max);
-        var result = q.OrderBy(c => c.PricePerPerson).ToList();
+        {
+            var wanted = request.Categories.Select(c => c.ToLowerInvariant()).ToList();   // a preference matches an offer's destination or category
+            q = q.Where(o => wanted.Contains(o.Destination.ToLower()) || wanted.Contains(o.Category.ToLower()));
+        }
+        if (request.MaxPricePerPerson is { } max) q = q.Where(o => o.PricePerPerson <= max);
+        var result = await q.OrderBy(o => o.PricePerPerson).ThenBy(o => o.Id)
+            .Select(o => new Recommendation(o.Id, o.Name, o.Destination, o.Category, o.PricePerPerson, o.Nights)).ToListAsync(ct);
 
         // Logged: who (partner + a short hash of the member, never the raw token) and how many. No request detail, no history.
         log.LogInformation("get_recommendations partner={Partner} member={Member} results={Count}", caller.PartnerId, MemberRef(caller), result.Count);

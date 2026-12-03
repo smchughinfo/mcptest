@@ -1,7 +1,7 @@
 namespace Platform.Domain;
 
-/// <summary>One thing we can recommend. (Stub catalog for now; the real rules come in a later phase.)</summary>
-public record Recommendation(string Id, string Name, string Category, int PricePerPerson, int Nights);
+/// <summary>What we return for an offer. (Partner rules come in a later phase.)</summary>
+public record Recommendation(string Id, string Name, string Destination, string Category, int PricePerPerson, int Nights);
 
 /// <summary>What the caller asked for. Preferences can only narrow results, never widen them.</summary>
 public record RecommendationRequest(IReadOnlyList<string> Categories, int? MaxPricePerPerson);

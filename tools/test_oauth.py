@@ -120,7 +120,7 @@ check("ID token is addressed to the client and carries the email", idc.get("aud"
 
 # ======================= the platform trusts the bank =======================
 c, d = mcp(at); r = tool_payload(d)
-check("platform accepts the bank's access token; partner comes from the issuer config", c == 200 and r and r["partner"] == "partner-demo-bank" and len(r["recommendations"]) == 6, (c, r))
+check("platform accepts the bank's access token; partner comes from the issuer config", c == 200 and r and r["partner"] == "partner-demo-bank" and len(r["recommendations"]) == 14, (c, r))
 check("platform rejects the ID token used as a credential (wrong audience)", mcp(idt)[0] == 401)
 check("platform rejects the refresh token used as a credential", mcp(rt)[0] == 401)
 check("platform rejects a token CLAIMING the bank as issuer but signed with another key",

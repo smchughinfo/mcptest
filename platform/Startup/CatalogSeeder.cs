@@ -1,0 +1,46 @@
+using Microsoft.EntityFrameworkCore;
+using Platform.Data;
+using Platform.Domain;
+
+namespace Platform.Startup;
+
+public static class CatalogSeeder
+{
+    /// <summary>
+    /// Seeds the catalog: the original six cruises, plus deliberately awkward offers that the rules will have to cope with
+    /// (a bundle containing a cruise, label variants, a mislabeled offer) and some plain controls.
+    /// </summary>
+    public static async Task SeedCatalogAsync(this PlatformDb db)
+    {
+        if (await db.Offers.AnyAsync()) return;
+
+        static Offer O(string id, string name, string dest, string category, int price, int nights, string[] components, params string[] tags) => new()
+        {
+            Id = id, Name = name, Destination = dest, Category = category, PricePerPerson = price, Nights = nights,
+            Components = components.Select(c => new OfferComponent { ComponentType = c }).ToList(),
+            Tags = tags.Select(t => new OfferTag { Tag = t }).ToList(),
+        };
+
+        db.Offers.AddRange(
+            // the original six: plain, correctly labeled cruises
+            O("cr-001", "Alaska Inside Passage",        "Alaska",        "cruise", 1450, 7,  ["cruise"]),
+            O("cr-002", "Glacier Bay Explorer",         "Alaska",        "cruise", 2100, 10, ["cruise"]),
+            O("cr-003", "Eastern Caribbean Getaway",    "Caribbean",     "cruise", 899,  7,  ["cruise"]),
+            O("cr-004", "Western Caribbean Sampler",    "Caribbean",     "cruise", 749,  5,  ["cruise"]),
+            O("cr-005", "Mediterranean Highlights",     "Mediterranean", "cruise", 1899, 10, ["cruise"]),
+            O("cr-006", "Norwegian Fjords",             "Europe",        "cruise", 1650, 8,  ["cruise"]),
+            // awkward: label variants of "cruise"
+            O("cr-007", "Rhine River Voyage",           "Germany",       "river-cruise", 2350, 8, ["cruise"]),
+            O("cr-008", "Greek Islands by Sea",         "Greece",        "cruises",      1790, 7, ["cruise"]),
+            // awkward: a bundle. Flight + hotel + cruise, but labeled "package"
+            O("pk-001", "Bahamas Cruise & Stay",        "Bahamas",       "package", 1299, 9, ["flight", "hotel", "cruise"]),
+            // awkward: mislabeled. Sold as a "resort" but the trip is actually an island-hopping cruise
+            O("rs-003", "Aegean Island Escape",         "Greece",        "resort",  1560, 7, ["hotel", "cruise"]),
+            // controls: nothing cruise-like about these
+            O("rs-001", "Riviera Maya All-Inclusive",   "Mexico",        "resort",  1180, 7, ["flight", "hotel"], "all-inclusive"),
+            O("sk-001", "Alps Ski Week",                "Switzerland",   "ski",     2300, 7, ["flight", "hotel", "activity"]),
+            O("ct-001", "Lisbon City Break",            "Portugal",      "city-break", 640, 4, ["flight", "hotel"]),
+            O("pk-002", "Hawaii Fly-Drive & Stay",      "USA",           "package", 1750, 8, ["flight", "hotel", "car"]));
+        await db.SaveChangesAsync();
+    }
+}
