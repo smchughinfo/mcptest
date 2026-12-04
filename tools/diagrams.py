@@ -275,7 +275,66 @@ d6.line([(570, 246), (616, 246)], "l", "a"); d6.text(593, 238, "look up", "dm s"
 d6.line([(750, 272), (750, 304)], "l", "a"); d6.text(742, 292, "must exist in (foreign key)", "dm s", "end")
 d6.text(20, 480, "Then (built): the rules drop every offer containing a banned term (components and tags, never the label), cap the list last, and re-check it.", "dm s")
 
+# ============ 7. Decision flow: every branch of one request ============
+d7 = Svg("p7", 900, 944, "Decision flow of get_recommendations: each question, what happens when the answer is no, and the error code returned")
+def node(y, title, detail, cls="b", h=58):
+    d7.rect(60, y, 440, h, cls); d7.text(76, y + 24, title, "h"); d7.text(76, y + 43, detail, "dm s")
+def down(y1, y2, label="yes"):
+    d7.line([(280, y1), (280, y2)], "lg", "g"); d7.text(290, (y1 + y2) // 2 + 4, label, "dm s")
+def stop(y, title, lines, cls="br", lc="lr", m="r", label="no"):
+    h = 26 + 15 * len(lines); top = y + 29 - h // 2
+    d7.line([(500, y + 29), (586, y + 29)], lc, m); d7.text(543, y + 22, label, "dm s", "middle")
+    d7.rect(590, top, 296, h, cls); d7.text(602, top + 18, title, "h")
+    for i, t in enumerate(lines): d7.text(602, top + 34 + 15 * i, t, "s")
+d7.rect(60, 10, 440, 36, "ba"); d7.text(280, 33, "The concierge calls get_recommendations", "h", "middle")
+down(46, 66, "")
+node(66,  "Is the sign-in token genuine and current?", "signature, issuer, audience, expiry")
+node(150, "Does it carry permission to read recommendations?", "scope recommendations:read")
+node(234, "Are all the words in the request ones we know?", "include, avoid, places, price")
+node(318, "Can we load and understand this partner's rules?", "fetched fresh; every banned word translated")
+node(402, "Is this member's record from the same partner?", "looked up by the token's subject, never by an argument")
+node(514, "Remove what is not allowed or not wanted", "partner bans → member's avoid → include → places → price", "ba")
+node(598, "Rank, then apply the partner's cap", "tier and past trips affect order only", "ba")
+node(682, "Does the finished list pass one last check?", "nothing banned, within the cap, no duplicates")
+node(766, "Return the list", "an empty list is a normal answer · says whether it was personalized", "bg")
+for y1, y2 in ((124, 150), (208, 234), (292, 318), (376, 402)): down(y1, y2)
+d7.line([(280, 460), (280, 514)], "lg", "g"); d7.text(290, 478, "yes", "dm s")
+d7.text(290, 494, "no record, or member service down:", "s"); d7.text(290, 508, "carry on, not personalized", "s")
+down(572, 598, ""); down(656, 682, ""); down(740, 766)
+stop(66,  "401 Unauthorized", ["nothing runs"])
+stop(150, "403 Forbidden", ["nothing runs"])
+stop(234, "The caller can fix this", ["UNKNOWN_FILTER_VALUE", "UNKNOWN_LOCATION", "the error lists the valid words"], "bo", "lo", "o")
+stop(318, "Fail closed: no recommendations", ["PARTNER_RULES_UNAVAILABLE", "PARTNER_RULES_INVALID", "PARTNER_TERM_UNMAPPED"])
+stop(402, "Fail closed: no recommendations", ["MEMBER_PARTNER_MISMATCH"])
+stop(682, "Fail closed: this would be our bug", ["RECOMMENDATION_SAFETY_CHECK_FAILED"])
+d7.rect(60, 856, 826, 74, "b ds")
+d7.text(76, 878, "How to read it", "h")
+d7.text(76, 898, "Green goes on. Red stops with no recommendations and a stable code. Orange is a mistake the caller can fix and retry.", "dm s")
+d7.text(76, 916, "Badly formed input (too many values, odd characters, impossible price) is also refused at the third question.", "dm s")
+
+# ============ 8. Business view: what a member gets to see ============
+d8 = Svg("p8", 900, 700, "How the list of trips is narrowed: 14 trips for sale, 4 after the partner's rules, 3 shown to the member")
+d8.rect(0, 0, 900, 700, "paper", 10)
+d8.text(40, 46, "How we decide which trips a member sees", "t1")
+d8.text(40, 70, "Real example: a bank that does not allow cruises and shows at most three trips.", "sub")
+def step(y, width, count, cls, title, lines, removed=None):
+    x = 230 - width // 2
+    d8.rect(x, y, width, 74, cls, 10); d8.text(230, y + 49, count, "num" if cls != "f1" else "num inv", "middle")
+    d8.text(460, y + 24, title, "t2")
+    for i, t in enumerate(lines): d8.text(460, y + 46 + 18 * i, t, "body")
+    if removed: d8.text(230, y - 9, removed, "cut", "middle")
+step(96, 380, "14 trips for sale", "f1", "Everything we sell", ["Cruises, resorts, ski weeks, city breaks."])
+step(200, 220, "4 left", "f2", "1. The partner's rules", ["Never shown, no exceptions.", "A trip is judged by what is inside it, not its name."], "10 removed: they contain a cruise")
+step(304, 220, "4 left", "f2", "2. The member's own wishes", ["Must have, must not have, where, budget.", "Wishes only narrow. They never undo rule 1."], "no wishes in this example")
+step(408, 220, "4, in order", "f2", "3. Best matches first", ["Based on loyalty level and past trips.", "This changes the order, nothing else."])
+step(512, 170, "3 shown", "f3", "4. The partner's limit", ["Lisbon City Break, Riviera Maya All-Inclusive,", "Alps Ski Week."], "1 held back by the limit")
+d8.rect(40, 612, 820, 62, "warn", 10)
+d8.text(60, 638, "If we cannot confirm the partner's rules, we show nothing.", "t2")
+d8.text(60, 660, "A missed sale can be recovered. Showing a partner's customer something the partner forbids is much harder to undo.", "body")
+
 figs = [
+ (d7, "Decision flow: every branch of one request", "The whole of get_recommendations as questions. Each 'no' shows what the caller gets back."),
+ (d8, "For a business audience: what a member gets to see", "Partner rules come first and are final; the member's wishes can only narrow what is left; ranking only reorders; the limit comes last."),
  (d1, "OAuth code + PKCE: the four steps", "Steps 1 to 4 are the four steps from the walkthrough; 1a, 1b, … label each arrow. Orange arrows pass through the browser, so the code and the hashed challenge are useless on their own; the secret half (V) travels only on the green server-to-server call."),
  (d2, "Which token is which", "Each token has one creator and one reader. The platform accepts only a bank-signed access token (and the dev token, in tests). The ID token is addressed to the client, the refresh token is opaque, and the cookies never leave the bank."),
  (d3, "One request through the platform", "Stages 1 to 2 run before any of our tool code does. Stage 5 loads the partner's rules, stage 6 looks up the member, and stage 7 applies everything. A failure in the rules, a member who belongs to another partner, or our own final check stops the request with a stable error and no recommendations; a missing or unreachable member record only costs personalization."),
@@ -283,6 +342,7 @@ figs = [
  (d5, "Our data model (platform database)", "Offers are the trips we can sell. What an offer really contains is its component rows; the Category is only a label. Offers and partner translations may only use words from Terms (foreign keys): that is the catalog contract. Each partner's own words are translated into Terms by PartnerTermMaps. Locations form a tree and an offer lists every stop it makes. A new kind of component, tag, tier, place or partner word is a new row, never a new column."),
  (d6, "Partner config intake and normalization", "A partner's rules arrive in the partner's own words. Every banned word is translated through PartnerTermMaps into a word in Terms. If all of them map, the result is a set of canonical rules; if any word has no translation, the rules are invalid and the member gets no recommendations plus a clear error. Intake (steps 1 to 3) is built, and the canonical rules then drop banned offers, apply the cap last and re-check the result."),
 ]
+d8.render = lambda: Svg.render(d8).replace('class="dg"', 'class="dg biz"')   # light, presentation styling
 out = '<div id="diagrams" hidden>\n'
 for svg, title, cap in figs:
     out += f'<h2>{esc(title)}</h2>\n<figure class="fig"><div class="dgwrap">{svg.render()}</div><figcaption>{esc(cap)}</figcaption></figure>\n'
