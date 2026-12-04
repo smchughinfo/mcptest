@@ -1,0 +1,23 @@
+using Portal;
+using Portal.Auth;
+using Portal.Chat;
+using Portal.Endpoints;
+
+// The bank's member travel portal (demo stand-in): sign in with the bank, then chat with a concierge.
+
+var builder = WebApplication.CreateBuilder(args);
+var portal = builder.Configuration.GetSection("Portal").Get<PortalOptions>() ?? new PortalOptions();
+builder.Services.Configure<PortalOptions>(builder.Configuration.GetSection("Portal"));
+builder.Services.AddBankSignIn(portal);                              // Auth/SignIn.cs
+builder.Services.AddHttpClient();
+builder.Services.AddSingleton(sp => new TokenStore(sp.GetRequiredService<IHttpClientFactory>().CreateClient(), sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<PortalOptions>>()));
+builder.Services.AddHttpClient<Concierge>(c => c.Timeout = TimeSpan.FromSeconds(90));   // Chat/Concierge.cs
+builder.Services.AddSingleton<Limits>();
+
+var app = builder.Build();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseDefaultFiles();
+app.UseStaticFiles();
+app.MapPortalEndpoints();                                            // Endpoints/PortalEndpoints.cs
+app.Run();

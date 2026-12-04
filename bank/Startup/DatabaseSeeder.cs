@@ -19,7 +19,7 @@ public static class DatabaseSeeder
         // Demo shortcut: create the schema directly instead of using migrations.
         scope.ServiceProvider.GetRequiredService<BankDb>().Database.EnsureCreated();
 
-        await SeedOAuthAsync(scope.ServiceProvider);
+        await SeedOAuthAsync(scope.ServiceProvider, app.Configuration);
 
         var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
         await SeedUserAsync(users, AliceId, "alice@bank.test", app.Configuration["Bank:AlicePassword"] ?? "alice-demo-pass1");
@@ -35,7 +35,7 @@ public static class DatabaseSeeder
     }
 
     /// <summary>The scope the platform requires, and a first-party test client (stands in for the portal until it exists).</summary>
-    private static async Task SeedOAuthAsync(IServiceProvider sp)
+    private static async Task SeedOAuthAsync(IServiceProvider sp, IConfiguration config)
     {
         var scopes = sp.GetRequiredService<IOpenIddictScopeManager>();
         if (await scopes.FindByNameAsync(TokenServer.ApiAudienceScope) is null)
@@ -47,7 +47,8 @@ public static class DatabaseSeeder
             });
 
         var apps = sp.GetRequiredService<IOpenIddictApplicationManager>();
-        if (await apps.FindByClientIdAsync("test-cli") is null)
+        // The test client is for local development only; the public deployment turns it off.
+        if (config.GetValue("Bank:TestClient", true) && await apps.FindByClientIdAsync("test-cli") is null)
             await apps.CreateAsync(new OpenIddictApplicationDescriptor
             {
                 ClientId = "test-cli",
@@ -67,5 +68,30 @@ public static class DatabaseSeeder
                 },
                 Requirements = { Requirements.Features.ProofKeyForCodeExchange },
             });
+
+        // The travel portal: a server-side web app, so it also has a secret. Registered only where it is configured.
+        var portal = config["Bank:PortalUrl"];
+        var secret = config["Bank:PortalClientSecret"];
+        if (portal is null || secret is null || await apps.FindByClientIdAsync("travel-portal") is not null) return;
+        await apps.CreateAsync(new OpenIddictApplicationDescriptor
+        {
+            ClientId = "travel-portal",
+            ClientSecret = secret,
+            DisplayName = "Member Travel",
+            ClientType = ClientTypes.Confidential,
+            ConsentType = ConsentTypes.Implicit,
+            RedirectUris = { new Uri(new Uri(portal), "signin-oidc") },
+            PostLogoutRedirectUris = { new Uri(new Uri(portal), "signout-callback-oidc") },
+            Permissions =
+            {
+                Permissions.Endpoints.Authorization, Permissions.Endpoints.Token, Permissions.Endpoints.EndSession,
+                Permissions.GrantTypes.AuthorizationCode, Permissions.GrantTypes.RefreshToken,
+                Permissions.ResponseTypes.Code,
+                Permissions.Scopes.Email,
+                Permissions.Prefixes.Scope + Scopes.OpenId, Permissions.Prefixes.Scope + Scopes.OfflineAccess,
+                Permissions.Prefixes.Scope + TokenServer.ApiAudienceScope,
+            },
+            Requirements = { Requirements.Features.ProofKeyForCodeExchange },
+        });
     }
 }

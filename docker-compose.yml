@@ -17,6 +17,10 @@ services:
       PartnerConfig__BaseUrl: http://partnerconfig:8080/
       # Member data: read-only, per request; if it is down the member only loses personalization.
       MemberData__BaseUrl: http://memberdata:8080/
+      # Trusted issuer #1: the local test issuer. Exists only here; the cloud deployment trusts the bank alone.
+      Auth__Issuers__0__Issuer: https://dev-issuer.test
+      Auth__Issuers__0__PartnerId: partner-dev
+      Auth__Issuers__0__PublicKeyFile: /data/dev-keys/public.pem
       # Trusted issuer #2: the bank. Issuer = the address browsers use (exactly as written in tokens, trailing slash included);
       # JwksUrl = how THIS container reaches the bank's public keys on the Docker network. Partner comes from here, not from the token.
       Auth__Issuers__1__Issuer: ${BANK_ISSUER:-http://192.168.0.100:5080/}

@@ -1,0 +1,65 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.Extensions.Options;
+using Portal.Auth;
+using Portal.Chat;
+
+namespace Portal.Endpoints;
+
+public record ChatRequest(string? Message);
+
+public static class PortalEndpoints
+{
+    public static void MapPortalEndpoints(this WebApplication app)
+    {
+        app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+        app.MapGet("/login", () => Results.Challenge(new AuthenticationProperties { RedirectUri = "/" }, [OpenIdConnectDefaults.AuthenticationScheme]));
+        app.MapGet("/me", Me);
+        app.MapPost("/api/chat", Chat).RequireAuthorization();
+        app.MapPost("/logout", Logout);
+    }
+
+    private static IResult Me(HttpContext c, TokenStore store) =>
+        store.Get(c.User.FindFirst(SignIn.SessionClaim)?.Value) is null
+            ? Results.Json(new { signedIn = false })
+            : Results.Json(new { signedIn = true, email = c.User.Identity!.Name });
+
+    // JSON body only: another website cannot send that with our cookie without a CORS permission we never give.
+    private static async Task<IResult> Chat(HttpContext c, ChatRequest body, TokenStore store, Concierge concierge, Limits limits, IOptions<PortalOptions> options, CancellationToken ct)
+    {
+        var session = store.Get(c.User.FindFirst(SignIn.SessionClaim)?.Value);
+        if (session is null) return Error(401, "Please sign in again.");
+        var message = body.Message?.Trim() ?? "";
+        if (message.Length == 0 || message.Length > options.Value.MaxMessageLength) return Error(400, $"Messages must be 1 to {options.Value.MaxMessageLength} characters.");
+        if (limits.TryTake(c.Connection.RemoteIpAddress?.ToString() ?? "unknown") is { } refusal) return Error(429, refusal);
+
+        await session.Gate.WaitAsync(ct);
+        try
+        {
+            var token = await store.FreshAccessTokenAsync(session, ct);
+            if (token is null) return Error(401, "Please sign in again.");
+            var conversation = session.History.TakeLast(8).Append(new ChatTurn("user", message)).ToList();
+            var reply = await concierge.AskAsync(conversation, token, ct);
+            session.History.Add(new ChatTurn("user", message));
+            session.History.Add(new ChatTurn("assistant", reply.Text));
+            return Results.Json(reply);
+        }
+        catch (ConciergeException e) { return Error(502, e.Message); }
+        finally { session.Gate.Release(); }
+    }
+
+    private static async Task<IResult> Logout(HttpContext c, TokenStore store)
+    {
+        // Only from our own page.
+        if (c.Request.Headers.Origin.ToString() != $"{c.Request.Scheme}://{c.Request.Host}") return Results.StatusCode(403);
+        var id = c.User.FindFirst(SignIn.SessionClaim)?.Value;
+        var properties = new AuthenticationProperties { RedirectUri = "/" };
+        if (store.Get(id) is { } session) properties.Items["id_token"] = session.IdToken;
+        store.Remove(id);
+        await c.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        return Results.SignOut(properties, [OpenIdConnectDefaults.AuthenticationScheme]);
+    }
+
+    private static IResult Error(int status, string message) => Results.Json(new { error = message }, statusCode: status);
+}

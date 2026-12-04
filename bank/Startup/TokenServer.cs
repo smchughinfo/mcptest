@@ -48,8 +48,9 @@ public static class TokenServer
                 o.UseAspNetCore()
                  .EnableAuthorizationEndpointPassthrough()
                  .EnableTokenEndpointPassthrough()
-                 .EnableEndSessionEndpointPassthrough()
-                 .DisableTransportSecurityRequirement();                  // DEMO ONLY: plain HTTP on the LAN. Production terminates TLS in front.
+                 .EnableEndSessionEndpointPassthrough();
+                // DEMO ONLY: plain HTTP on the LAN. In the cloud the issuer is https (TLS ends at the ingress) and the check stays on.
+                if (!issuer.StartsWith("https://")) o.UseAspNetCore().DisableTransportSecurityRequirement();
             });
     }
 
@@ -60,7 +61,10 @@ public static class TokenServer
         var rsa = RSA.Create(2048);
         if (File.Exists(path)) rsa.ImportFromPem(File.ReadAllText(path));
         else File.WriteAllText(path, rsa.ExportPkcs8PrivateKeyPem());
-        return new RsaSecurityKey(rsa) { KeyId = "bank-signing-1" };
+        // The id is derived from the key itself. A new key (the cloud demo makes one each time it wakes) therefore gets a new id,
+        // which is what tells the platform to fetch the key set again instead of trusting its cached copy.
+        var id = Base64UrlEncoder.Encode(SHA256.HashData(rsa.ExportSubjectPublicKeyInfo()))[..16];
+        return new RsaSecurityKey(rsa) { KeyId = id };
     }
 
     private static SymmetricSecurityKey LoadEncryptionKey(string dir)

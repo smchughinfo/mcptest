@@ -18,9 +18,19 @@ mkdir -p "$W/mcptest"
 # copy only our own paths (excludes build output and databases)
 (cd mcptest && tar --exclude=bin --exclude=obj --exclude='*.db' --exclude='*.db-*' -cf - .) | (cd "$W/mcptest" && tar -xf -)
 cp static/mcptest.html static/mcptest-files.json "$W/static/"
+cp static/travel.html "$W/static/"
+# add our /travel route to the shared route file as it is on origin (never copy this checkout's version over it)
+python3 - "$W/static/staticwebapp.config.json" <<'PY'
+import sys
+p = sys.argv[1]; s = open(p, newline="").read()
+if '"/travel"' not in s:
+    a = '"routes": [\n'
+    assert a in s, "route file changed shape"
+    open(p, "w", newline="").write(s.replace(a, a + '    { "route": "/travel", "rewrite": "/travel.html" },\n', 1))
+PY
 for f in mcptest-db.json mcptest-platformdb.json mcptest-partnerconfigdb.json mcptest-memberdatadb.json; do if [ -f "static/$f" ]; then cp "static/$f" "$W/static/"; fi; done
 cd "$W"
-git add mcptest static/mcptest.html static/mcptest-files.json static/staticwebapp.config.json
+git add mcptest static/travel.html static/mcptest.html static/mcptest-files.json static/staticwebapp.config.json
 for f in mcptest-db.json mcptest-platformdb.json mcptest-partnerconfigdb.json mcptest-memberdatadb.json; do if [ -f "static/$f" ]; then git add "static/$f"; fi; done
 # files we renamed or retired (ours only): remove them from the published site too
 for f in mcptest-apidb.json; do git rm -q --ignore-unmatch "static/$f"; done

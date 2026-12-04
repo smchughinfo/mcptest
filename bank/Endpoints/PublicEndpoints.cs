@@ -7,7 +7,8 @@ public static class PublicEndpoints
 {
     public static void MapPublicEndpoints(this WebApplication app)
     {
-        app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+        // Open to any origin so the landing page can tell when the app has woken up.
+        app.MapGet("/health", (HttpContext c) => { c.Response.Headers.AccessControlAllowOrigin = "*"; return Results.Ok(new { status = "ok" }); });
         app.MapGet("/", Home);
     }
 

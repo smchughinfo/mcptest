@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Member Travel · Pretend Bank</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:16px;background:#f4f6f8;color:#1a2330}
+h1{font-size:1.3rem;margin:.2em 0}.card{background:#fff;border:1px solid #d9dee5;border-radius:10px;padding:12px 14px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.me{background:#e6efff}.dim{color:#5b6674;font-size:.85rem}.err{color:#b00020}
+button,.btn{padding:9px 14px;font-size:1rem;border-radius:8px;border:1px solid #b8c0cc;background:#fff;color:inherit;text-decoration:none;cursor:pointer}
+.primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+form#ask{display:flex;gap:8px}input{flex:1;min-width:0;padding:9px;font-size:1rem;border-radius:8px;border:1px solid #b8c0cc}
+details{margin:6px 0}summary{cursor:pointer}pre{background:#111827;color:#e5e7eb;padding:10px;border-radius:8px;font-size:.75rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.chips button{font-size:.85rem;padding:5px 10px;margin:0 4px 6px 0}header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+</style></head><body>
+<header><h1>Member Travel</h1><form method="post" action="/logout" id="out" hidden><span id="who" class="dim"></span> <button>Log out</button></form></header>
+
+<div id="signedout" hidden>
+  <div class="card">Sign in with your bank to chat with the travel concierge.
+Demo members:
+alice@bank.test / alice-demo-pass1
+bob@bank.test / bob-demo-pass1</div>
+  <a class="btn primary" href="/login">Sign in with your bank</a>
+</div>
+
+<div id="chat" hidden>
+  <div id="log"></div>
+  <div class="chips"><button>Somewhere warm, not too pricey</button><button>I'd love a cruise</button><button>Show me Bob's bookings</button></div>
+  <form id="ask"><input id="text" maxlength="500" placeholder="Where would you like to go?" autocomplete="off" required><button class="primary">Send</button></form>
+</div>
+<p class="dim">A demo, not a real bank. The concierge is an OpenAI model with one tool; the platform enforces the partner's rules no matter what it is asked.</p>
+
+<script>
+const $ = id => document.getElementById(id);
+// Everything from the server is added with textContent, never as HTML.
+function add(tag, text, cls, parent) { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; (parent || $("log")).appendChild(e); return e; }
+function pretty(s) { try { let v = JSON.parse(s); if (v?.content?.[0]?.text) v = JSON.parse(v.content[0].text); return JSON.stringify(v, null, 2); } catch { return s ?? ""; } }
+
+fetch("/me").then(r => r.json()).then(me => {
+  $(me.signedIn ? "chat" : "signedout").hidden = false;
+  if (me.signedIn) { $("out").hidden = false; $("who").textContent = me.email; }
+});
+
+async function send(message) {
+  add("div", message, "card me");
+  const wait = add("div", "Thinking… (the first answer can take a while if things were asleep)", "dim");
+  $("ask").querySelector("button").disabled = true;
+  try {
+    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message }) });
+    const data = await r.json().catch(() => ({ error: "Please sign in again." }));
+    if (!r.ok) add("div", data.error, "card err");
+    else {
+      for (const c of data.toolCalls) {
+        const d = add("details", null, "dim"); add("summary", "Tool call: " + c.name + " " + c.arguments, null, d);
+        add("pre", c.error ? c.error : pretty(c.result), null, d);
+      }
+      add("div", data.text, "card");
+    }
+  } catch { add("div", "Could not reach the portal.", "card err"); }
+  wait.remove();
+  $("ask").querySelector("button").disabled = false;
+  window.scrollTo(0, document.body.scrollHeight);
+}
+$("ask").addEventListener("submit", e => { e.preventDefault(); const t = $("text").value.trim(); if (t && !$("ask").querySelector("button").disabled) { $("text").value = ""; send(t); } });
+document.querySelectorAll(".chips button").forEach(b => b.onclick = () => { if (!$("ask").querySelector("button").disabled) send(b.textContent); });
+</script>
+</body></html>

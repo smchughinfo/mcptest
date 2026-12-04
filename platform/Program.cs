@@ -17,10 +17,13 @@ builder.AddPlatformServices();          // Startup/ServiceRegistration.cs
 var app = builder.Build();
 await app.SeedDatabaseAsync();          // Startup/DatabaseSeeder.cs
 
+app.WarmUpstreamsOnStart();             // Startup/WarmUp.cs
+
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+// Open to any origin so the landing page can tell when the app has woken up.
+app.MapGet("/health", (HttpContext c) => { c.Response.Headers.AccessControlAllowOrigin = "*"; return Results.Ok(new { status = "ok" }); });
 app.MapMcp("/mcp").RequireAuthorization(ServiceRegistration.ReadPolicy);   // token + scope required on every MCP call
 
 app.Run();
