@@ -15,10 +15,10 @@ mkdir -p "$W/mcptest"
 # copy only our own paths (excludes build output and databases)
 (cd mcptest && tar --exclude=bin --exclude=obj --exclude='*.db' --exclude='*.db-*' -cf - .) | (cd "$W/mcptest" && tar -xf -)
 cp static/mcptest.html static/mcptest-files.json "$W/static/"
-for f in mcptest-db.json mcptest-platformdb.json mcptest-partnerconfigdb.json; do if [ -f "static/$f" ]; then cp "static/$f" "$W/static/"; fi; done
+for f in mcptest-db.json mcptest-platformdb.json mcptest-partnerconfigdb.json mcptest-memberdatadb.json; do if [ -f "static/$f" ]; then cp "static/$f" "$W/static/"; fi; done
 cd "$W"
 git add mcptest static/mcptest.html static/mcptest-files.json static/staticwebapp.config.json
-for f in mcptest-db.json mcptest-platformdb.json mcptest-partnerconfigdb.json; do if [ -f "static/$f" ]; then git add "static/$f"; fi; done
+for f in mcptest-db.json mcptest-platformdb.json mcptest-partnerconfigdb.json mcptest-memberdatadb.json; do if [ -f "static/$f" ]; then git add "static/$f"; fi; done
 # files we renamed or retired (ours only): remove them from the published site too
 for f in mcptest-apidb.json; do git rm -q --ignore-unmatch "static/$f"; done
 if git diff --cached --quiet; then echo "nothing to publish"; exit 0; fi

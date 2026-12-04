@@ -156,11 +156,11 @@ d3.text(620, 526, "Fail closed: no recommendations, never a guess.", "dm s")
 d3.text(620, 624, "logs hold the partner, a short hash of the member,", "dm s"); d3.text(620, 638, "and the shown, banned and capped counts:", "dm s"); d3.text(620, 652, "never the token.", "dm s")
 
 # ============ 4. System map ============
-d4 = Svg("p4", 1060, 486, "Containers, ports, volumes and network paths of the bank, platform and partner-config services, and how the file viewer relates")
+d4 = Svg("p4", 1060, 650, "Containers, ports, volumes and network paths of the bank, platform and partner-config services, and how the file viewer relates")
 d4.rect(10, 132, 140, 92, "b"); d4.text(80, 160, "Browser / client", "h", "middle"); d4.text(80, 180, "your laptop over the", "dm s", "middle"); d4.text(80, 195, "VPN, or test scripts", "dm s", "middle")
-d4.rect(210, 14, 830, 352, "b"); d4.text(226, 36, "Windows desktop · 192.168.0.100", "h")
+d4.rect(210, 14, 830, 500, "b"); d4.text(226, 36, "Windows desktop · 192.168.0.100", "h")
 d4.text(226, 54, "firewall: only the home LAN and VPN subnets may connect to :5080 and :5090", "dm s")
-d4.rect(240, 70, 790, 286, "b ds"); d4.text(256, 90, "Docker network (mcptest_default)", "dm s")
+d4.rect(240, 70, 790, 434, "b ds"); d4.text(256, 90, "Docker network (mcptest_default)", "dm s")
 def box(x, cls, name, l2, l3):
     d4.rect(x, 120, 164, 84, cls); c = x + 82
     d4.text(c, 148, name, "h", "middle"); d4.text(c, 166, l2, "dm s", "middle"); d4.text(c, 183, l3, "dm s", "middle")
@@ -180,10 +180,13 @@ d4.line([(564, 162), (424, 162)], "lb ds", "b")
 d4.text(494, 142, "GET /.well-known/jwks", "s", "middle"); d4.text(494, 180, "via bank:8080", "dm s", "middle"); d4.text(494, 193, "public keys, cached", "dm s", "middle")
 d4.line([(732, 162), (852, 162)], "l ds", "a")
 d4.text(792, 142, "GET /partners/{id}", "s", "middle"); d4.text(792, 180, "read-only", "dm s", "middle"); d4.text(792, 193, "not wired up yet", "dm s", "middle")
-d4.rect(20, 392, 440, 74, "b ds"); d4.text(34, 414, "Two names for the bank", "h")
-d4.text(34, 433, "Browsers use http://192.168.0.100:5080/. That exact string is", "dm s"); d4.text(34, 448, "the \"iss\" in every token. The platform reaches the same bank", "dm s"); d4.text(34, 463, "as bank:8080, only to fetch keys. The two never get mixed up.", "dm s")
-d4.rect(640, 410, 400, 56, "b ds"); d4.text(655, 432, "vibes.seanmchugh.dev/mcptest", "h"); d4.text(655, 450, "static snapshot, not part of the runtime", "dm s")
-d4.line([(820, 366), (820, 410)], "l ds", "a"); d4.text(808, 392, "publish.sh: file and DB copies", "dm s", "end")
+d4.rect(20, 540, 440, 74, "b ds"); d4.text(34, 562, "Two names for the bank", "h")
+d4.text(34, 581, "Browsers use http://192.168.0.100:5080/. That exact string is", "dm s"); d4.text(34, 596, "the \"iss\" in every token. The platform reaches the same bank", "dm s"); d4.text(34, 611, "as bank:8080, only to fetch keys. The two never get mixed up.", "dm s")
+d4.rect(640, 558, 400, 56, "b ds"); d4.text(655, 580, "vibes.seanmchugh.dev/mcptest", "h"); d4.text(655, 598, "static snapshot, not part of the runtime", "dm s")
+d4.line([(820, 514), (820, 558)], "l ds", "a"); d4.text(808, 540, "publish.sh: file and DB copies", "dm s", "end")
+# member-data: a container and its volume in one box, below the platform, reached by a dashed arrow around the platform's volume
+d4.rect(568, 390, 164, 96, "b"); d4.text(650, 414, "member-data", "h", "middle"); d4.text(650, 432, "read-only member API", "dm s", "middle"); d4.text(650, 449, "loopback :5110 → :8080", "dm s", "middle"); d4.text(650, 466, "volume: memberdata.db", "dm s", "middle")
+d4.line([(568, 190), (557, 190), (557, 430), (566, 430)], "l ds", "a"); d4.text(539, 300, "GET /members/{id}", "s", "end"); d4.text(539, 314, "not wired up yet", "dm s", "end")
 
 # ============ 5. Our data model ============
 d5 = Svg("p5", 900, 700, "Entity diagram of the platform database: offers with components and tags, the canonical vocabulary, partner translations and member profiles, plus a worked example")
@@ -220,9 +223,9 @@ for i, t in enumerate(("cruises → cruise", "all inclusive → all-inclusive"))
     d5.rect(670, 330 + 26 * i, 220, 22, "ba", 5); d5.text(682, 330 + 26 * i + 15, t, "s")
 d5.text(670, 396, "Their words, translated into ours,", "dm s"); d5.text(670, 411, "then matched against an offer's", "dm s"); d5.text(670, 426, "terms. Exact match, no guessing.", "dm s")
 d5.rect(20, 600, 430, 84, "b ds"); d5.text(34, 622, "Not in this database", "h")
-d5.text(34, 641, "Partner rules (cap, ban list) live in the partner-config", "dm s"); d5.text(34, 656, "service, in the partner's own words. We translate them", "dm s"); d5.text(34, 671, "with PartnerTermMaps (our side of each partner's contract).", "dm s")
+d5.text(34, 641, "Partner rules live in the partner-config service and member", "dm s"); d5.text(34, 656, "data (tier, last 5 bookings) in the member-data service, both", "dm s"); d5.text(34, 671, "in the partners' own words; PartnerTermMaps translates them.", "dm s")
 d5.rect(470, 600, 420, 84, "b ds"); d5.text(484, 622, "Not built yet", "h")
-d5.text(484, 641, "Member data: loyalty tier and the last 5 bookings.", "dm s"); d5.text(484, 656, "Another upstream service, like partner-config.", "dm s")
+d5.text(484, 641, "Using member data in the rules: ranking by tier and", "dm s"); d5.text(484, 656, "history, and the wrong-partner member check.", "dm s")
 
 # ============ 6. Partner config intake and normalization ============
 d6 = Svg("p6", 900, 500, "Flow of a partner's rules from the partner-config service in their own words, through checking and translation via PartnerTermMaps and Terms, to canonical rules or a fail-closed error")
@@ -266,7 +269,7 @@ figs = [
  (d1, "OAuth code + PKCE: the four steps", "Steps 1 to 4 are the four steps from the walkthrough; 1a, 1b, … label each arrow. Orange arrows pass through the browser, so the code and the hashed challenge are useless on their own; the secret half (V) travels only on the green server-to-server call."),
  (d2, "Which token is which", "Each token has one creator and one reader. The platform accepts only a bank-signed access token (and the dev token, in tests). The ID token is addressed to the client, the refresh token is opaque, and the cookies never leave the bank."),
  (d3, "One request through the platform", "Stages 1 to 2 run before any of our tool code does. Stage 5 loads the partner's rules and stage 6 applies them; a failure in either, including our own final check of the result, stops the request with a stable error and no recommendations. The platform never calls the bank per request: it verifies signatures against cached public keys."),
- (d4, "System map", "Three containers on one Docker network. Browsers reach the bank by its LAN address; the platform reaches it by container name only to fetch public keys. The partner-config service is published on the desktop's loopback only and will be called by the platform (read-only) in the next step. The file and database viewer is a separate static snapshot."),
+ (d4, "System map", "Four containers on one Docker network. Browsers reach the bank by its LAN address; the platform reaches it by container name only to fetch public keys. The partner-config and member-data services are published on the desktop's loopback only; the platform calls partner-config today and will call member-data (read-only) in the next step. The file and database viewer is a separate static snapshot."),
  (d5, "Our data model (platform database)", "Offers are the trips we can sell. What an offer really contains is its component rows; the Category is only a label. Offers and partner translations may only use words from Terms (foreign keys): that is the catalog contract. Each partner's own words are translated into Terms by PartnerTermMaps. A new kind of component, tag or partner word is a new row, never a new column."),
  (d6, "Partner config intake and normalization", "A partner's rules arrive in the partner's own words. Every banned word is translated through PartnerTermMaps into a word in Terms. If all of them map, the result is a set of canonical rules; if any word has no translation, the rules are invalid and the member gets no recommendations plus a clear error. Intake (steps 1 to 3) is built, and the canonical rules then drop banned offers, apply the cap last and re-check the result."),
 ]

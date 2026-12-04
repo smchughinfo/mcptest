@@ -13,6 +13,9 @@ check login-alice "$(C -c a.txt -b a.txt -o /dev/null -w '%{redirect_url}' --dat
 A=$(C -b a.txt $B/account)
 check account-shows-alice "$(echo "$A" | grep -c alice@bank.test)" 1
 check alice-fixed-id "$(echo "$A" | grep -c 11111111-1111-1111-1111-111111111111)" 1
+read N V < <(tok d.txt /login)
+check login-bob "$(C -c d.txt -b d.txt -o /dev/null -w '%{redirect_url}' --data-urlencode "$N=$V" -d 'email=bob@bank.test&password=bob-demo-pass1' $B/login)" "$B/account"
+check bob-fixed-id "$(C -b d.txt $B/account | grep -c 22222222-2222-2222-2222-222222222222)" 1
 read N V < <(tok b.txt /login)
 check bad-password "$(C -c b.txt -b b.txt -o /dev/null -w '%{redirect_url}' --data-urlencode "$N=$V" -d 'email=alice@bank.test&password=wrong' $B/login | sed 's/%20/ /g')" "$B/login?error=Wrong email or password."
 read N V < <(tok c.txt /register)

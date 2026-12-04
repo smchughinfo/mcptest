@@ -28,7 +28,14 @@ services:
     ports: ["127.0.0.1:5100:8080"]
     volumes: ["partnerconfig-data:/data"]
     restart: unless-stopped
+  memberdata:
+    build: ./memberdata
+    # Loopback only, like partner-config: no firewall rule. The platform will reach it as memberdata:8080.
+    ports: ["127.0.0.1:5110:8080"]
+    volumes: ["memberdata-data:/data"]
+    restart: unless-stopped
 volumes:
   bank-data:
   platform-data:
   partnerconfig-data:
+  memberdata-data:

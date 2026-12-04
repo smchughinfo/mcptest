@@ -9,7 +9,7 @@ public static class DatabaseSeeder
 {
     // Alice has a fixed id so the platform's demo data can match it later.
     public const string AliceId = "11111111-1111-1111-1111-111111111111";
-    private const string AliceEmail = "alice@bank.test";
+    public const string BobId = "22222222-2222-2222-2222-222222222222";   // matches the member-data service
 
     /// <summary>Creates the schema if needed and makes sure Alice exists.</summary>
     public static async Task SeedDatabaseAsync(this WebApplication app)
@@ -22,13 +22,16 @@ public static class DatabaseSeeder
         await SeedOAuthAsync(scope.ServiceProvider);
 
         var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
-        if (await users.FindByIdAsync(AliceId) is not null) return;
+        await SeedUserAsync(users, AliceId, "alice@bank.test", app.Configuration["Bank:AlicePassword"] ?? "alice-demo-pass1");
+        await SeedUserAsync(users, BobId, "bob@bank.test", app.Configuration["Bank:BobPassword"] ?? "bob-demo-pass1");
+    }
 
-        var alice = new IdentityUser { Id = AliceId, UserName = AliceEmail, Email = AliceEmail };
-        var password = app.Configuration["Bank:AlicePassword"] ?? "alice-demo-pass1";
-        var result = await users.CreateAsync(alice, password);
+    private static async Task SeedUserAsync(UserManager<IdentityUser> users, string id, string email, string password)
+    {
+        if (await users.FindByIdAsync(id) is not null) return;
+        var result = await users.CreateAsync(new IdentityUser { Id = id, UserName = email, Email = email }, password);
         if (!result.Succeeded)
-            throw new Exception("Seeding Alice failed: " + string.Join("; ", result.Errors.Select(e => e.Code)));
+            throw new Exception($"Seeding {email} failed: " + string.Join("; ", result.Errors.Select(e => e.Code)));
     }
 
     /// <summary>The scope the platform requires, and a first-party test client (stands in for the portal until it exists).</summary>
