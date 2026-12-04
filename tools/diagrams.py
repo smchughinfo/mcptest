@@ -312,29 +312,51 @@ d7.text(76, 878, "How to read it", "h")
 d7.text(76, 898, "Green goes on. Red stops with no recommendations and a stable code. Orange is a mistake the caller can fix and retry.", "dm s")
 d7.text(76, 916, "Badly formed input (too many values, odd characters, impossible price) is also refused at the third question.", "dm s")
 
-# ============ 8. Business view: what a member gets to see ============
-d8 = Svg("p8", 900, 700, "How the list of trips is narrowed: 14 trips for sale, 4 after the partner's rules, 3 shown to the member")
-d8.rect(0, 0, 900, 700, "paper", 10)
-d8.text(40, 46, "How we decide which trips a member sees", "t1")
-d8.text(40, 70, "Real example: a bank that does not allow cruises and shows at most three trips.", "sub")
-def step(y, width, count, cls, title, lines, removed=None):
-    x = 230 - width // 2
-    d8.rect(x, y, width, 74, cls, 10); d8.text(230, y + 49, count, "num" if cls != "f1" else "num inv", "middle")
-    d8.text(460, y + 24, title, "t2")
-    for i, t in enumerate(lines): d8.text(460, y + 46 + 18 * i, t, "body")
-    if removed: d8.text(230, y - 9, removed, "cut", "middle")
-step(96, 380, "14 trips for sale", "f1", "Everything we sell", ["Cruises, resorts, ski weeks, city breaks."])
-step(200, 220, "4 left", "f2", "1. The partner's rules", ["Never shown, no exceptions.", "A trip is judged by what is inside it, not its name."], "10 removed: they contain a cruise")
-step(304, 220, "4 left", "f2", "2. The member's own wishes", ["Must have, must not have, where, budget.", "Wishes only narrow. They never undo rule 1."], "no wishes in this example")
-step(408, 220, "4, in order", "f2", "3. Best matches first", ["Based on loyalty level and past trips.", "This changes the order, nothing else."])
-step(512, 170, "3 shown", "f3", "4. The partner's limit", ["Lisbon City Break, Riviera Maya All-Inclusive,", "Alps Ski Week."], "1 held back by the limit")
-d8.rect(40, 612, 820, 62, "warn", 10)
-d8.text(60, 638, "If we cannot confirm the partner's rules, we show nothing.", "t2")
-d8.text(60, 660, "A missed sale can be recovered. Showing a partner's customer something the partner forbids is much harder to undo.", "body")
+# ============ 8. Code walkthrough: which classes a request passes through ============
+d8 = Svg("p8", 900, 962, "Code walkthrough of one request: where it arrives, which class does what, and the lines where the important decisions are made")
+def klass(x, y, w, name, file, does, cls="b", n=None, h=60):
+    d8.rect(x, y, w, h, cls)
+    tx = x + 12
+    if n: d8.badge(x + 20, y + 20, n, ORANGE if cls == "bo" else BLUE); tx = x + 38
+    d8.text(tx, y + 24, name, "h"); d8.text(x + w - 10, y + 24, file, "dm s", "end"); d8.text(x + 12, y + 47, does, "dm s")
+def code(y, title, lines, from_x, at):
+    h = 28 + 16 * len(lines)
+    d8.line([(from_x, at), (456, at)], "l ds")
+    d8.rect(456, y, 430, h, "b"); d8.text(468, y + 18, title, "h s")
+    for i, t in enumerate(lines): d8.text(468, y + 36 + 16 * i, t, "mono")
+d8.rect(30, 10, 400, 36, "ba"); d8.text(230, 33, "POST /mcp  ·  tool call + bearer token", "h", "middle")
+d8.line([(230, 46), (230, 66)], "l", "a")
+klass(30, 66, 400, "The front door", "Program.cs", "token and scope are checked before any of our code (401 / 403)")
+code(66, "the gate", ['app.MapMcp("/mcp").RequireAuthorization(ReadPolicy);'], 430, 96)
+d8.line([(230, 126), (230, 156)], "l", "a")
+klass(30, 156, 400, "RecommendationTools", "Tools/", "the conductor: checks input shape, calls 1 to 5, shapes replies", "ba")
+# the conductor calls these in order
+d8.line([(52, 216), (52, 620)], "l")
+for y in (270, 356, 442, 528, 620): d8.line([(52, y), (76, y)], "l", "a")
+klass(80, 240, 350, "CallerAccessor", "Auth/", "who is calling: only ever from the token", "bo", 1)
+code(240, "the partner comes from OUR config, not the token's say-so", ["Issuers.FirstOrDefault(i => i.Issuer == iss)"], 430, 270)
+klass(80, 326, 350, "RequestResolver", "Rules/", "the model's words -> our vocabulary and places", "bo", 2)
+code(326, "an unknown word teaches; it is never guessed", ["if (!index.TryFind(name, out var canonical))", "    throw UnknownLocation(name, index);"], 430, 356)
+klass(80, 412, 350, "PartnerRulesLoader", "Rules/", "fetch fresh, check, translate the partner's words", "bo", 3)
+code(412, "one untranslatable ban refuses everything", ["unmapped = raw.ExcludedCategories", "    .Where(w => !byWord.ContainsKey(w))   // any -> throw"], 430, 442)
+klass(80, 498, 350, "MemberContextLoader", "Rules/", "tier and recent trips; service down = unpersonalized", "bo", 4)
+code(498, "the wrong-partner check", ["if (raw.PartnerId != caller.PartnerId)", "    throw ...   // MEMBER_PARTNER_MISMATCH"], 430, 528)
+klass(80, 590, 350, "RecommendationService", "Services/", "plumbing: loads the catalog, logs counts, no decisions", "b", 5)
+d8.line([(102, 650), (102, 716), (126, 716)], "l", "a")
+klass(130, 686, 300, "RecommendationPipeline", "Rules/", "the heart: pure code, no database", "bo", None, 66)
+code(620, "the order is the design", ["allowed = all.Where(o => !IsBanned(o, partner bans))", "narrowed = avoid -> include -> places -> price", "ordered  = OfferRanking.Order(narrowed, member)", "shown    = ordered.Take(cap)          // cap last", "Verify(shown, rules);                 // or show nothing"], 430, 700)
+d8.line([(152, 752), (152, 848), (176, 848)], "l"); d8.line([(152, 792), (176, 792)], "l", "a"); d8.line([(160, 848), (176, 848)], "l", "a")
+klass(180, 766, 250, "OfferExclusions", "Rules/", "is anything inside it banned?", "bo", None, 58)
+klass(180, 830, 250, "OfferRanking", "Rules/", "order only; never adds an offer", "b", None, 58)
+code(758, "judged by contents, never by the label", ['"component" => offer.Components.Contains(t.Term),', '"tag"       => offer.Tags.Contains(t.Term),'], 430, 792)
+d8.rect(30, 894, 400, 40, "bg"); d8.text(230, 919, "RecommendationTools sends the reply", "h", "middle")
+d8.text(456, 906, "Orange = a decision that matters. Any refusal along the way is", "dm s")
+d8.text(456, 922, "caught by the tool: stable error code, no recommendations.", "dm s")
+d8.text(30, 954, "Lines on the right are abridged from the real code.", "dm s")
 
 figs = [
  (d7, "Decision flow: every branch of one request", "The whole of get_recommendations as questions. Each 'no' shows what the caller gets back."),
- (d8, "For a business audience: what a member gets to see", "Partner rules come first and are final; the member's wishes can only narrow what is left; ranking only reorders; the limit comes last."),
+ (d8, "Code walkthrough: where a request goes", "Read down the left for the order of calls (indented = called by the box above). The right side shows only the lines where a decision is made."),
  (d1, "OAuth code + PKCE: the four steps", "Steps 1 to 4 are the four steps from the walkthrough; 1a, 1b, … label each arrow. Orange arrows pass through the browser, so the code and the hashed challenge are useless on their own; the secret half (V) travels only on the green server-to-server call."),
  (d2, "Which token is which", "Each token has one creator and one reader. The platform accepts only a bank-signed access token (and the dev token, in tests). The ID token is addressed to the client, the refresh token is opaque, and the cookies never leave the bank."),
  (d3, "One request through the platform", "Stages 1 to 2 run before any of our tool code does. Stage 5 loads the partner's rules, stage 6 looks up the member, and stage 7 applies everything. A failure in the rules, a member who belongs to another partner, or our own final check stops the request with a stable error and no recommendations; a missing or unreachable member record only costs personalization."),
@@ -342,7 +364,6 @@ figs = [
  (d5, "Our data model (platform database)", "Offers are the trips we can sell. What an offer really contains is its component rows; the Category is only a label. Offers and partner translations may only use words from Terms (foreign keys): that is the catalog contract. Each partner's own words are translated into Terms by PartnerTermMaps. Locations form a tree and an offer lists every stop it makes. A new kind of component, tag, tier, place or partner word is a new row, never a new column."),
  (d6, "Partner config intake and normalization", "A partner's rules arrive in the partner's own words. Every banned word is translated through PartnerTermMaps into a word in Terms. If all of them map, the result is a set of canonical rules; if any word has no translation, the rules are invalid and the member gets no recommendations plus a clear error. Intake (steps 1 to 3) is built, and the canonical rules then drop banned offers, apply the cap last and re-check the result."),
 ]
-d8.render = lambda: Svg.render(d8).replace('class="dg"', 'class="dg biz"')   # light, presentation styling
 out = '<div id="diagrams" hidden>\n'
 for svg, title, cap in figs:
     out += f'<h2>{esc(title)}</h2>\n<figure class="fig"><div class="dgwrap">{svg.render()}</div><figcaption>{esc(cap)}</figcaption></figure>\n'
