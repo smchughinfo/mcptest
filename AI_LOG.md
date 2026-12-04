@@ -5,6 +5,7 @@
 Session: roughly 2026-12-01 to 2026-12-03. Tooling: Claude Code driving a Windows desktop (Docker Desktop, .NET 10) over a remote connection.
 
 **Entries that show the human steering the AI (candidates for the video):** 1, 3, 7, 8, 9, 10.
+**Entries where the human caught an imprecision in the AI's own explanation:** 14 (and 2, 4, 6 where the AI's own tests caught its mistakes).
 
 ---
 
@@ -79,3 +80,16 @@ Session: roughly 2026-12-01 to 2026-12-03. Tooling: Claude Code driving a Window
 - **Came back:** A static page with data snapshots that are default-deny (only allow-listed columns are ever published) and tiny hand-written code.
 - **What changed:** Rendering the diagrams and looking at them found layout bugs the code alone would not show (clipped labels, overlapping text, missing arrowheads, banners too short); each was fixed and a programmatic check for clipped text was added. A snapshot scan confirmed no keys or tokens were published.
 - **Checked:** Headless-browser tests for tabs, search, persistence and rendering.
+
+## 13. Writing this log: checking the AI's draft against the record
+- **Asked:** The AI offered to start this log (the roadmap lists it as a deliverable); the human said to go ahead, then to keep it up to date and review it together at the end.
+- **Came back:** A first draft of 12 entries written from the session record.
+- **What changed:** Before publishing, the AI re-read its own draft against what actually happened and corrected five inaccuracies: it had said the AI "proposed starting phase 1" (it only offered to plan it), left out the "not yet tested" qualifier on an early status claim, pointed to the wrong step number, listed a known database reset as a bug the tests found, and put the wrong entries in the "human steering" list. It also hid the file from the public viewer until the human has read it.
+- **Checked:** A scan of the live public snapshot confirmed the log is not exposed there.
+
+## 14. "Line 74": an explanation that was less precise than it sounded
+- **Asked:** The human asked where in the platform code the information in the JWT is used.
+- **Came back:** A walk-through with file and line references. For the scope check the AI wrote "ServiceRegistration.cs:74, the RecommendationsRead policy ... a missing scope gives a 403 before the tool runs".
+- **What changed:** The human said they could not see that on line 74. The AI checked the file on disk, the local snapshot and the live site (all identical) and found its wording was loose: line 74 holds only the scope check (`RequireAssertion`), the policy spans lines 71 to 74, its name is a constant on line 15, the required scope string comes from configuration, and no line of ours says 403 (the framework returns it when the assertion fails). The AI restated it precisely with a line-by-line table.
+- **Checked:** The human confirmed afterwards that they could see it. The "wrong scope gives 403" behavior is covered by an existing test.
+
