@@ -98,6 +98,14 @@ public class PartnerRulesLoaderTests : IAsyncLifetime
         Assert.Equal(PartnerRulesErrors.Unmapped, ex.Code);
     }
 
+    [Fact]
+    public async Task A_term_of_a_kind_the_rules_cannot_apply_is_refused_not_skipped()
+    {
+        var t = await _db.Terms.FindAsync("cruise"); t!.Kind = "mystery"; await _db.SaveChangesAsync();
+        var ex = await Assert.ThrowsAsync<PartnerRulesException>(() => Loader(Raw("partner-demo-bank", 3, "cruise")).LoadAsync("partner-demo-bank", default));
+        Assert.Equal(PartnerRulesErrors.Invalid, ex.Code);
+    }
+
     // ---------- fail closed: we cannot get the rules ----------
     [Fact]
     public async Task Upstream_down_fails_closed_as_unavailable()

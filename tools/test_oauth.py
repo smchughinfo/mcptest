@@ -120,7 +120,13 @@ check("ID token is addressed to the client and carries the email", idc.get("aud"
 
 # ======================= the platform trusts the bank =======================
 c, d = mcp(at); r = tool_payload(d)
-check("platform accepts the bank's access token; partner comes from the issuer config", c == 200 and r and r["partner"] == "partner-demo-bank" and len(r["recommendations"]) == 14, (c, r))
+ALLOWED_FOR_BANK = {"rs-001", "sk-001", "ct-001", "pk-002"}      # the four offers with no cruise in them
+ids = {x["id"] for x in r["recommendations"]} if r else set()
+check("platform accepts the bank's access token; partner comes from the issuer config", c == 200 and r and r["partner"] == "partner-demo-bank", (c, r))
+check("the bank's partner bans cruises: every offer containing one is gone (variants, the bundle and the mislabeled one included)", ids == ALLOWED_FOR_BANK, sorted(ids))
+c2, d2 = mcp(at, {"categories": ["cruise"]}); r2 = tool_payload(d2)
+c3, d3 = mcp(at, {"categories": ["Greece"]}); r3 = tool_payload(d3)
+check("a preference can only narrow: asking for 'cruise' or 'Greece' cannot bring a banned offer back", c2 == 200 and r2 and r2["recommendations"] == [] and c3 == 200 and r3 and r3["recommendations"] == [], (r2, r3))
 check("platform rejects the ID token used as a credential (wrong audience)", mcp(idt)[0] == 401)
 check("platform rejects the refresh token used as a credential", mcp(rt)[0] == 401)
 check("platform rejects a token CLAIMING the bank as issuer but signed with another key",

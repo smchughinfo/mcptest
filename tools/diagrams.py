@@ -126,7 +126,7 @@ for i, (name, sub, via, v, vt, vd) in enumerate(rows):
     d2.rect(715, y, 165, 48, cls); d2.text(727, y + 21, vt, "h"); d2.text(727, y + 38, vd, "dm s")
 
 # ============ 3. A request through the platform ============
-d3 = Svg("p3", 900, 640, "Pipeline a request to the platform's /mcp endpoint passes through, with the points where it is rejected")
+d3 = Svg("p3", 900, 700, "Pipeline a request to the platform's /mcp endpoint passes through, with the points where it is rejected or fails closed")
 def stage(y, n, title, detail, file, h=62):
     d3.rect(20, y, 520, h, "b"); d3.badge(44, y + 31, n)
     d3.text(66, y + 27, title, "h"); d3.text(66, y + 46, detail, "dm s")
@@ -136,9 +136,10 @@ stage(84, 1, "Validate the token (JwtBearer)", "signature · issuer · audience 
 stage(176, 2, "Check the scope (authorization policy)", "scope claim contains recommendations:read", "ServiceRegistration.cs")
 stage(268, 3, "The tool receives the call (stateless MCP)", "validate arguments: ≤ 10 categories, price 1–100000", "RecommendationTools.cs")
 stage(360, 4, "Work out who is calling", "(iss, sub) from the token · partner looked up in OUR config", "CallerAccessor.cs")
-stage(452, 5, "Recommend", "empty profile if new · narrow by preferences · log partner + hashed member", "RecommendationService.cs")
-d3.rect(20, 544, 520, 40, "bg"); d3.text(40, 568, "200 · recommendations as JSON", "h"); d3.text(530, 568, "partner rules go here in the next step", "dm s", "end")
-for (y1, y2, t) in ((54, 84, "request"), (146, 176, "token valid"), (238, 268, "scope ok"), (330, 360, "arguments ok"), (422, 452, "identity"), (514, 544, "result")):
+stage(452, 5, "Load the partner's rules", "fetched every request · checked · every banned word translated", "PartnerRulesLoader.cs")
+stage(544, 6, "Recommend", "drop offers the partner bans (by what is inside) · narrow by preferences", "RecommendationService.cs")
+d3.rect(20, 636, 520, 40, "bg"); d3.text(40, 660, "200 · recommendations as JSON", "h"); d3.text(530, 660, "the cap is the next slice", "dm s", "end")
+for (y1, y2, t) in ((54, 84, "request"), (146, 176, "token valid"), (238, 268, "scope ok"), (330, 360, "arguments ok"), (422, 452, "identity"), (514, 544, "rules, in our words"), (606, 636, "result")):
     d3.line([(300, y1), (300, y2)], "l", "a"); d3.text(312, (y1 + y2) // 2 + 4, t, "dm s")
 def exit_(y, h, title, detail, cls, lc, m, sy):
     d3.line([(540, sy), (620, sy)], lc, m); d3.text(580, sy - 7, "fails", "dm s", "middle")
@@ -146,11 +147,12 @@ def exit_(y, h, title, detail, cls, lc, m, sy):
 exit_(90, 50, "401 Unauthorized", "no, bad, or expired token", "br", "lr", "r", 115)
 exit_(182, 50, "403 Forbidden", "valid token, wrong scope", "bo", "lo", "o", 207)
 exit_(274, 50, "tool error (isError)", "the call ran; input was rejected", "bo", "lo", "o", 299)
+exit_(458, 50, "tool error + a stable code", "rules could not be loaded or honored", "br", "lr", "r", 483)
 d3.text(620, 38, "/health skips all of this (no token needed)", "dm s")
 d3.text(620, 158, "keys: the bank's public keys, cached", "dm s"); d3.text(620, 172, "from /.well-known/jwks (no bank call per request)", "dm s")
 d3.text(620, 384, "partner = our config's entry for iss,", "dm s"); d3.text(620, 398, "never a claim written inside the token.", "dm s")
-d3.text(620, 476, "logs hold the partner and a short hash of", "dm s"); d3.text(620, 490, "the member: never the token or raw subject.", "dm s")
-d3.text(620, 292 + 52, "No memberId / bankId argument exists to be spoofed.", "dm s") if False else None
+d3.text(620, 528, "Fail closed: no recommendations, never a guess.", "dm s")
+d3.text(620, 570, "logs hold the partner, a short hash of the member,", "dm s"); d3.text(620, 584, "results and excluded counts: never the token.", "dm s")
 
 # ============ 4. System map ============
 d4 = Svg("p4", 1060, 486, "Containers, ports, volumes and network paths of the bank, platform and partner-config services, and how the file viewer relates")
@@ -257,15 +259,15 @@ d6.rect(620, 308, 260, 102, "b"); d6.rect(620, 308, 260, 28, "ba"); d6.text(630,
 for i, (t, dim) in enumerate((("cruise · component", False), ("all-inclusive · tag", False), ("+ 4 more words", True))): d6.text(632, 308 + 28 + 22 * i + 15, t, "dm s" if dim else "s")
 d6.line([(570, 246), (616, 246)], "l", "a"); d6.text(593, 238, "look up", "dm s", "middle")
 d6.line([(750, 272), (750, 304)], "l", "a"); d6.text(742, 292, "must exist in (foreign key)", "dm s", "end")
-d6.text(20, 480, "Next slice: apply the canonical rules to offers: drop the banned ones, then the cap. Intake itself is built and tested.", "dm s")
+d6.text(20, 480, "Then (built): the canonical rules drop every offer that contains a banned term, by components and tags, never by label. The cap is next.", "dm s")
 
 figs = [
  (d1, "OAuth code + PKCE: the four steps", "Steps 1 to 4 are the four steps from the walkthrough; 1a, 1b, … label each arrow. Orange arrows pass through the browser, so the code and the hashed challenge are useless on their own; the secret half (V) travels only on the green server-to-server call."),
  (d2, "Which token is which", "Each token has one creator and one reader. The platform accepts only a bank-signed access token (and the dev token, in tests). The ID token is addressed to the client, the refresh token is opaque, and the cookies never leave the bank."),
- (d3, "One request through the platform", "Steps 1 to 2 run before any of our tool code does. The platform never calls the bank per request: it verifies signatures against cached public keys."),
+ (d3, "One request through the platform", "Stages 1 to 2 run before any of our tool code does. Stage 5 is where a partner's rules are loaded, and any failure there stops the request with a stable error and no recommendations. The platform never calls the bank per request: it verifies signatures against cached public keys."),
  (d4, "System map", "Three containers on one Docker network. Browsers reach the bank by its LAN address; the platform reaches it by container name only to fetch public keys. The partner-config service is published on the desktop's loopback only and will be called by the platform (read-only) in the next step. The file and database viewer is a separate static snapshot."),
  (d5, "Our data model (platform database)", "Offers are the trips we can sell. What an offer really contains is its component rows; the Category is only a label. Offers and partner translations may only use words from Terms (foreign keys): that is the catalog contract. Each partner's own words are translated into Terms by PartnerTermMaps. A new kind of component, tag or partner word is a new row, never a new column."),
- (d6, "Partner config intake and normalization", "A partner's rules arrive in the partner's own words. Every banned word is translated through PartnerTermMaps into a word in Terms. If all of them map, the result is a set of canonical rules; if any word has no translation, the rules are invalid and the member gets no recommendations plus a clear error. Intake (steps 1 to 3) is built; applying the canonical rules to offers is the next slice."),
+ (d6, "Partner config intake and normalization", "A partner's rules arrive in the partner's own words. Every banned word is translated through PartnerTermMaps into a word in Terms. If all of them map, the result is a set of canonical rules; if any word has no translation, the rules are invalid and the member gets no recommendations plus a clear error. Intake (steps 1 to 3) is built, and the canonical rules are already used to drop banned offers; the cap is the next slice."),
 ]
 out = '<div id="diagrams" hidden>\n'
 for svg, title, cap in figs:

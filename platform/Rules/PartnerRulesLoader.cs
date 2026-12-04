@@ -59,7 +59,10 @@ public class PartnerRulesLoader(IPartnerConfigSource source, PlatformDb db, ILog
             throw new PartnerRulesException(PartnerRulesErrors.Unmapped, "Partner rules could not be applied, so no recommendations can be returned.",
                 $"partner {partnerId} has no translation for: {string.Join(", ", unmapped.Select(w => JsonSerializer.Serialize(w)))}");
 
-        return new PartnerRules(partnerId, raw.MaxRecommendations, raw.ExcludedCategories.Select(w => byWord[w]).ToHashSet(), raw.Version!.Value);
+        var banned = raw.ExcludedCategories.Select(w => byWord[w]).ToHashSet();
+        var unknownKind = banned.FirstOrDefault(t => t.Kind is not ("component" or "tag"));
+        if (unknownKind is not null) throw Invalid($"canonical term '{unknownKind.Term}' has kind '{unknownKind.Kind}', which the exclusion rules cannot apply");   // refuse, never skip
+        return new PartnerRules(partnerId, raw.MaxRecommendations, banned, raw.Version!.Value);
     }
 
     private static PartnerRulesException Unavailable(string detail) =>

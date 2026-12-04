@@ -35,11 +35,12 @@ public partial class RecommendationTools(CallerAccessor caller, IRecommendationS
         var who = caller.Current();
 
         // Intake first. If the partner's rules cannot be loaded, read, or honored, the member gets NO recommendations and a clear,
-        // stable error: never a guess and never "no rules". (The loaded rules are applied to offers in the next slice.)
-        try { await partnerRules.LoadAsync(who.PartnerId, ct); }
+        // stable error: never a guess and never "no rules".
+        PartnerRules rules;
+        try { rules = await partnerRules.LoadAsync(who.PartnerId, ct); }
         catch (PartnerRulesException e) { return Reply(new { error = new { code = e.Code, message = e.Message }, recommendations = Array.Empty<Recommendation>() }, isError: true); }
 
-        return Reply(await service.GetAsync(who, new RecommendationRequest(categories, maxPricePerPerson), ct), isError: false);
+        return Reply(await service.GetAsync(who, new RecommendationRequest(categories, maxPricePerPerson), rules, ct), isError: false);
     }
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);

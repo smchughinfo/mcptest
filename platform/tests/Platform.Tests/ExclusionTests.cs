@@ -1,0 +1,119 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Platform.Auth;
+using Platform.Data;
+using Platform.Domain;
+using Platform.Rules;
+using Platform.Services;
+using Platform.Startup;
+using Xunit;
+
+namespace Platform.Tests;
+
+/// <summary>
+/// Slice 2: apply the partner's banned terms to offers. An offer is out if any banned term is among its components or tags.
+/// The catalog LABEL is never consulted. These run the whole chain on the real seeded catalog:
+/// the partner's raw config -> intake (translation) -> the recommendation service.
+/// </summary>
+public class ExclusionTests : IAsyncLifetime
+{
+    private SqliteConnection _conn = null!;
+    private PlatformDb _db = null!;
+
+    public async Task InitializeAsync()
+    {
+        _conn = new SqliteConnection("DataSource=:memory:");
+        await _conn.OpenAsync();
+        _db = new PlatformDb(new DbContextOptionsBuilder<PlatformDb>().UseSqlite(_conn).Options);
+        await _db.Database.EnsureCreatedAsync();
+        await _db.SeedVocabularyAsync();
+        await _db.SeedCatalogAsync();
+    }
+    public async Task DisposeAsync() { await _db.DisposeAsync(); await _conn.DisposeAsync(); }
+
+    private sealed class FakeSource(RawPartnerConfig raw) : IPartnerConfigSource
+    {
+        public Task<RawPartnerConfig> GetAsync(string partnerId, CancellationToken ct) => Task.FromResult(raw);
+    }
+
+    /// <summary>The real path: partner words -> intake -> service -> ids of what the member would see.</summary>
+    private async Task<List<string>> Ids(string partner, int? cap, string[] theirWords, string[]? categories = null, int? maxPrice = null)
+    {
+        var loader = new PartnerRulesLoader(new FakeSource(new RawPartnerConfig(partner, cap, theirWords.ToList(), 1, DateTime.UtcNow)), _db,
+            NullLogger<PartnerRulesLoader>.Instance, Options.Create(new PartnerConfigOptions()));
+        var rules = await loader.LoadAsync(partner, default);
+        var service = new StubRecommendationService(_db, NullLogger<StubRecommendationService>.Instance);
+        var result = await service.GetAsync(new CallerIdentity("https://x/", "member-1", partner),
+            new RecommendationRequest(categories ?? [], maxPrice), rules, default);
+        return result.Recommendations.Select(r => r.Id).OrderBy(i => i).ToList();
+    }
+
+    private static readonly string[] CruiseBearing = ["cr-001", "cr-002", "cr-003", "cr-004", "cr-005", "cr-006", "cr-007", "cr-008", "pk-001", "rs-003"];
+
+    [Fact]
+    public async Task A_partner_with_no_bans_sees_the_whole_catalog()
+        => Assert.Equal(14, (await Ids("partner-dev", null, [])).Count);
+
+    [Fact]
+    public async Task Banning_cruise_removes_every_offer_that_contains_one_and_nothing_else()
+        => Assert.Equal(new[] { "ct-001", "pk-002", "rs-001", "sk-001" }, await Ids("partner-demo-bank", 3, ["cruise"]));
+
+    [Theory]
+    [InlineData("cr-007", "label variant 'river-cruise'")]
+    [InlineData("cr-008", "label variant 'cruises'")]
+    [InlineData("pk-001", "bundle labeled 'package' that contains a cruise")]
+    [InlineData("rs-003", "mislabeled: called a 'resort', actually includes a cruise")]
+    public async Task The_awkward_offers_are_excluded_because_their_components_say_cruise(string offerId, string why)
+        => Assert.DoesNotContain(offerId, await Ids("partner-demo-bank", null, ["cruise"]));
+
+    [Fact]
+    public async Task Offers_with_no_cruise_in_them_stay()
+    {
+        var ids = await Ids("partner-demo-bank", null, ["cruise"]);
+        foreach (var control in new[] { "rs-001", "sk-001", "ct-001", "pk-002" }) Assert.Contains(control, ids);
+    }
+
+    [Fact]
+    public async Task A_partner_in_its_own_words_gets_the_same_result_through_translation()
+        => Assert.Equal(await Ids("partner-demo-bank", null, ["cruise"]), (await Ids("partner-club", null, ["cruises"])));
+
+    [Fact]
+    public async Task A_banned_tag_removes_offers_that_carry_it_in_addition_to_the_cruise_ban()
+        => Assert.Equal(new[] { "ct-001", "pk-002", "sk-001" }, await Ids("partner-club", 5, ["cruises", "all inclusive"]));
+
+    [Fact]
+    public async Task A_preference_can_only_narrow_so_it_cannot_bring_a_banned_offer_back()
+    {
+        Assert.Empty(await Ids("partner-demo-bank", null, ["cruise"], categories: ["cruise"]));   // asking for cruises by category
+        Assert.Empty(await Ids("partner-demo-bank", null, ["cruise"], categories: ["Greece"]));   // Greece has only cruise-bearing offers
+        Assert.Equal(new[] { "ct-001" }, await Ids("partner-demo-bank", null, ["cruise"], categories: ["city-break", "Greece"]));
+    }
+
+    [Fact]
+    public async Task A_preference_for_a_price_still_applies_after_exclusions()
+        => Assert.Equal(new[] { "ct-001" }, await Ids("partner-demo-bank", null, ["cruise"], maxPrice: 1000));
+
+    [Fact]
+    public async Task Banning_everything_returns_an_empty_list_not_an_error()
+        => Assert.Empty(await Ids("partner-club", null, [], categories: ["nowhere"]));
+
+    // ---- the decision these tests pin down: the LABEL is never consulted ----
+    [Fact]
+    public async Task An_offer_labeled_cruise_with_no_cruise_in_it_is_kept_because_components_decide()
+    {
+        _db.Offers.Add(new Offer { Id = "x-001", Name = "Cruise-port hotel stay", Destination = "Miami", Category = "cruise", PricePerPerson = 300, Nights = 2,
+                                   Components = [new OfferComponent { ComponentType = "hotel" }] });
+        await _db.SaveChangesAsync();
+        Assert.Contains("x-001", await Ids("partner-demo-bank", null, ["cruise"]));
+    }
+
+    [Fact]
+    public void Matching_is_by_kind_so_a_banned_component_does_not_match_a_tag_of_the_same_name()
+    {
+        var banned = new HashSet<CanonicalTerm> { new("cruise", "component") };
+        Assert.False(OfferExclusions.IsBanned(new OfferTerms(new HashSet<string> { "hotel" }, new HashSet<string> { "cruise" }), banned));
+        Assert.True(OfferExclusions.IsBanned(new OfferTerms(new HashSet<string> { "hotel", "cruise" }, new HashSet<string>()), banned));
+    }
+}
