@@ -1,0 +1,25 @@
+namespace Platform.Rules;
+
+/// <summary>One word of OUR vocabulary and what kind of thing it is ("component" or "tag").</summary>
+public record CanonicalTerm(string Term, string Kind);
+
+/// <summary>A partner's rules after intake: our words only, already validated. Nothing downstream ever sees the partner's own words.</summary>
+public record PartnerRules(string PartnerId, int? MaxRecommendations, IReadOnlySet<CanonicalTerm> BannedTerms, int Version);
+
+/// <summary>Stable error codes the concierge can rely on. Never reworded.</summary>
+public static class PartnerRulesErrors
+{
+    public const string Unavailable = "PARTNER_RULES_UNAVAILABLE";   // we could not get the rules (down, slow, unknown partner)
+    public const string Invalid = "PARTNER_RULES_INVALID";           // we got them but cannot trust them (malformed, wrong partner)
+    public const string Unmapped = "PARTNER_TERM_UNMAPPED";          // a banned word has no translation, so we cannot honor it
+}
+
+/// <summary>
+/// Intake failed, so the member gets NO recommendations. Message is safe to show to a member or a model;
+/// Detail has the internals (for the on-call engineer's logs only).
+/// </summary>
+public class PartnerRulesException(string code, string message, string? detail = null) : Exception(message)
+{
+    public string Code { get; } = code;
+    public string? Detail { get; } = detail;
+}

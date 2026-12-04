@@ -13,6 +13,8 @@ services:
     ports: ["5090:8080"]
     environment:
       Auth__DevKeyDir: /data/dev-keys   # dev only: throwaway signing key lives in the volume, never in the repo
+      # Partner rules come from this service on the Docker network, read-only, looked up on every request (no cache).
+      PartnerConfig__BaseUrl: http://partnerconfig:8080/
       # Trusted issuer #2: the bank. Issuer = the address browsers use (exactly as written in tokens, trailing slash included);
       # JwksUrl = how THIS container reaches the bank's public keys on the Docker network. Partner comes from here, not from the token.
       Auth__Issuers__1__Issuer: ${BANK_ISSUER:-http://192.168.0.100:5080/}

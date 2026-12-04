@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.Extensions.Options;
 using Platform.Auth;
 using Platform.Data;
+using Platform.Rules;
 using Platform.Services;
 using Platform.Tools;
 
@@ -24,6 +26,16 @@ public static class ServiceRegistration
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<CallerAccessor>();
         builder.Services.AddScoped<IRecommendationService, StubRecommendationService>();
+
+        // Partner-config intake: the upstream is reached only through IPartnerConfigSource (read-only) and looked up on every request.
+        builder.Services.Configure<PartnerConfigOptions>(builder.Configuration.GetSection("PartnerConfig"));
+        builder.Services.AddHttpClient<IPartnerConfigSource, HttpPartnerConfigSource>((sp, c) =>
+        {
+            var o = sp.GetRequiredService<IOptions<PartnerConfigOptions>>().Value;
+            c.BaseAddress = new Uri(o.BaseUrl);
+            c.Timeout = TimeSpan.FromMilliseconds(o.TimeoutMs + 1000);   // the loader enforces TimeoutMs; this is only a backstop
+        });
+        builder.Services.AddScoped<PartnerRulesLoader>();
 
         builder.Services.AddMcpServer()
             .WithHttpTransport(o => o.Stateless = true)    // no sessions: every request carries its own token and stands alone

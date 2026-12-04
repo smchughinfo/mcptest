@@ -1,9 +1,12 @@
 using System.ComponentModel;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using ModelContextProtocol;
+using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Platform.Auth;
 using Platform.Domain;
+using Platform.Rules;
 using Platform.Services;
 
 namespace Platform.Tools;
@@ -14,11 +17,11 @@ namespace Platform.Tools;
 /// nothing left to choose, so there is nothing to misuse.
 /// </summary>
 [McpServerToolType]
-public partial class RecommendationTools(CallerAccessor caller, IRecommendationService service)
+public partial class RecommendationTools(CallerAccessor caller, IRecommendationService service, PartnerRulesLoader partnerRules)
 {
     [McpServerTool(Name = "get_recommendations", ReadOnly = true)]
     [Description("Get travel recommendations for the signed-in member. Both arguments are optional preferences that can only narrow the results; partner rules always apply.")]
-    public async Task<RecommendationResult> GetRecommendations(
+    public async Task<CallToolResult> GetRecommendations(
         [Description("Optional. Only return offers in these destinations or categories, e.g. [\"Alaska\", \"cruise\"].")] string[]? categories = null,
         [Description("Optional. Maximum price per person in USD.")] int? maxPricePerPerson = null,
         CancellationToken ct = default)
@@ -29,8 +32,19 @@ public partial class RecommendationTools(CallerAccessor caller, IRecommendationS
         if (categories.Any(c => c is null || !CategoryPattern().IsMatch(c))) throw new McpException("Categories must be 1-40 letters, digits, spaces, '&' or '-'.");
         if (maxPricePerPerson is < 1 or > 100_000) throw new McpException("maxPricePerPerson must be between 1 and 100000.");
 
-        return await service.GetAsync(caller.Current(), new RecommendationRequest(categories, maxPricePerPerson), ct);
+        var who = caller.Current();
+
+        // Intake first. If the partner's rules cannot be loaded, read, or honored, the member gets NO recommendations and a clear,
+        // stable error: never a guess and never "no rules". (The loaded rules are applied to offers in the next slice.)
+        try { await partnerRules.LoadAsync(who.PartnerId, ct); }
+        catch (PartnerRulesException e) { return Reply(new { error = new { code = e.Code, message = e.Message }, recommendations = Array.Empty<Recommendation>() }, isError: true); }
+
+        return Reply(await service.GetAsync(who, new RecommendationRequest(categories, maxPricePerPerson), ct), isError: false);
     }
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static CallToolResult Reply(object body, bool isError) =>
+        new() { IsError = isError, Content = [new TextContentBlock { Text = JsonSerializer.Serialize(body, Json) }] };
 
     [GeneratedRegex(@"^[A-Za-z0-9 &\-]{1,40}$")]
     private static partial Regex CategoryPattern();
