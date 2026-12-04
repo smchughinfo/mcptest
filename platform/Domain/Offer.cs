@@ -11,6 +11,8 @@ public class Offer
     public int Nights { get; set; }
     public List<OfferComponent> Components { get; set; } = [];
     public List<OfferTag> Tags { get; set; } = [];
+    /// <summary>The places this offer actually goes (a cruise has several stops). `Destination` above is only the display headline; matching uses these.</summary>
+    public List<OfferLocation> Locations { get; set; } = [];
 }
 
 /// <summary>What an offer actually includes (flight, hotel, cruise, car, activity). A bundle has several rows.</summary>

@@ -11,13 +11,15 @@ namespace Platform.Rules;
 /// </summary>
 public static class OfferRanking
 {
-    public static IEnumerable<Offer> Order(IEnumerable<Offer> offers, MemberContext? member)
+    public static IEnumerable<Offer> Order(IEnumerable<Offer> offers, MemberContext? member, LocationIndex? index = null)
     {
         if (member is null) return offers.OrderBy(o => o.PricePerPerson).ThenBy(o => o.Id);
 
         var likedTypes = member.Recent.Select(b => b.BookingType).ToHashSet();
-        var visited = member.Recent.Select(b => b.Destination).ToHashSet();
-        int Score(Offer o) => (likedTypes.Contains(o.Category.ToLowerInvariant()) ? 2 : 0) + (visited.Contains(o.Destination.ToLowerInvariant()) ? 0 : 1);
+        var places = index ?? LocationIndex.Empty;
+        var visited = member.Recent.Select(b => b.Destination).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        bool Visited(Offer o) => places.ExpandStops(o.Locations.Select(l => l.Location)).Any(visited.Contains);
+        int Score(Offer o) => (likedTypes.Contains(o.Category.ToLowerInvariant()) ? 2 : 0) + (Visited(o) ? 0 : 1);
 
         var ranked = offers.OrderByDescending(Score);
         return member.Tier == "platinum"

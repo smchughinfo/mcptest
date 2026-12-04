@@ -29,6 +29,7 @@ public class ExclusionTests : IAsyncLifetime
         _db = new PlatformDb(new DbContextOptionsBuilder<PlatformDb>().UseSqlite(_conn).Options);
         await _db.Database.EnsureCreatedAsync();
         await _db.SeedVocabularyAsync();
+        await _db.SeedLocationsAsync();
         await _db.SeedCatalogAsync();
     }
     public async Task DisposeAsync() { await _db.DisposeAsync(); await _conn.DisposeAsync(); }
@@ -39,14 +40,14 @@ public class ExclusionTests : IAsyncLifetime
     }
 
     /// <summary>The real path: partner words -> intake -> service -> ids of what the member would see.</summary>
-    private async Task<List<string>> Ids(string partner, int? cap, string[] theirWords, string[]? categories = null, int? maxPrice = null)
+    private async Task<List<string>> Ids(string partner, int? cap, string[] theirWords, string[]? include = null, string[]? avoid = null, string[]? locations = null, int? maxPrice = null)
     {
         var loader = new PartnerRulesLoader(new FakeSource(new RawPartnerConfig(partner, cap, theirWords.ToList(), 1, DateTime.UtcNow)), _db,
             NullLogger<PartnerRulesLoader>.Instance, Options.Create(new PartnerConfigOptions()));
         var rules = await loader.LoadAsync(partner, default);
         var service = new RecommendationService(_db, NullLogger<RecommendationService>.Instance);
-        var result = await service.GetAsync(new CallerIdentity("https://x/", "member-1", partner),
-            new RecommendationRequest(categories ?? [], maxPrice), rules, null, default);
+        var request = await new RequestResolver(_db).ResolveAsync(new RecommendationRequest(include ?? [], avoid ?? [], locations ?? [], maxPrice), default);
+        var result = await service.GetAsync(new CallerIdentity("https://x/", "member-1", partner), request, rules, null, default);
         return result.Recommendations.Select(r => r.Id).OrderBy(i => i).ToList();
     }
 
@@ -56,7 +57,7 @@ public class ExclusionTests : IAsyncLifetime
         var loader = new PartnerRulesLoader(new FakeSource(new RawPartnerConfig(partner, cap, theirWords.ToList(), 1, DateTime.UtcNow)), _db,
             NullLogger<PartnerRulesLoader>.Instance, Options.Create(new PartnerConfigOptions()));
         var service = new RecommendationService(_db, NullLogger<RecommendationService>.Instance);
-        var result = await service.GetAsync(new CallerIdentity("https://x/", "member-1", partner), new RecommendationRequest([], null), await loader.LoadAsync(partner, default), null, default);
+        var result = await service.GetAsync(new CallerIdentity("https://x/", "member-1", partner), await new RequestResolver(_db).ResolveAsync(new RecommendationRequest([], [], [], null), default), await loader.LoadAsync(partner, default), null, default);
         return result.Recommendations.Select(r => r.Id).ToList();
     }
 
@@ -112,9 +113,9 @@ public class ExclusionTests : IAsyncLifetime
     [Fact]
     public async Task A_preference_can_only_narrow_so_it_cannot_bring_a_banned_offer_back()
     {
-        Assert.Empty(await Ids("partner-demo-bank", null, ["cruise"], categories: ["cruise"]));   // asking for cruises by category
-        Assert.Empty(await Ids("partner-demo-bank", null, ["cruise"], categories: ["Greece"]));   // Greece has only cruise-bearing offers
-        Assert.Equal(new[] { "ct-001" }, await Ids("partner-demo-bank", null, ["cruise"], categories: ["city-break", "Greece"]));
+        Assert.Empty(await Ids("partner-demo-bank", null, ["cruise"], include: ["cruise"]));         // asking for cruises
+        Assert.Empty(await Ids("partner-demo-bank", null, ["cruise"], locations: ["Greece"]));        // every offer that stops in Greece contains a cruise
+        Assert.Equal(new[] { "ct-001" }, await Ids("partner-demo-bank", null, ["cruise"], locations: ["Portugal", "Greece"]));
     }
 
     [Fact]
@@ -122,15 +123,15 @@ public class ExclusionTests : IAsyncLifetime
         => Assert.Equal(new[] { "ct-001" }, await Ids("partner-demo-bank", null, ["cruise"], maxPrice: 1000));
 
     [Fact]
-    public async Task Banning_everything_returns_an_empty_list_not_an_error()
-        => Assert.Empty(await Ids("partner-club", null, [], categories: ["nowhere"]));
+    public async Task A_valid_place_with_no_offers_returns_an_empty_list_not_an_error()
+        => Assert.Empty(await Ids("partner-club", null, [], locations: ["Asia"]));   // a valid place that no offer visits
 
     // ---- the decision these tests pin down: the LABEL is never consulted ----
     [Fact]
     public async Task An_offer_labeled_cruise_with_no_cruise_in_it_is_kept_because_components_decide()
     {
         _db.Offers.Add(new Offer { Id = "x-001", Name = "Cruise-port hotel stay", Destination = "Miami", Category = "cruise", PricePerPerson = 300, Nights = 2,
-                                   Components = [new OfferComponent { ComponentType = "hotel" }] });
+                                   Components = [new OfferComponent { ComponentType = "hotel" }], Locations = [new OfferLocation { Location = "Miami" }] });
         await _db.SaveChangesAsync();
         Assert.Contains("x-001", await Ids("partner-demo-bank", null, ["cruise"]));
     }

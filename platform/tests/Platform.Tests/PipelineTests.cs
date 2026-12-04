@@ -13,12 +13,13 @@ public class PipelineTests
     private static Offer O(string id, int price, string[] components, string[]? tags = null, string dest = "Dest", string cat = "cat") => new()
     {
         Id = id, Name = id, Destination = dest, Category = cat, PricePerPerson = price, Nights = 5,
+        Locations = [new OfferLocation { OfferId = id, Location = dest }],
         Components = components.Select(c => new OfferComponent { OfferId = id, ComponentType = c }).ToList(),
         Tags = (tags ?? []).Select(t => new OfferTag { OfferId = id, Tag = t }).ToList(),
     };
     private static PartnerRules Rules(int? cap, params string[] bannedComponents) =>
         new("p", cap, bannedComponents.Select(t => new CanonicalTerm(t, "component")).ToHashSet(), 1);
-    private static RecommendationRequest Req(string[]? categories = null, int? maxPrice = null) => new(categories ?? [], maxPrice);
+    private static ResolvedRequest Req(int? maxPrice = null) => ResolvedRequest.None() with { MaxPricePerPerson = maxPrice };
     private static string[] Ids(PipelineResult r) => r.Offers.Select(o => o.Id).ToArray();
 
     // ---------- the cap ----------
@@ -111,20 +112,34 @@ public class PipelineTests
     public void A_thousand_random_catalogs_and_rule_sets_never_break_the_rules()
     {
         var rng = new Random(20261203);   // fixed seed: the same scenarios on every run, so a failure is reproducible
-        string[] components = ["flight", "hotel", "cruise", "car", "activity"], destinations = ["Alaska", "Greece", "Maui"], labels = ["cruise", "resort", "package"];
+        string[] components = ["flight", "hotel", "cruise", "car", "activity"], places = ["Alaska", "Greece", "Santorini", "Maui", "Rome"];
+        var tree = new (string Name, string? Parent)[] { ("Europe", null), ("Greece", "Europe"), ("Santorini", "Greece"), ("Rome", "Europe"), ("Alaska", null), ("Maui", null) };
+        var index = new LocationIndex(tree);
+        var parentOf = tree.ToDictionary(t => t.Name, t => t.Parent, StringComparer.OrdinalIgnoreCase);
+        bool Inside(string stop, string region) { for (string? n = stop; n is not null; n = parentOf.GetValueOrDefault(n)) if (string.Equals(n, region, StringComparison.OrdinalIgnoreCase)) return true; return false; }
+        string[] askable = ["Europe", "Greece", "Alaska", "Maui", "Rome", "Santorini"];
 
         for (var i = 0; i < 1000; i++)
         {
-            var catalog = Enumerable.Range(0, rng.Next(0, 31)).Select(n => O($"o{n:D2}", rng.Next(1, 6) * 100,   // few distinct prices: plenty of ties
-                components.Where(_ => rng.Next(3) == 0).ToArray(), rng.Next(4) == 0 ? ["all-inclusive"] : null,
-                destinations[rng.Next(3)], labels[rng.Next(3)])).ToList();
+            var catalog = Enumerable.Range(0, rng.Next(0, 31)).Select(n =>
+            {
+                var o = O($"o{n:D2}", rng.Next(1, 6) * 100,   // few distinct prices: plenty of ties
+                    components.Where(_ => rng.Next(3) == 0).ToArray(), rng.Next(4) == 0 ? ["all-inclusive"] : null, places[rng.Next(5)]);
+                if (rng.Next(3) == 0) o.Locations.Add(new OfferLocation { OfferId = o.Id, Location = places[rng.Next(5)] });   // some offers make a second stop
+                o.Locations = o.Locations.GroupBy(l => l.Location).Select(g => g.First()).ToList();
+                return o;
+            }).ToList();
             var banned = new HashSet<CanonicalTerm>(components.Where(_ => rng.Next(4) == 0).Select(c => new CanonicalTerm(c, "component")));
             if (rng.Next(5) == 0) banned.Add(new CanonicalTerm("all-inclusive", "tag"));
             int? cap = rng.Next(3) == 0 ? null : rng.Next(1, 8);
-            var wanted = destinations.Concat(labels).Where(_ => rng.Next(8) == 0).Select(w => rng.Next(2) == 0 ? w : w.ToUpperInvariant()).ToArray();
+            var wantedPlaces = askable.Where(_ => rng.Next(6) == 0).ToArray();
             int? maxPrice = rng.Next(2) == 0 ? null : rng.Next(1, 6) * 100;
             var rules = new PartnerRules("p", cap, banned, 1);
-            var request = new RecommendationRequest(wanted, maxPrice);
+            var request = ResolvedRequest.None(index) with
+            {
+                MaxPricePerPerson = maxPrice,
+                Locations = wantedPlaces.Length == 0 ? null : wantedPlaces.SelectMany(w => index.Subtree(w)).ToHashSet(StringComparer.OrdinalIgnoreCase),
+            };
 
             var result = RecommendationPipeline.Run(catalog, request, rules);
             var shown = result.Offers;
@@ -132,7 +147,7 @@ public class PipelineTests
 
             // an independent oracle, written with plain loops: what SHOULD be shown
             bool Banned(Offer o) => banned.Any(t => t.Kind == "component" ? o.Components.Any(c => c.ComponentType == t.Term) : o.Tags.Any(x => x.Tag == t.Term));
-            bool Wanted(Offer o) => wanted.Length == 0 || wanted.Any(w => string.Equals(w, o.Destination, StringComparison.OrdinalIgnoreCase) || string.Equals(w, o.Category, StringComparison.OrdinalIgnoreCase));
+            bool Wanted(Offer o) => wantedPlaces.Length == 0 || o.Locations.Any(l => wantedPlaces.Any(w => Inside(l.Location, w)));
             var allowedSorted = catalog.Where(o => !Banned(o) && Wanted(o) && (maxPrice is null || o.PricePerPerson <= maxPrice)).OrderBy(o => o.PricePerPerson).ThenBy(o => o.Id).ToList();
             var expected = allowedSorted.Take(cap ?? int.MaxValue).Select(o => o.Id).ToList();
 

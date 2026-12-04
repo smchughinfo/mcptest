@@ -36,6 +36,7 @@ public static class ServiceRegistration
             c.Timeout = TimeSpan.FromMilliseconds(o.TimeoutMs + 1000);   // the loader enforces TimeoutMs; this is only a backstop
         });
         builder.Services.AddScoped<PartnerRulesLoader>();
+        builder.Services.AddScoped<RequestResolver>();
 
         // Member data: read-only, looked up per request, and its failure only costs personalization (see MemberContextLoader).
         builder.Services.Configure<MemberDataOptions>(builder.Configuration.GetSection("MemberData"));

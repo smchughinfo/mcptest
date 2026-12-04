@@ -12,26 +12,28 @@ public record PipelineResult(IReadOnlyList<Offer> Offers, int Banned, int Capped
 /// </summary>
 public static class RecommendationPipeline
 {
-    public static PipelineResult Run(IEnumerable<Offer> catalog, RecommendationRequest request, PartnerRules rules, MemberContext? member = null)
+    public static PipelineResult Run(IEnumerable<Offer> catalog, ResolvedRequest request, PartnerRules rules, MemberContext? member = null)
     {
         var all = catalog.ToList();
 
         // 1. The partner's bans: out if anything the offer contains is banned (components and tags; never the label).
         var allowed = all.Where(o => !OfferExclusions.IsBanned(TermsOf(o), rules.BannedTerms)).ToList();
 
-        // 2. The member's preferences can only narrow what is left.
+        // 2. The member's own preferences can only NARROW what is left (they never touch the partner's bans):
+        //    avoid = out if it contains ANY of these; include = must contain ALL of these; locations = some stop inside; price = at most.
         IEnumerable<Offer> narrowed = allowed;
-        if (request.Categories.Count > 0)
-        {
-            var wanted = request.Categories.Select(c => c.ToLowerInvariant()).ToHashSet();   // matches an offer's destination OR category
-            narrowed = narrowed.Where(o => wanted.Contains(o.Destination.ToLowerInvariant()) || wanted.Contains(o.Category.ToLowerInvariant()));
-        }
+        if (request.Avoid.Count > 0) { var avoid = request.Avoid.ToHashSet(); narrowed = narrowed.Where(o => !OfferExclusions.IsBanned(TermsOf(o), avoid)); }
+        foreach (var wanted in request.Include) { var one = new HashSet<CanonicalTerm> { wanted }; narrowed = narrowed.Where(o => OfferExclusions.IsBanned(TermsOf(o), one)); }   // "contains it" is the same test as "is banned by it"
+        if (request.Locations is { } places) narrowed = narrowed.Where(o => o.Locations.Any(l => places.Contains(l.Location)));
         if (request.MaxPricePerPerson is { } max) narrowed = narrowed.Where(o => o.PricePerPerson <= max);
 
         // 3. Rank for this member (generic cheapest-first if we know nothing about them). Ranking only orders: it cannot add or resurrect offers.
-        var ordered = OfferRanking.Order(narrowed, member).ToList();
+        var ordered = OfferRanking.Order(narrowed, member, request.Index).ToList();
 
         // 4. The cap, LAST, so banned offers (already gone) never use up slots and a short list is never padded. No cap means unlimited.
+        //    DECISION: a "session" is ONE call. The model may call again with different preferences (that is its job), and each call is capped
+        //    on its own. A cap across a whole conversation would need server-side memory of what was shown, which the stateless design avoids;
+        //    the concierge owns the conversation and can enforce its own limit. See README A (trade-offs).
         var shown = rules.MaxRecommendations is { } cap ? ordered.Take(cap).ToList() : ordered;
 
         // 5. A final, independent check of the answer itself. If we ever got here by a bug, nothing is shown.

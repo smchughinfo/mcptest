@@ -1,10 +1,10 @@
 namespace Platform.Domain;
 
-/// <summary>What we return for an offer. (Partner rules come in a later phase.)</summary>
-public record Recommendation(string Id, string Name, string Destination, string Category, int PricePerPerson, int Nights);
+/// <summary>What we return for an offer. Stops are the places it goes (a cruise has several). (The cap and the rules are enforced before this is built.)</summary>
+public record Recommendation(string Id, string Name, string Destination, string Category, int PricePerPerson, int Nights, IReadOnlyList<string> Stops);
 
-/// <summary>What the caller asked for. Preferences can only narrow results, never widen them.</summary>
-public record RecommendationRequest(IReadOnlyList<string> Categories, int? MaxPricePerPerson);
+/// <summary>The member's preferences exactly as the model sent them: plain strings, NOT yet trusted. Everything here can only narrow the results.</summary>
+public record RecommendationRequest(IReadOnlyList<string> Include, IReadOnlyList<string> Avoid, IReadOnlyList<string> Locations, int? MaxPricePerPerson);
 
 /// <summary>Personalized = we used the member's tier and history. False means generic order (unknown member, or the member service was unavailable).</summary>
 public record RecommendationResult(string Partner, bool Personalized, IReadOnlyList<Recommendation> Recommendations);

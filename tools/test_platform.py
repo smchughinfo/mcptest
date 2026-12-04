@@ -68,18 +68,44 @@ check("no memberId/bankId/partner arguments", not ({"memberid", "bankid", "partn
 # ---- behavior ----
 c, r, _ = call({}, good)
 check("no args -> the whole catalog (14), partner from issuer, personalized (Dana is a known member)", c == 200 and r and len(r["recommendations"]) == 14 and r["partner"] == "partner-dev" and r["personalized"] is True, str(r))
-c, r, _ = call({"categories": ["alaska"]}, good)
-check("preference narrows by destination (case-insensitive)", r and {x["destination"] for x in r["recommendations"]} == {"Alaska"} and len(r["recommendations"]) == 2, str(r))
+def err(raw):
+    try: return json.loads(raw["content"][0]["text"])["error"]
+    except Exception: return None
+ids = lambda r: {x["id"] for x in r["recommendations"]} if r else set()
+c, r, _ = call({"locations": ["alaska"]}, good)
+check("a place narrows (case-insensitive): Alaska -> its two cruises", ids(r) == {"cr-001", "cr-002"}, str(r))
+c, r, _ = call({"locations": ["Europe"]}, good)
+check("a region means everything inside it, multi-stop cruises included", ids(r) == {"cr-005", "cr-006", "cr-007", "cr-008", "rs-003", "sk-001", "ct-001"}, sorted(ids(r)))
+c, r, _ = call({"locations": ["Santorini"]}, good)
+check("an offer matches a town through any one of its stops (three offers stop at Santorini)", ids(r) == {"cr-005", "cr-008", "rs-003"}, sorted(ids(r)))
 c, r, _ = call({"maxPricePerPerson": 900}, good)
 check("max price narrows", r and r["recommendations"] and all(x["pricePerPerson"] <= 900 for x in r["recommendations"]), str(r))
-c, r, _ = call({"categories": ["Caribbean"], "maxPricePerPerson": 800}, good)
-check("both preferences intersect", r and [x["id"] for x in r["recommendations"]] == ["cr-004"], str(r))
-c, r, _ = call({"categories": ["Nowhere"]}, good)
-check("unknown category -> empty list, not an error", c == 200 and r is not None and r["recommendations"] == [], str(r))
+c, r, _ = call({"locations": ["Caribbean"], "maxPricePerPerson": 800}, good)
+check("two preferences intersect", ids(r) == {"cr-004"}, str(r))
+c, r, _ = call({"avoid": ["cruise"]}, good)
+check("avoid: out if the offer contains it (the member's own ban)", ids(r) == {"rs-001", "sk-001", "ct-001", "pk-002"}, sorted(ids(r)))
+c, r, _ = call({"avoid": ["flight"]}, good)
+check("avoid flight removes every offer that includes a flight (5 of 14)", len(ids(r)) == 9 and ids(r).isdisjoint({"pk-001", "rs-001", "sk-001", "ct-001", "pk-002"}), sorted(ids(r)))
+c, r, _ = call({"include": ["hotel", "activity"]}, good)
+check("include: must contain ALL of them", ids(r) == {"sk-001"}, sorted(ids(r)))
+c, r, _ = call({"include": ["all-inclusive"]}, good)
+check("a tag works like a component", ids(r) == {"rs-001"}, sorted(ids(r)))
+
+# ---- a mistake TEACHES (the model can retry), it does not vanish into an empty list ----
+c, r, raw = call({"locations": ["Nowhere"]}, good); e = err(raw)
+check("unknown location -> an error with a stable code listing the regions that would work", raw.get("isError") is True and e and e["code"] == "UNKNOWN_LOCATION" and "Alaska, Asia, Caribbean, Europe, Mexico, USA" in e["message"], e)
+c, r, raw = call({"locations": ["Santorini island"]}, good); e = err(raw)
+check("a near miss gets a 'did you mean'", e and "Did you mean: Santorini?" in e["message"], e)
+c, r, raw = call({"include": ["beach"]}, good); e = err(raw)
+check("unknown filter value -> an error that lists every valid value with its meaning", e and e["code"] == "UNKNOWN_FILTER_VALUE" and "cruise (a sea or river voyage)" in e["message"] and "hotel (accommodation)" in e["message"], e)
+check("...and the teaching error carries no recommendations", json.loads(raw["content"][0]["text"])["recommendations"] == [])
+desc = tools[0]["description"] + " " + " ".join(p.get("description", "") for p in tools[0]["inputSchema"]["properties"].values())
+check("the tool description shows the model the vocabulary (terms and regions)", "cruise (a sea or river voyage)" in desc and "Alaska, Asia, Caribbean, Europe, Mexico, USA" in desc, desc[:200])
+check("the arguments are exactly include, avoid, locations, maxPricePerPerson", props == {"include", "avoid", "locations", "maxpriceperperson"}, props)
 
 # ---- untrusted input ----
-for name, args in [("11 categories", {"categories": ["a"] * 11}), ("category with markup", {"categories": ["<script>"]}),
-                   ("overlong category", {"categories": ["x" * 41]}), ("negative price", {"maxPricePerPerson": -5}), ("price too large", {"maxPricePerPerson": 10**7})]:
+for name, args in [("11 include values", {"include": ["hotel"] * 11}), ("a value with markup", {"avoid": ["<script>"]}),
+                   ("an overlong location", {"locations": ["x" * 41]}), ("negative price", {"maxPricePerPerson": -5}), ("price too large", {"maxPricePerPerson": 10**7})]:
     c, r, raw = call(args, good)
     check(f"rejects {name}", r is None and raw is not None and raw.get("isError") is True, str(raw)[:120])
 c, r, raw = call({"memberId": "someone-else", "bankId": "other-bank"}, good)

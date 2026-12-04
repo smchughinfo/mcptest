@@ -14,13 +14,14 @@ public class RankingTests
     private static Offer O(string id, string dest, string cat, int price, string[]? comps = null) => new()
     {
         Id = id, Name = id, Destination = dest, Category = cat, PricePerPerson = price, Nights = 5,
+        Locations = [new OfferLocation { OfferId = id, Location = dest }],
         Components = (comps ?? ["hotel"]).Select(c => new OfferComponent { OfferId = id, ComponentType = c }).ToList(),
     };
     private static MemberContext Ctx(string? tier, params (string Dest, string Type)[] recent) =>
         new(tier, recent.Select(r => new RecentBooking(r.Dest.ToLowerInvariant(), r.Type.ToLowerInvariant())).ToList());
     private static PartnerRules NoRules => new("p", null, new HashSet<CanonicalTerm>(), 1);
-    private static string[] Order(IEnumerable<Offer> catalog, MemberContext? member, PartnerRules? rules = null) =>
-        RecommendationPipeline.Run(catalog, new RecommendationRequest([], null), rules ?? NoRules, member).Offers.Select(o => o.Id).ToArray();
+    private static string[] Order(IEnumerable<Offer> catalog, MemberContext? member, PartnerRules? rules = null, LocationIndex? index = null) =>
+        RecommendationPipeline.Run(catalog, ResolvedRequest.None(index), rules ?? NoRules, member).Offers.Select(o => o.Id).ToArray();
 
     // the four cruise-free offers in the real catalog
     private static readonly Offer[] Four = [O("rs-001", "Mexico", "resort", 1180), O("sk-001", "Switzerland", "ski", 2300), O("ct-001", "Portugal", "city-break", 640), O("pk-002", "USA", "package", 1750)];
@@ -51,6 +52,15 @@ public class RankingTests
         Assert.Equal(["cheap", "dear"], Order(tie, Ctx("gold")));
         Assert.Equal(["cheap", "dear"], Order(tie, Ctx("silver")));
         Assert.Equal(["cheap", "dear"], Order(tie, Ctx(null)));   // unknown tier: treated like everyone else
+    }
+
+    [Fact]
+    public void A_stop_inside_a_place_the_member_just_booked_counts_as_a_repeat()
+    {
+        var index = new LocationIndex([("Greece", null), ("Santorini", "Greece"), ("Fresh", null)]);
+        var offers = new[] { O("a", "Santorini", "x", 100), O("b", "Fresh", "x", 900) };
+        Assert.Equal(["b", "a"], Order(offers, Ctx("gold", ("Greece", "other")), index: index));   // Santorini sits inside Greece, which they booked
+        Assert.Equal(["a", "b"], Order(offers, Ctx("gold", ("Fresh2", "other")), index: index));   // an unrelated booking changes nothing
     }
 
     [Fact]
@@ -90,7 +100,7 @@ public class RankingTests
             var rules = new PartnerRules("p", rng.Next(3) == 0 ? null : rng.Next(1, 7), banned, 1);
             var member = rng.Next(4) == 0 ? null : new MemberContext(rng.Next(3) == 0 ? null : tiers[rng.Next(3)],
                 Enumerable.Range(0, rng.Next(0, 6)).Select(_ => new RecentBooking(places[rng.Next(4)].ToLowerInvariant(), labels[rng.Next(4)])).ToList());
-            var request = new RecommendationRequest([], null);
+            var request = ResolvedRequest.None();
 
             var result = RecommendationPipeline.Run(catalog, request, rules, member);
             var uncapped = RecommendationPipeline.Run(catalog, request, rules with { MaxRecommendations = null }, member);

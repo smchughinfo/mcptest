@@ -19,6 +19,9 @@ comps, tags = {}, {}
 for oid, c in db.execute("select OfferId, ComponentType from OfferComponents"): comps.setdefault(oid, set()).add(c)
 for oid, t in db.execute("select OfferId, Tag from OfferTags"): tags.setdefault(oid, set()).add(t)
 fk = db.execute("pragma foreign_key_check").fetchall()
+stops = {}
+for oid, loc in db.execute("select OfferId, Location from OfferLocations"): stops.setdefault(oid, set()).add(loc)
+places = dict(db.execute("select Name, Parent from Locations"))
 db.close()
 for suffix in ("", "-wal", "-shm"):
     if os.path.exists(wsl + suffix): os.remove(wsl + suffix)
@@ -36,4 +39,8 @@ check("controls (resort, ski, city break, fly-drive) contain no cruise", all("cr
 hidden = {o for o in offers if "cruise" in comps[o] and offers[o]["cat"] != "cruise"}
 check("exactly four offers contain a cruise without the plain label 'cruise'", hidden == {"cr-007", "cr-008", "pk-001", "rs-003"}, hidden)
 check("rs-001 carries the all-inclusive tag", tags.get("rs-001") == {"all-inclusive"}, tags)
+check("location tree: 30 places, 6 top-level regions, every parent exists", len(places) == 30 and sum(1 for p in places.values() if p is None) == 6 and all(p is None or p in places for p in places.values()), (len(places)))
+check("every offer stops somewhere, at real places", all(stops.get(o) and stops[o] <= set(places) for o in offers), [o for o in offers if not stops.get(o)])
+check("a cruise has several stops (cr-001 Juneau + Ketchikan); a resort has one", stops["cr-001"] == {"Juneau", "Ketchikan"} and stops["rs-001"] == {"Riviera Maya"}, (stops["cr-001"], stops["rs-001"]))
+check("Greece sits inside the Mediterranean inside Europe; Santorini inside Greece", places["Santorini"] == "Greece" and places["Greece"] == "Mediterranean" and places["Mediterranean"] == "Europe", (places["Santorini"], places["Greece"]))
 sys.exit(1 if fails else 0)

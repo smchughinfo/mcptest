@@ -134,11 +134,11 @@ def stage(y, n, title, detail, file, h=62):
 d3.rect(20, 14, 520, 40, "ba"); d3.text(40, 38, "POST /mcp  ·  Authorization: Bearer <access token>", "h")
 stage(84, 1, "Validate the token (JwtBearer)", "signature · issuer · audience · expiry · RS256 only", "ServiceRegistration.cs")
 stage(176, 2, "Check the scope (authorization policy)", "scope claim contains recommendations:read", "ServiceRegistration.cs")
-stage(268, 3, "The tool receives the call (stateless MCP)", "validate arguments: ≤ 10 categories, price 1–100000", "RecommendationTools.cs")
+stage(268, 3, "The tool receives the call (stateless MCP)", "known words only (an unknown one is an error that lists the valid ones)", "RecommendationTools.cs")
 stage(360, 4, "Work out who is calling", "(iss, sub) from the token · partner looked up in OUR config", "CallerAccessor.cs")
 stage(452, 5, "Load the partner's rules", "fetched every request · checked · every banned word translated", "PartnerRulesLoader.cs")
 stage(544, 6, "Look up the member (by the token's sub)", "refuse a member of another partner · else tier + recent bookings", "MemberContextLoader.cs")
-stage(636, 7, "Recommend (the rules pipeline)", "bans · preferences · rank for the member · cap · final check", "RecommendationPipeline.cs")
+stage(636, 7, "Recommend (the rules pipeline)", "bans · member's avoid/include/places · rank · cap · final check", "RecommendationPipeline.cs")
 d3.rect(20, 728, 520, 40, "bg"); d3.text(40, 752, "200 · recommendations as JSON", "h"); d3.text(530, 752, "never more than the partner's cap", "dm s", "end")
 for (y1, y2, t) in ((54, 84, "request"), (146, 176, "token valid"), (238, 268, "scope ok"), (330, 360, "arguments ok"), (422, 452, "identity"), (514, 544, "rules, in our words"), (606, 636, "member, or none"), (698, 728, "result")):
     d3.line([(300, y1), (300, y2)], "l", "a"); d3.text(312, (y1 + y2) // 2 + 4, t, "dm s")
@@ -147,7 +147,7 @@ def exit_(y, h, title, detail, cls, lc, m, sy):
     d3.rect(620, y, 260, h, cls); d3.text(634, y + 22, title, "h"); d3.text(634, y + 40, detail, "dm s")
 exit_(90, 50, "401 Unauthorized", "no, bad, or expired token", "br", "lr", "r", 115)
 exit_(182, 50, "403 Forbidden", "valid token, wrong scope", "bo", "lo", "o", 207)
-exit_(274, 50, "tool error (isError)", "the call ran; input was rejected", "bo", "lo", "o", 299)
+exit_(274, 50, "tool error (isError)", "an unknown word: the error teaches", "bo", "lo", "o", 299)
 exit_(458, 50, "tool error + a stable code", "rules could not be loaded or honored", "br", "lr", "r", 483)
 exit_(550, 50, "tool error + a stable code", "the member belongs to another partner", "br", "lr", "r", 575)
 exit_(642, 50, "tool error + a stable code", "our own final check refused the result", "br", "lr", "r", 667)
@@ -192,8 +192,8 @@ d4.rect(568, 390, 164, 96, "b"); d4.text(650, 414, "member-data", "h", "middle")
 d4.line([(568, 190), (557, 190), (557, 430), (566, 430)], "lb ds", "b"); d4.text(539, 300, "GET /members/{id}", "s", "end"); d4.text(539, 314, "read-only; down = not", "dm s", "end"); d4.text(539, 328, "personalized", "dm s", "end")
 
 # ============ 5. Our data model ============
-d5 = Svg("p5", 900, 700, "Entity diagram of the platform database: offers with components and tags, the canonical vocabulary, partner translations and member profiles, plus a worked example")
-d5.rect(20, 10, 630, 572, "b ds"); d5.text(34, 30, "platform database (platform.db)", "dm s")
+d5 = Svg("p5", 900, 950, "Entity diagram of the platform database: offers with components and tags, the canonical vocabulary, partner translations and member profiles, plus a worked example")
+d5.rect(20, 10, 630, 812, "b ds"); d5.text(34, 30, "platform database (platform.db)", "dm s")
 def entity(x, y, w, title, sub, cols, cls="b"):
     h = 28 + 22 * len(cols) + 8
     d5.rect(x, y, w, h, cls); d5.rect(x, y, w, 28, "ba")
@@ -208,6 +208,10 @@ entity(380, 190, 240, "OfferTags", "sticky notes", [("PK", "Id", ""), ("FK", "Of
 entity(380, 330, 240, "Terms", "our vocabulary", [("PK", "Term", "cruise"), ("", "Kind", "component | tag | tier"), ("", "Description", "")])
 entity(40, 250, 250, "MemberProfiles", "who we've seen", [("PK", "Id", ""), ("", "Issuer", "bank's address"), ("", "Subject", "bank's user id"), ("", "CreatedAt", "")])
 entity(40, 440, 250, "PartnerTermMaps", "their word → ours", [("PK", "Id", ""), ("", "PartnerId", ""), ("", "PartnerTerm", "their word"), ("FK", "CanonicalTerm", "→ Terms")])
+entity(40, 596, 250, "OfferLocations", "an offer's stops", [("PK", "Id", ""), ("FK", "OfferId", "→ Offers"), ("FK", "Location", "→ Locations")])
+entity(40, 724, 250, "Locations", "the place tree", [("PK", "Name", "Santorini"), ("FK", "Parent", "→ Locations (itself)")])
+d5.line([(40, 90), (27, 90), (27, 637), (40, 637)], "l"); d5.text(30, 84, "1", "s h"); d5.text(30, 588, "many", "dm s")      # Offers -> OfferLocations, down the left edge
+d5.line([(165, 698), (165, 724)], "l"); d5.text(171, 714, "many → 1", "dm s")                                                 # OfferLocations.Location -> Locations.Name
 d5.line([(290, 87), (330, 87), (330, 109), (380, 109)], "l"); d5.line([(290, 196), (345, 196), (345, 251), (380, 251)], "l")
 d5.text(296, 82, "1", "s h"); d5.text(296, 191, "1", "s h"); d5.text(351, 104, "many", "dm s"); d5.text(351, 246, "many", "dm s")
 d5.line([(620, 131), (633, 131), (633, 369), (620, 369)], "l"); d5.line([(620, 273), (633, 273)], "l")
@@ -225,10 +229,13 @@ d5.text(670, 322, "PartnerTermMaps for partner-club", "dm s")
 for i, t in enumerate(("cruises → cruise", "all inclusive → all-inclusive")):
     d5.rect(670, 330 + 26 * i, 220, 22, "ba", 5); d5.text(682, 330 + 26 * i + 15, t, "s")
 d5.text(670, 396, "Their words, translated into ours,", "dm s"); d5.text(670, 411, "then matched against an offer's", "dm s"); d5.text(670, 426, "terms. Exact match, no guessing.", "dm s")
-d5.rect(20, 600, 430, 84, "b ds"); d5.text(34, 622, "Not in this database", "h")
-d5.text(34, 641, "Partner rules live in the partner-config service and member", "dm s"); d5.text(34, 656, "data (tier, last 5 bookings) in the member-data service, both", "dm s"); d5.text(34, 671, "in the partners' own words; PartnerTermMaps translates them.", "dm s")
-d5.rect(470, 600, 420, 84, "b ds"); d5.text(484, 622, "Not built yet (outside this database)", "h")
-d5.text(484, 641, "The portal and chat, health checks and structured", "dm s"); d5.text(484, 656, "logs, and the READMEs and video.", "dm s")
+d5.text(670, 470, "OfferLocations for cr-001 (a cruise)", "dm s")
+for i, t in enumerate(("Juneau", "Ketchikan")): d5.rect(670, 478 + 26 * i, 220, 22, "b", 5); d5.text(682, 478 + 26 * i + 15, "cr-001 · " + t, "s")
+d5.text(670, 548, "Both sit inside Alaska, so asking for", "dm s"); d5.text(670, 563, "Alaska finds it. A stop inside Greece", "dm s"); d5.text(670, 578, "counts for Greece, the Mediterranean", "dm s"); d5.text(670, 593, "and Europe.", "dm s")
+d5.rect(20, 842, 430, 84, "b ds"); d5.text(34, 864, "Not in this database", "h")
+d5.text(34, 883, "Partner rules live in the partner-config service and member", "dm s"); d5.text(34, 898, "data (tier, last 5 bookings) in the member-data service, both", "dm s"); d5.text(34, 913, "in the partners' own words; PartnerTermMaps translates them.", "dm s")
+d5.rect(470, 842, 420, 84, "b ds"); d5.text(484, 864, "Not built yet (outside this database)", "h")
+d5.text(484, 883, "The portal and chat, health checks and structured", "dm s"); d5.text(484, 898, "logs, and the READMEs and video.", "dm s")
 
 # ============ 6. Partner config intake and normalization ============
 d6 = Svg("p6", 900, 500, "Flow of a partner's rules from the partner-config service in their own words, through checking and translation via PartnerTermMaps and Terms, to canonical rules or a fail-closed error")
@@ -273,7 +280,7 @@ figs = [
  (d2, "Which token is which", "Each token has one creator and one reader. The platform accepts only a bank-signed access token (and the dev token, in tests). The ID token is addressed to the client, the refresh token is opaque, and the cookies never leave the bank."),
  (d3, "One request through the platform", "Stages 1 to 2 run before any of our tool code does. Stage 5 loads the partner's rules, stage 6 looks up the member, and stage 7 applies everything. A failure in the rules, a member who belongs to another partner, or our own final check stops the request with a stable error and no recommendations; a missing or unreachable member record only costs personalization."),
  (d4, "System map", "Four containers on one Docker network. Browsers reach the bank by its LAN address; the platform reaches it by container name only to fetch public keys. The partner-config and member-data services are published on the desktop's loopback only; the platform calls both, read-only, on every request: if partner-config is down the member gets no recommendations, if member-data is down they only lose personalization. The file and database viewer is a separate static snapshot."),
- (d5, "Our data model (platform database)", "Offers are the trips we can sell. What an offer really contains is its component rows; the Category is only a label. Offers and partner translations may only use words from Terms (foreign keys): that is the catalog contract. Each partner's own words are translated into Terms by PartnerTermMaps. A new kind of component, tag, tier or partner word is a new row, never a new column."),
+ (d5, "Our data model (platform database)", "Offers are the trips we can sell. What an offer really contains is its component rows; the Category is only a label. Offers and partner translations may only use words from Terms (foreign keys): that is the catalog contract. Each partner's own words are translated into Terms by PartnerTermMaps. Locations form a tree and an offer lists every stop it makes. A new kind of component, tag, tier, place or partner word is a new row, never a new column."),
  (d6, "Partner config intake and normalization", "A partner's rules arrive in the partner's own words. Every banned word is translated through PartnerTermMaps into a word in Terms. If all of them map, the result is a set of canonical rules; if any word has no translation, the rules are invalid and the member gets no recommendations plus a clear error. Intake (steps 1 to 3) is built, and the canonical rules then drop banned offers, apply the cap last and re-check the result."),
 ]
 out = '<div id="diagrams" hidden>\n'

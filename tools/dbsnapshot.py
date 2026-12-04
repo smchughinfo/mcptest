@@ -27,7 +27,7 @@ SOURCES = {
         show={"MemberProfiles": ["Id", "Issuer", "Subject", "CreatedAt"],
               "Offers": ["Id", "Name", "Destination", "Category", "PricePerPerson", "Nights"],      # the catalog is demo data, safe to publish
               "OfferComponents": ["Id", "OfferId", "ComponentType"], "OfferTags": ["Id", "OfferId", "Tag"],
-              "Terms": ["Term", "Kind", "Description"], "PartnerTermMaps": ["Id", "PartnerId", "PartnerTerm", "CanonicalTerm"]}, mask={}),   # grows as the platform's tables are designed
+              "Terms": ["Term", "Kind", "Description"], "Locations": ["Name", "Parent"], "OfferLocations": ["Id", "OfferId", "Location"], "PartnerTermMaps": ["Id", "PartnerId", "PartnerTerm", "CanonicalTerm"]}, mask={}),   # grows as the platform's tables are designed
     "memberdata": dict(container="mcptest-memberdata-1", db="/data/memberdata.db", out="mcptest-memberdatadb.json",
         show={"Members": ["MemberId", "PartnerId", "Tier"], "Bookings": ["Id", "MemberId", "Destination", "StartDate", "EndDate", "BookingType"]}, mask={}),   # fake demo people, safe to publish
     "partnerconfig": dict(container="mcptest-partnerconfig-1", db="/data/partnerconfig.db", out="mcptest-partnerconfigdb.json",
