@@ -1,4 +1,4 @@
-using Platform.Rules;
+using Platform.Decisions;
 using Xunit;
 
 namespace Platform.Tests;

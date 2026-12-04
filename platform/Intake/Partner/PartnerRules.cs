@@ -1,4 +1,4 @@
-namespace Platform.Rules;
+namespace Platform.Intake.Partner;
 
 /// <summary>One word of OUR vocabulary and what kind of thing it is ("component" or "tag").</summary>
 public record CanonicalTerm(string Term, string Kind);

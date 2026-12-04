@@ -2,7 +2,8 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Platform.Data;
 using Platform.Domain;
-using Platform.Rules;
+using Platform.Intake.Partner;
+using Platform.Intake.Request;
 using Platform.Startup;
 using Xunit;
 

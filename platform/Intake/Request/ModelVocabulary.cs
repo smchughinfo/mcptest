@@ -1,4 +1,4 @@
-namespace Platform.Rules;
+namespace Platform.Intake.Request;
 
 /// <summary>
 /// The words the MODEL is shown in the tool's description. Kept as compile-time text (attributes need constants), and checked against the

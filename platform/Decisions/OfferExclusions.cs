@@ -1,4 +1,6 @@
-namespace Platform.Rules;
+using Platform.Intake.Partner;
+
+namespace Platform.Decisions;
 
 /// <summary>What an offer is really made of, in our vocabulary. The catalog LABEL is deliberately not here: it is never consulted.</summary>
 public record OfferTerms(IReadOnlySet<string> Components, IReadOnlySet<string> Tags);

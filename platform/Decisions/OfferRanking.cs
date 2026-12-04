@@ -1,6 +1,7 @@
 using Platform.Domain;
+using Platform.Intake.Member;
 
-namespace Platform.Rules;
+namespace Platform.Decisions;
 
 /// <summary>
 /// Orders offers for a member. Small on purpose, and explainable in one breath:

@@ -1,4 +1,4 @@
-namespace Platform.Rules;
+namespace Platform.Intake.Member;
 
 /// <summary>One recent booking, normalized (lower-case) for comparison.</summary>
 public record RecentBooking(string Destination, string BookingType);

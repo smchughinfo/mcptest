@@ -1,10 +1,11 @@
-using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Platform.Auth;
 using Platform.Data;
+using Platform.Intake.Partner;
+using System.Text.RegularExpressions;
 
-namespace Platform.Rules;
+namespace Platform.Intake.Member;
 
 /// <summary>
 /// Looks up the calling member (by the token's subject, never by anything a caller can type) and turns their record into a MemberContext.

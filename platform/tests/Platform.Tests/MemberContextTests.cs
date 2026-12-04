@@ -4,7 +4,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Platform.Auth;
 using Platform.Data;
-using Platform.Rules;
+using Platform.Intake.Member;
+using Platform.Intake.Partner;
 using Platform.Startup;
 using Xunit;
 

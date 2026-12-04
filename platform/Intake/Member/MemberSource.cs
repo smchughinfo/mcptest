@@ -1,7 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 
-namespace Platform.Rules;
+namespace Platform.Intake.Member;
 
 /// <summary>What the upstream member-data service sends, in the PARTNER's own words. Every field is nullable so a missing one is detectable.</summary>
 public record RawMember(string? MemberId, string? PartnerId, string? Tier, List<RawBooking>? Bookings);

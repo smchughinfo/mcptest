@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Platform.Data;
+using Platform.Decisions;
 using Platform.Domain;
+using Platform.Intake.Partner;
 
-namespace Platform.Rules;
+namespace Platform.Intake.Request;
 
 /// <summary>The member's preferences after validation, in OUR vocabulary. Everything in it can only narrow results.</summary>
 public record ResolvedRequest(IReadOnlyList<CanonicalTerm> Include, IReadOnlyList<CanonicalTerm> Avoid, IReadOnlySet<string>? Locations, int? MaxPricePerPerson, LocationIndex Index)

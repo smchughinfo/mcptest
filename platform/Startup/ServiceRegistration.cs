@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using Platform.Auth;
 using Platform.Data;
-using Platform.Rules;
+using Platform.Intake.Member;
+using Platform.Intake.Partner;
+using Platform.Intake.Request;
 using Platform.Services;
 using Platform.Tools;
 

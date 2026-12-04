@@ -1,10 +1,13 @@
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Platform.Auth;
 using Platform.Data;
+using Platform.Decisions;
 using Platform.Domain;
-using Platform.Rules;
+using Platform.Intake.Member;
+using Platform.Intake.Partner;
+using Platform.Intake.Request;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Platform.Services;
 
@@ -14,7 +17,7 @@ public interface IRecommendationService
 }
 
 /// <summary>
-/// Loads the catalog and hands it, with the partner's rules and what we know about the member, to the rules pipeline (Rules/RecommendationPipeline.cs), which decides what the member may see.
+/// Loads the catalog and hands it, with the partner's rules and what we know about the member, to the rules pipeline (Decisions/RecommendationPipeline.cs), which decides what the member may see.
 /// This class only does the database work, the logging and the response; the decisions are not made here.
 /// </summary>
 public class RecommendationService(PlatformDb db, ILogger<RecommendationService> log) : IRecommendationService

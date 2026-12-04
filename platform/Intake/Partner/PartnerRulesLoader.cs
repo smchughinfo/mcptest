@@ -1,9 +1,9 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Platform.Data;
+using System.Text.Json;
 
-namespace Platform.Rules;
+namespace Platform.Intake.Partner;
 
 /// <summary>
 /// Partner-config intake: fetch the partner's rules (every request: no cache), check them, translate every banned word

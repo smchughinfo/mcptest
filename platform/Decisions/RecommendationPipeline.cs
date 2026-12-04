@@ -1,6 +1,9 @@
 using Platform.Domain;
+using Platform.Intake.Member;
+using Platform.Intake.Partner;
+using Platform.Intake.Request;
 
-namespace Platform.Rules;
+namespace Platform.Decisions;
 
 /// <summary>What the pipeline decided: the offers to show, and how many each rule removed (for the logs).</summary>
 public record PipelineResult(IReadOnlyList<Offer> Offers, int Banned, int Capped);

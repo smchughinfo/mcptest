@@ -1,4 +1,4 @@
-namespace Platform.Rules;
+namespace Platform.Decisions;
 
 /// <summary>
 /// The location tree as plain data, with the few questions we ask of it: what is inside a place, what a place sits inside, and (for error

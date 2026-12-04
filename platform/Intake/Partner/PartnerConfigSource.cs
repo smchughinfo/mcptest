@@ -1,7 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 
-namespace Platform.Rules;
+namespace Platform.Intake.Partner;
 
 /// <summary>What the upstream partner-config service sends: the partner's rules in THEIR words. Every field is nullable so a missing one is detectable.</summary>
 public record RawPartnerConfig(string? PartnerId, int? MaxRecommendations, List<string>? ExcludedCategories, int? Version, DateTime? UpdatedAt);
