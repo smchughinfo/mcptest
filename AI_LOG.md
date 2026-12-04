@@ -1,0 +1,81 @@
+# AI usage log
+
+**Status: DRAFT written by the AI assistant (Claude Code) from this project's actual session record. The human owner should read it, correct anything that is wrong, and add their own words before submitting.** Nothing in it is invented: each entry says what was asked, what came back, what changed (and who changed it), and how it was checked. Where the human redirected the AI, it says so; where the AI was wrong, it says that too. README B's reasoning question is not part of this file and was never drafted by the AI.
+
+Session: roughly 2026-12-01 to 2026-12-03. Tooling: Claude Code driving a Windows desktop (Docker Desktop, .NET 10) over a remote connection.
+
+**Entries that show the human steering the AI (candidates for the video):** 1, 3, 7, 8, 9, 10.
+
+---
+
+## 1. Build order: abandon the roadmap's phases
+- **Asked:** The human supplied `DIRECTION.md` (a phased roadmap) and asked the AI to save it. After the AI offered to propose a plan for phase 1, the human said to treat the roadmap "as more of a todo list" and build in their own order: the bank website and its database in a container, then a backend container, then connect them.
+- **Came back:** The AI agreed and re-planned around three steps: bank, platform, connect.
+- **What changed:** The human redirected the plan. The AI followed it and rewrote the status page to match.
+- **Checked:** Each step shipped with its own test script before the next began.
+
+## 2. The bank site: first build, first failures
+- **Asked:** A pretend bank (ASP.NET Core Identity, SQLite, Docker) with sign-up, login and a preloaded user.
+- **Came back:** A working app that compiled first try, but the container then crash-looped: the seeded password had no digit (violating the Identity password rule) and `AddAuthorization` was never registered. The AI had also written "running in Docker" (with "not yet tested") on the status page while the container was actually crash-looping.
+- **What changed:** The AI fixed both causes and corrected the status text. Its first curl tests from WSL could not reach Docker's published ports; it switched to Windows `curl.exe`.
+- **Checked:** A scripted smoke test (`tools/test-bank.sh`, 10 checks: login, bad password, sign-up, CSRF rejection, logged-out redirect, logout). Run after every later change to the bank.
+
+## 3. Razor Pages: recommended, declined
+- **Asked:** The human asked what the AI thought of replacing the inline-HTML C# strings with Razor Pages, noting reviewers may grade on conventions.
+- **Came back:** The AI recommended doing it, time-boxed, listing what it would gain (automatic encoding and anti-forgery) and cost.
+- **What changed:** Nothing. The human decided to leave it as is. The AI recorded that decision in the project notes so it would not be re-raised.
+- **Checked:** n/a.
+
+## 4. The platform MCP server and the SQLite WAL bug
+- **Asked:** The platform API with one MCP tool, `get_recommendations`, behind real JWT validation (locally signed dev tokens at first).
+- **Came back:** The AI read the official C# MCP SDK's package docs instead of guessing its API. It first wrote a second DI container inside the JWT key resolver (a known anti-pattern); it caught this itself before testing and replaced it with proper options configuration.
+- **What changed:** A 26-check test client (`test_platform.py`) had one failure: a new member's profile was "not found". Root cause: the platform's SQLite runs in WAL mode, and `docker cp` copied only the main database file. The same flaw also affected the script that snapshots databases for the public page. Both were fixed to copy the `-wal` and `-shm` files. The AI had also told the human "27 checks"; the real number was 26 and it corrected the page and notes.
+- **Checked:** The test suite (auth gate with expired/forged/`alg=none`/wrong-audience/wrong-scope tokens, tool surface, input validation, no tokens in logs) passes.
+
+## 5. What is real and what is a stand-in in the token setup
+- **Asked:** The human asked, in several rounds of questions, whether the dev token was "mock", who makes tokens, and whether "we're creating for ourselves".
+- **Came back:** The AI explained plainly that the receiving side (validation) is production-shaped while the issuing side was a dev helper in the same container, which is a real gap (anyone with container access could mint any identity), closed by the real issuer in step 3 (entry 6).
+- **What changed:** The human's questions prompted the AI to state the limitation explicitly, and it was recorded in the project notes as a dev-only arrangement (the dev signing key lives only in the container's volume, never in the repository).
+- **Checked:** n/a (explanation); the fix is verified in entry 6.
+
+## 6. Step 3: the bank becomes a real OAuth/OIDC server
+- **Asked:** Connect the two services: the bank issues tokens (authorization code + PKCE), the platform trusts it.
+- **Came back:** OpenIddict in the bank, key discovery in the platform, a headless test client that plays browser and client.
+- **What changed:** The end-to-end test and a log check found two real problems the AI then fixed: PKCE `plain` was still allowed (now S256 only), and OpenIddict logged the PKCE `code_verifier` in clear text at Information level, which breaks the project's no-secrets-in-logs rule (the logger category was raised to Warning). Separately, the bank's database had to be recreated to add OpenIddict's tables, because `EnsureCreated` cannot alter an existing database. Two apparent refresh-token failures were not bugs: a test earlier in the run replayed an authorization code, and the bank correctly revoked the tokens issued from it. The test order was fixed and a new check ("a replayed code revokes the tokens it made") was added.
+- **Checked:** 35 end-to-end checks (`test_oauth.py`), plus a bank-down resilience run (cached keys keep working, a cold restart fails closed, recovery is automatic).
+
+## 7. Partner rules design: the human replaces the AI's matching idea
+- **Asked:** The AI had proposed that partner exclusions be matched against both an offer's label and its components, with a shared vocabulary of bare words. The human said they did not like that at all and proposed a per-partner contract with translations that normalize each partner's data, asking whether XSLT or "something better" fit.
+- **Came back:** The AI agreed this was the right pattern (an anti-corruption layer), explained that XSLT is for XML while the upstreams send JSON, and recommended translation rows in a table, with small tested adapters only if a partner's data shape differs. It added one rule: a banned word with no translation must make the system fail closed, never be skipped.
+- **What changed:** The design changed to a canonical vocabulary table (`Terms`) and a per-partner translation table (`PartnerTermMaps`), enforced by foreign keys. One seeded partner now speaks its own words ("cruises", "all inclusive") so a real translation exists. The human also argued earlier that the rules should be fully deterministic given a data contract; the AI conceded its earlier "either label or components" suggestion had muddied that.
+- **Checked:** 9 data-contract checks (`test_vocabulary.py`) across the platform database and the partner-config service, including that every word each partner bans has a translation.
+
+## 8. Partner config: separate service, kept
+- **Asked:** The human asked for the partner-config tables to live in their own container, read-only to the platform. Later they wondered whether a separate config server makes sense, and then whether to fold it into the platform.
+- **Came back:** The AI built the container (GET-only API, 15 checks, loopback-only port) and, when asked, quoted the challenge text that describes it as a separate read-only service. It argued against folding it in: ownership would flip, the translation tables would be pointless, and the failure-mode story would vanish.
+- **What changed:** The human decided to keep the current setup.
+- **Checked:** 15 API checks (every write method returns 405; data unchanged after write attempts). A UTC-timestamp flaw the AI spotted in the API output (no `Z`) was fixed because a later staleness check would have misread it.
+
+## 9. No cache: the human simplifies the AI's plan
+- **Asked:** The AI proposed caching a partner's rules for 60 seconds and refusing anything older than 5 minutes, and asked for those two numbers.
+- **Came back:** The human asked, "why not just look them up every time?"
+- **What changed:** The AI agreed: a cache creates a window where a newly added ban is not enforced, which is exactly the failure to avoid, and our scale does not need it. The plan changed to a per-request lookup, the two numbers disappeared, and the "stale config" test case was reinterpreted (staleness cannot occur on our side without a cache).
+- **Checked:** A live test that stops the config service, sees the fail-closed error, restarts it, and sees recovery on the very next request.
+
+## 10. Scope control: "too big of a bite"
+- **Asked:** The human asked what to do next about partner rules.
+- **Came back:** The AI answered with the whole pipeline, tests and several decisions at once.
+- **What changed:** The human said that was too big, that the logic is the most interesting part, and asked to stick only to the data first. The AI narrowed to data (catalog tables, then vocabulary, then partner translations) and did the logic afterwards.
+- **Checked:** Each data piece had its own consistency test before moving on.
+
+## 11. Rules slice 1: tests first
+- **Asked:** The first slice of the rules logic: intake of the partner's rules, failing closed.
+- **Came back:** The AI wrote 23 xUnit tests first and ran them to see them fail (they did not compile, since no code existed), then wrote the loader until they passed. The tests include a wrong-partner answer, eleven kinds of malformed config, a timeout, and a caller who cancels.
+- **What changed:** The tool now returns a stable error code and no recommendations when rules cannot be loaded or honored. The AI made two small mistakes along the way (a wrong directory in one command, and a loop that made the unit-test result look empty); both were spotted from the output and re-run correctly.
+- **Checked:** 23 unit tests, 8 live checks (including stopping the config container), and all earlier suites re-run for regressions.
+
+## 12. Remote-friendly viewer built on request
+- **Asked:** A status page, file browser, database viewer, diagrams and a syntax theme, usable from a laptop on a phone hotspot.
+- **Came back:** A static page with data snapshots that are default-deny (only allow-listed columns are ever published) and tiny hand-written code.
+- **What changed:** Rendering the diagrams and looking at them found layout bugs the code alone would not show (clipped labels, overlapping text, missing arrowheads, banners too short); each was fixed and a programmatic check for clipped text was added. A snapshot scan confirmed no keys or tokens were published.
+- **Checked:** Headless-browser tests for tabs, search, persistence and rendering.
