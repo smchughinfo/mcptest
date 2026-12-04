@@ -12,6 +12,7 @@ public static class PartnerRulesErrors
     public const string Unavailable = "PARTNER_RULES_UNAVAILABLE";   // we could not get the rules (down, slow, unknown partner)
     public const string Invalid = "PARTNER_RULES_INVALID";           // we got them but cannot trust them (malformed, wrong partner)
     public const string Unmapped = "PARTNER_TERM_UNMAPPED";          // a banned word has no translation, so we cannot honor it
+    public const string SafetyCheckFailed = "RECOMMENDATION_SAFETY_CHECK_FAILED";   // our own final check found the result breaking a rule: a bug, so nothing is shown
 }
 
 /// <summary>

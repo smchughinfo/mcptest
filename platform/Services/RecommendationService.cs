@@ -14,8 +14,8 @@ public interface IRecommendationService
 }
 
 /// <summary>
-/// Reads the catalog, drops every offer the partner bans (by what it contains, never by its label), then narrows by the caller's
-/// preferences. Still a stub for the cap, the final safety check and ranking (later slices).
+/// Loads the catalog and hands it to the rules pipeline (Rules/RecommendationPipeline.cs), which decides what the member may see.
+/// This class only does the database work, the logging and the response; the decisions are not made here.
 /// </summary>
 public class StubRecommendationService(PlatformDb db, ILogger<StubRecommendationService> log) : IRecommendationService
 {
@@ -23,25 +23,20 @@ public class StubRecommendationService(PlatformDb db, ILogger<StubRecommendation
     {
         await EnsureProfileAsync(caller, ct);
 
-        IQueryable<Offer> q = db.Offers.AsNoTracking().Include(o => o.Components).Include(o => o.Tags);
-        if (request.Categories.Count > 0)
+        // At this catalog size we load everything and let the pipeline decide; at scale the cheap filters would move into the query.
+        var catalog = await db.Offers.AsNoTracking().Include(o => o.Components).Include(o => o.Tags).ToListAsync(ct);
+        PipelineResult outcome;
+        try { outcome = RecommendationPipeline.Run(catalog, request, rules); }
+        catch (PartnerRulesException e) when (e.Code == PartnerRulesErrors.SafetyCheckFailed)
         {
-            var wanted = request.Categories.Select(c => c.ToLowerInvariant()).ToList();   // a preference matches an offer's destination or category
-            q = q.Where(o => wanted.Contains(o.Destination.ToLower()) || wanted.Contains(o.Category.ToLower()));
+            log.LogError("SAFETY CHECK FAILED partner={Partner} detail={Detail}", caller.PartnerId, e.Detail);   // a bug: page someone
+            throw;
         }
-        if (request.MaxPricePerPerson is { } max) q = q.Where(o => o.PricePerPerson <= max);
-        var candidates = await q.ToListAsync(ct);
 
-        // The partner's bans: an offer is out if anything it contains is banned. (In memory: fine at this catalog size; at scale this
-        // becomes a join against the offer's component and tag rows.)
-        var allowed = candidates.Where(o => !OfferExclusions.IsBanned(
-            new OfferTerms(o.Components.Select(c => c.ComponentType).ToHashSet(), o.Tags.Select(t => t.Tag).ToHashSet()), rules.BannedTerms)).ToList();
-        var result = allowed.OrderBy(o => o.PricePerPerson).ThenBy(o => o.Id)
-            .Select(o => new Recommendation(o.Id, o.Name, o.Destination, o.Category, o.PricePerPerson, o.Nights)).ToList();
-
-        // Logged: who (partner + a short hash of the member, never the raw token), how many shown and how many the partner's rules removed.
-        log.LogInformation("get_recommendations partner={Partner} member={Member} results={Count} excluded={Excluded}", caller.PartnerId, MemberRef(caller), result.Count, candidates.Count - allowed.Count);
-        return new RecommendationResult(caller.PartnerId, Stub: true, result);
+        // Logged: who (partner + a short hash of the member, never the raw token), how many shown, how many the partner's bans removed, how many the cap cut.
+        log.LogInformation("get_recommendations partner={Partner} member={Member} results={Count} banned={Banned} capped={Capped}", caller.PartnerId, MemberRef(caller), outcome.Offers.Count, outcome.Banned, outcome.Capped);
+        return new RecommendationResult(caller.PartnerId, Stub: true,
+            outcome.Offers.Select(o => new Recommendation(o.Id, o.Name, o.Destination, o.Category, o.PricePerPerson, o.Nights)).ToList());
     }
 
     /// <summary>A valid member we haven't seen before gets an empty profile the first time they call.</summary>

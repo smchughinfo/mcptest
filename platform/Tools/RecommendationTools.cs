@@ -34,13 +34,17 @@ public partial class RecommendationTools(CallerAccessor caller, IRecommendationS
 
         var who = caller.Current();
 
-        // Intake first. If the partner's rules cannot be loaded, read, or honored, the member gets NO recommendations and a clear,
-        // stable error: never a guess and never "no rules".
-        PartnerRules rules;
-        try { rules = await partnerRules.LoadAsync(who.PartnerId, ct); }
-        catch (PartnerRulesException e) { return Reply(new { error = new { code = e.Code, message = e.Message }, recommendations = Array.Empty<Recommendation>() }, isError: true); }
-
-        return Reply(await service.GetAsync(who, new RecommendationRequest(categories, maxPricePerPerson), rules, ct), isError: false);
+        // Intake, then the rules pipeline. If the partner's rules cannot be loaded, read or honored, or our own final safety check
+        // refuses the result, the member gets NO recommendations and a clear, stable error: never a guess and never "no rules".
+        try
+        {
+            var rules = await partnerRules.LoadAsync(who.PartnerId, ct);
+            return Reply(await service.GetAsync(who, new RecommendationRequest(categories, maxPricePerPerson), rules, ct), isError: false);
+        }
+        catch (PartnerRulesException e)
+        {
+            return Reply(new { error = new { code = e.Code, message = e.Message }, recommendations = Array.Empty<Recommendation>() }, isError: true);
+        }
     }
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
