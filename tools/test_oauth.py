@@ -122,7 +122,11 @@ check("ID token is addressed to the client and carries the email", idc.get("aud"
 c, d = mcp(at); r = tool_payload(d)
 ids = [x["id"] for x in r["recommendations"]] if r else []
 check("platform accepts the bank's access token; partner comes from the issuer config", c == 200 and r and r["partner"] == "partner-demo-bank", (c, r))
-check("the bank's partner bans cruises and caps at 3: exactly the three cheapest cruise-free offers, cheapest first", ids == ["ct-001", "rs-001", "pk-002"], ids)
+check("the bank's partner bans cruises and caps at 3, and Alice (Gold; has booked city breaks, ski and resorts) sees those first, cheapest first", ids == ["ct-001", "rs-001", "sk-001"], ids)
+check("Alice is a known member of the bank's partner, so her result is personalized", r and r["personalized"] is True, r)
+vb, chb = pkce(); cb, _, jb, _ = get_code("bob@bank.test", "bob-demo-pass1", chb, "sb"); _, tb = redeem(cb, vb); drop(jb)
+cB, dB = mcp(tb["access_token"]); rB = tool_payload(dB)
+check("Bob (Silver, different history) gets a DIFFERENT order from the same catalog and the same partner rules", cB == 200 and rB and [x["id"] for x in rB["recommendations"]] == ["ct-001", "pk-002", "rs-001"], rB)
 c4, d4 = mcp(at, {"maxPricePerPerson": 1500}); r4 = tool_payload(d4)
 check("the cap applies after the bans and preferences: a price limit leaves only 2 (fewer than the cap, never padded)", c4 == 200 and r4 and [x["id"] for x in r4["recommendations"]] == ["ct-001", "rs-001"], r4)
 c2, d2 = mcp(at, {"categories": ["cruise"]}); r2 = tool_payload(d2)

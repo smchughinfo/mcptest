@@ -30,7 +30,7 @@ def partner(pid):
     out = subprocess.run(["curl.exe", "-s", "-m", "10", f"http://localhost:5100/partners/{pid}"], capture_output=True).stdout.decode()
     return json.loads(out)
 
-check("vocabulary: 5 component words + 1 tag word", sorted(k for k in terms.values()) == ["component"] * 5 + ["tag"], terms)
+check("vocabulary: 5 component words + 1 tag word + 3 tier words", sorted(terms.values()) == sorted(["component"] * 5 + ["tag"] + ["tier"] * 3), terms)
 check("every component type used by an offer is a vocabulary word of kind 'component'", all(terms.get(c) == "component" for c in comps), {c: terms.get(c) for c in comps})
 check("every tag used by an offer is a vocabulary word of kind 'tag'", all(terms.get(t) == "tag" for t in tags), {t: terms.get(t) for t in tags})
 check("every translation points at a real vocabulary word; no duplicate partner words; foreign keys hold",

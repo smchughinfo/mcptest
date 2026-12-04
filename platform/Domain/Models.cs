@@ -6,7 +6,8 @@ public record Recommendation(string Id, string Name, string Destination, string 
 /// <summary>What the caller asked for. Preferences can only narrow results, never widen them.</summary>
 public record RecommendationRequest(IReadOnlyList<string> Categories, int? MaxPricePerPerson);
 
-public record RecommendationResult(string Partner, bool Stub, IReadOnlyList<Recommendation> Recommendations);
+/// <summary>Personalized = we used the member's tier and history. False means generic order (unknown member, or the member service was unavailable).</summary>
+public record RecommendationResult(string Partner, bool Personalized, IReadOnlyList<Recommendation> Recommendations);
 
 /// <summary>The platform's own record of a member, keyed by (issuer, subject) from the token.</summary>
 public class MemberProfile

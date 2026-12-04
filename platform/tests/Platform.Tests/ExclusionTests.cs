@@ -44,9 +44,9 @@ public class ExclusionTests : IAsyncLifetime
         var loader = new PartnerRulesLoader(new FakeSource(new RawPartnerConfig(partner, cap, theirWords.ToList(), 1, DateTime.UtcNow)), _db,
             NullLogger<PartnerRulesLoader>.Instance, Options.Create(new PartnerConfigOptions()));
         var rules = await loader.LoadAsync(partner, default);
-        var service = new StubRecommendationService(_db, NullLogger<StubRecommendationService>.Instance);
+        var service = new RecommendationService(_db, NullLogger<RecommendationService>.Instance);
         var result = await service.GetAsync(new CallerIdentity("https://x/", "member-1", partner),
-            new RecommendationRequest(categories ?? [], maxPrice), rules, default);
+            new RecommendationRequest(categories ?? [], maxPrice), rules, null, default);
         return result.Recommendations.Select(r => r.Id).OrderBy(i => i).ToList();
     }
 
@@ -55,8 +55,8 @@ public class ExclusionTests : IAsyncLifetime
     {
         var loader = new PartnerRulesLoader(new FakeSource(new RawPartnerConfig(partner, cap, theirWords.ToList(), 1, DateTime.UtcNow)), _db,
             NullLogger<PartnerRulesLoader>.Instance, Options.Create(new PartnerConfigOptions()));
-        var service = new StubRecommendationService(_db, NullLogger<StubRecommendationService>.Instance);
-        var result = await service.GetAsync(new CallerIdentity("https://x/", "member-1", partner), new RecommendationRequest([], null), await loader.LoadAsync(partner, default), default);
+        var service = new RecommendationService(_db, NullLogger<RecommendationService>.Instance);
+        var result = await service.GetAsync(new CallerIdentity("https://x/", "member-1", partner), new RecommendationRequest([], null), await loader.LoadAsync(partner, default), null, default);
         return result.Recommendations.Select(r => r.Id).ToList();
     }
 

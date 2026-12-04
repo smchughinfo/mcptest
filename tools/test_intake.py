@@ -55,4 +55,28 @@ text = logs.stdout.decode(errors="replace") + logs.stderr.decode(errors="replace
 check("platform log has the refusal (code + partner) for on-call", "code=PARTNER_RULES_UNAVAILABLE" in text and "partner=partner-dev" in text)
 check("platform log has the loaded-rules line with the config version", "partner rules loaded partner=partner-dev version=1" in text)
 check("no tokens in the platform log", "eyJ" not in text and tok[-20:] not in text)
+
+# ======================= member data =======================
+ALICE = "11111111-1111-1111-1111-111111111111"
+MEMBERDATA = "http://localhost:5110"
+c, err, p = call(mint(sub=ALICE))
+check("WRONG PARTNER: a dev-issuer token for Alice (a member of the BANK's partner) is refused", c == 200 and err is True and p and p["error"]["code"] == "MEMBER_PARTNER_MISMATCH" and p["recommendations"] == [], (c, err, p))
+check("...and the public message names neither partner", p and "partner-" not in p["error"]["message"], p)
+c, err, p = call(mint(sub="aaaaaaaa-0000-0000-0000-000000000001"))
+check("an unknown member is treated as new: still gets recommendations, marked not personalized", c == 200 and not err and p and p["personalized"] is False and len(p["recommendations"]) == 14, (c, err, p))
+dana = mint()   # Dana: a known member of the dev partner
+c, err, p = call(dana); check("a known member is personalized", c == 200 and not err and p["personalized"] is True, (c, err, p))
+subprocess.run(["docker.exe", "stop", "mcptest-memberdata-1"], capture_output=True)
+try:
+    c, err, p = call(dana)
+    check("member service DOWN: the member still gets recommendations (fail soft), just not personalized", c == 200 and not err and p and p["personalized"] is False and len(p["recommendations"]) == 14, (c, err, p))
+finally:
+    subprocess.run(["docker.exe", "start", "mcptest-memberdata-1"], capture_output=True)
+    up(MEMBERDATA)
+c, err, p = call(dana); check("member service back: personalized again on the very next request", c == 200 and not err and p["personalized"] is True, (c, err, p))
+logs = subprocess.run(["docker.exe", "logs", "mcptest-platform-1"], capture_output=True)
+text = logs.stdout.decode(errors="replace") + logs.stderr.decode(errors="replace")
+check("log: the wrong-partner refusal is recorded with both partners, for on-call", "member REFUSED partner=partner-dev" in text and "partner-demo-bank" in text)
+check("log: member-service-down is recorded as a reason, not an error", "member data not used partner=partner-dev reason=" in text)
+check("log: no travel history in the platform log (no destinations from member bookings)", not any(w in text for w in ("Norway", "Switzerland", "Bahamas", "Greece")))
 sys.exit(1 if fails else 0)

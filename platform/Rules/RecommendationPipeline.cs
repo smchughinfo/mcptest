@@ -12,7 +12,7 @@ public record PipelineResult(IReadOnlyList<Offer> Offers, int Banned, int Capped
 /// </summary>
 public static class RecommendationPipeline
 {
-    public static PipelineResult Run(IEnumerable<Offer> catalog, RecommendationRequest request, PartnerRules rules)
+    public static PipelineResult Run(IEnumerable<Offer> catalog, RecommendationRequest request, PartnerRules rules, MemberContext? member = null)
     {
         var all = catalog.ToList();
 
@@ -28,8 +28,8 @@ public static class RecommendationPipeline
         }
         if (request.MaxPricePerPerson is { } max) narrowed = narrowed.Where(o => o.PricePerPerson <= max);
 
-        // 3. Order. (A placeholder ranking: cheapest first, ties broken by id so the result is always the same. Real ranking needs member data.)
-        var ordered = narrowed.OrderBy(o => o.PricePerPerson).ThenBy(o => o.Id).ToList();
+        // 3. Rank for this member (generic cheapest-first if we know nothing about them). Ranking only orders: it cannot add or resurrect offers.
+        var ordered = OfferRanking.Order(narrowed, member).ToList();
 
         // 4. The cap, LAST, so banned offers (already gone) never use up slots and a short list is never padded. No cap means unlimited.
         var shown = rules.MaxRecommendations is { } cap ? ordered.Take(cap).ToList() : ordered;

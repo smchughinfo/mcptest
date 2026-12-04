@@ -12,6 +12,9 @@ namespace Platform.Auth;
 /// </summary>
 public static class DevKeys
 {
+    /// <summary>Dana: a member of the dev partner in the member-data service. (Alice belongs to the BANK partner, so a dev token for her is a wrong-partner mismatch.)</summary>
+    private const string DefaultSubject = "dddddddd-dddd-dddd-dddd-dddddddddddd";
+
     public static void EnsureKeys(string dir)
     {
         Directory.CreateDirectory(dir);
@@ -37,7 +40,7 @@ public static class DevKeys
         {
             Issuer = a.GetValueOrDefault("iss", dev.Issuer),
             Audience = a.GetValueOrDefault("aud", o.Audience),
-            Subject = new ClaimsIdentity([new Claim("sub", a.GetValueOrDefault("sub", "11111111-1111-1111-1111-111111111111")),
+            Subject = new ClaimsIdentity([new Claim("sub", a.GetValueOrDefault("sub", DefaultSubject)),
                                           new Claim("scope", a.GetValueOrDefault("scope", o.RequiredScope))]),
             NotBefore = minutes < 0 ? expires.AddMinutes(-5) : DateTime.UtcNow,
             Expires = expires,

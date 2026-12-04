@@ -67,7 +67,7 @@ check("no memberId/bankId/partner arguments", not ({"memberid", "bankid", "partn
 
 # ---- behavior ----
 c, r, _ = call({}, good)
-check("no args -> the whole catalog (14), partner from issuer, stub flagged", c == 200 and r and len(r["recommendations"]) == 14 and r["partner"] == "partner-dev" and r["stub"], str(r))
+check("no args -> the whole catalog (14), partner from issuer, personalized (Dana is a known member)", c == 200 and r and len(r["recommendations"]) == 14 and r["partner"] == "partner-dev" and r["personalized"] is True, str(r))
 c, r, _ = call({"categories": ["alaska"]}, good)
 check("preference narrows by destination (case-insensitive)", r and {x["destination"] for x in r["recommendations"]} == {"Alaska"} and len(r["recommendations"]) == 2, str(r))
 c, r, _ = call({"maxPricePerPerson": 900}, good)

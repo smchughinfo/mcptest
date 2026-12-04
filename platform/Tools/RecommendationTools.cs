@@ -17,7 +17,7 @@ namespace Platform.Tools;
 /// nothing left to choose, so there is nothing to misuse.
 /// </summary>
 [McpServerToolType]
-public partial class RecommendationTools(CallerAccessor caller, IRecommendationService service, PartnerRulesLoader partnerRules)
+public partial class RecommendationTools(CallerAccessor caller, IRecommendationService service, PartnerRulesLoader partnerRules, MemberContextLoader members)
 {
     [McpServerTool(Name = "get_recommendations", ReadOnly = true)]
     [Description("Get travel recommendations for the signed-in member. Both arguments are optional preferences that can only narrow the results; partner rules always apply.")]
@@ -34,12 +34,13 @@ public partial class RecommendationTools(CallerAccessor caller, IRecommendationS
 
         var who = caller.Current();
 
-        // Intake, then the rules pipeline. If the partner's rules cannot be loaded, read or honored, or our own final safety check
-        // refuses the result, the member gets NO recommendations and a clear, stable error: never a guess and never "no rules".
+        // Intake, then the member, then the rules pipeline. If the partner's rules cannot be loaded, read or honored, the member belongs to
+        // another partner, or our own final safety check refuses the result, the member gets NO recommendations and a clear, stable error: never a guess and never "no rules".
         try
         {
             var rules = await partnerRules.LoadAsync(who.PartnerId, ct);
-            return Reply(await service.GetAsync(who, new RecommendationRequest(categories, maxPricePerPerson), rules, ct), isError: false);
+            var member = await members.LoadAsync(who, ct);   // refuses a member of another partner; otherwise returns null if personalization is unavailable
+            return Reply(await service.GetAsync(who, new RecommendationRequest(categories, maxPricePerPerson), rules, member, ct), isError: false);
         }
         catch (PartnerRulesException e)
         {

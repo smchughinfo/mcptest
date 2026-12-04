@@ -25,7 +25,7 @@ public static class ServiceRegistration
         AddTokenValidation(builder.Services, auth);
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<CallerAccessor>();
-        builder.Services.AddScoped<IRecommendationService, StubRecommendationService>();
+        builder.Services.AddScoped<IRecommendationService, RecommendationService>();
 
         // Partner-config intake: the upstream is reached only through IPartnerConfigSource (read-only) and looked up on every request.
         builder.Services.Configure<PartnerConfigOptions>(builder.Configuration.GetSection("PartnerConfig"));
@@ -36,6 +36,16 @@ public static class ServiceRegistration
             c.Timeout = TimeSpan.FromMilliseconds(o.TimeoutMs + 1000);   // the loader enforces TimeoutMs; this is only a backstop
         });
         builder.Services.AddScoped<PartnerRulesLoader>();
+
+        // Member data: read-only, looked up per request, and its failure only costs personalization (see MemberContextLoader).
+        builder.Services.Configure<MemberDataOptions>(builder.Configuration.GetSection("MemberData"));
+        builder.Services.AddHttpClient<IMemberSource, HttpMemberSource>((sp, c) =>
+        {
+            var o = sp.GetRequiredService<IOptions<MemberDataOptions>>().Value;
+            c.BaseAddress = new Uri(o.BaseUrl);
+            c.Timeout = TimeSpan.FromMilliseconds(o.TimeoutMs + 1000);
+        });
+        builder.Services.AddScoped<MemberContextLoader>();
 
         builder.Services.AddMcpServer()
             .WithHttpTransport(o => o.Stateless = true)    // no sessions: every request carries its own token and stands alone
