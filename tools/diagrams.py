@@ -221,12 +221,51 @@ d5.text(34, 641, "Partner rules (cap, ban list) live in the partner-config", "dm
 d5.rect(470, 600, 420, 84, "b ds"); d5.text(484, 622, "Not built yet", "h")
 d5.text(484, 641, "Member data: loyalty tier and the last 5 bookings.", "dm s"); d5.text(484, 656, "Another upstream service, like partner-config.", "dm s")
 
+# ============ 6. Partner config intake and normalization ============
+d6 = Svg("p6", 900, 500, "Flow of a partner's rules from the partner-config service in their own words, through checking and translation via PartnerTermMaps and Terms, to canonical rules or a fail-closed error")
+d6.text(20, 22, "1 · Upstream: their words", "h"); d6.text(310, 22, "2 · Platform intake (next step)", "h"); d6.text(620, 22, "Our tables (built)", "h")
+# --- column A: what the partner-config service holds
+d6.rect(20, 40, 260, 260, "b"); d6.rect(20, 40, 260, 28, "ba"); d6.text(30, 59, "partner-config service", "h"); d6.text(270, 59, "GET only", "dm s", "end")
+d6.text(32, 88, "PartnerConfigs", "dm s")
+for i, (t, hot) in enumerate((("partner-demo-bank · cap 3", False), ("partner-club · cap 5", True), ("partner-dev · no cap", False))):
+    d6.rect(30, 94 + 24 * i, 240, 22, "ba" if hot else "b", 5); d6.text(40, 94 + 24 * i + 15, t, "s")
+d6.text(32, 182, "PartnerExclusions (their words)", "dm s")
+for i, (t, hot) in enumerate((("partner-demo-bank · cruise", False), ("partner-club · cruises", True), ("partner-club · all inclusive", True))):
+    d6.rect(30, 188 + 24 * i, 240, 22, "ba" if hot else "b", 5); d6.text(40, 188 + 24 * i + 15, t, "s")
+d6.text(32, 280, "We can read this service, never change it.", "dm s")
+# --- column B: intake steps (planned)
+def step(y, h, n, title, lines):
+    d6.rect(310, y, 260, h, "b ds"); d6.badge(332, y + 22, n); d6.text(352, y + 26, title, "h")
+    for i, t in enumerate(lines): d6.text(352, y + 44 + 15 * i, t, "dm s")
+step(40, 62, 1, "Fetch", ["GET /partners/partner-club, read-only", "cached briefly (limits to decide)"])
+step(124, 62, 2, "Check", ["known shape and version?", "anything unexpected = invalid"])
+step(208, 84, 3, "Translate every banned word", ["find (partner, their word) in", "PartnerTermMaps; the result must", "be a word in Terms"])
+d6.line([(280, 70), (306, 70)], "l", "a"); d6.text(293, 62, "GET", "dm s", "middle")
+d6.line([(440, 102), (440, 124)], "l", "a"); d6.text(448, 117, "raw config", "dm s")
+d6.line([(440, 186), (440, 208)], "l", "a"); d6.text(448, 201, "valid shape", "dm s")
+# outcomes
+d6.line([(375, 292), (375, 322)], "lg", "g"); d6.text(383, 311, "every word mapped", "s")
+d6.line([(505, 292), (505, 322)], "lr", "r"); d6.text(513, 311, "word unmapped", "s")
+d6.rect(310, 324, 127, 128, "bg ds"); d6.text(318, 344, "Canonical rules", "h"); d6.text(318, 360, "partner-club", "dm s")
+for i, t in enumerate(("cap: 5", "banned terms:", "· cruise (component)", "· all-inclusive (tag)")): d6.text(318, 380 + 16 * i, t, "s")
+d6.rect(443, 324, 127, 128, "br ds"); d6.text(451, 344, "Fail closed", "h")
+for i, t in enumerate(("rules are invalid:", "no recommendations,", "a clear error.", "A word is never", "skipped silently.")): d6.text(451, 364 + 16 * i, t, "s")
+# --- column C: our tables (built)
+d6.rect(620, 170, 260, 102, "b"); d6.rect(620, 170, 260, 28, "ba"); d6.text(630, 189, "PartnerTermMaps", "h"); d6.text(870, 189, "their word → ours", "dm s", "end")
+for i, (t, dim) in enumerate((("club · cruises → cruise", False), ("club · all inclusive → all-inclusive", False), ("bank · cruise → cruise", True))): d6.text(632, 170 + 28 + 22 * i + 15, t, "dm s" if dim else "s")
+d6.rect(620, 308, 260, 102, "b"); d6.rect(620, 308, 260, 28, "ba"); d6.text(630, 327, "Terms", "h"); d6.text(870, 327, "our vocabulary", "dm s", "end")
+for i, (t, dim) in enumerate((("cruise · component", False), ("all-inclusive · tag", False), ("+ 4 more words", True))): d6.text(632, 308 + 28 + 22 * i + 15, t, "dm s" if dim else "s")
+d6.line([(570, 246), (616, 246)], "l", "a"); d6.text(593, 238, "look up", "dm s", "middle")
+d6.line([(750, 272), (750, 304)], "l", "a"); d6.text(742, 292, "must exist in (foreign key)", "dm s", "end")
+d6.rect(20, 470, 12, 12, "b ds", 3); d6.text(40, 480, "dashed: the next step (logic, not built)", "dm s"); d6.rect(330, 470, 12, 12, "b", 3); d6.text(350, 480, "solid: built and tested (data)", "dm s")
+
 figs = [
  (d1, "OAuth code + PKCE: the four steps", "Steps 1 to 4 are the four steps from the walkthrough; 1a, 1b, … label each arrow. Orange arrows pass through the browser, so the code and the hashed challenge are useless on their own; the secret half (V) travels only on the green server-to-server call."),
  (d2, "Which token is which", "Each token has one creator and one reader. The platform accepts only a bank-signed access token (and the dev token, in tests). The ID token is addressed to the client, the refresh token is opaque, and the cookies never leave the bank."),
  (d3, "One request through the platform", "Steps 1 to 2 run before any of our tool code does. The platform never calls the bank per request: it verifies signatures against cached public keys."),
  (d4, "System map", "Three containers on one Docker network. Browsers reach the bank by its LAN address; the platform reaches it by container name only to fetch public keys. The partner-config service is published on the desktop's loopback only and will be called by the platform (read-only) in the next step. The file and database viewer is a separate static snapshot."),
  (d5, "Our data model (platform database)", "Offers are the trips we can sell. What an offer really contains is its component rows; the Category is only a label. Offers and partner translations may only use words from Terms (foreign keys): that is the catalog contract. Each partner's own words are translated into Terms by PartnerTermMaps. A new kind of component, tag or partner word is a new row, never a new column."),
+ (d6, "Partner config intake and normalization", "A partner's rules arrive in the partner's own words. Every banned word is translated through PartnerTermMaps into a word in Terms. If all of them map, the result is a set of canonical rules; if any word has no translation, the rules are invalid and the member gets no recommendations plus a clear error. Solid boxes exist today; dashed boxes are the next step."),
 ]
 out = '<div id="diagrams" hidden>\n'
 for svg, title, cap in figs:
