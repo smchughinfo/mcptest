@@ -31,6 +31,7 @@ public static class TokenServer
                  .SetEndSessionEndpointUris("connect/logout");
 
                 o.AllowAuthorizationCodeFlow().AllowRefreshTokenFlow();
+                if (TestMembers.Enabled(builder.Configuration)) o.AllowCustomFlow(TestMembers.GrantType);   // test environment only
                 o.RequireProofKeyForCodeExchange();                       // PKCE is mandatory for every client
                 o.Configure(x => x.CodeChallengeMethods.Remove(CodeChallengeMethods.Plain));   // S256 only: 'plain' sends the secret unhashed
                 o.RegisterScopes(Scopes.OpenId, Scopes.Profile, Scopes.Email, Scopes.OfflineAccess, ApiAudienceScope);

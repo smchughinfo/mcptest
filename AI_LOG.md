@@ -158,3 +158,9 @@ Session: roughly 2026-12-01 to 2026-12-03. Tooling: Claude Code driving a Window
 - **Came back:** The pipeline now records what each step dropped and why; one record feeds both the live log lines (words, ids, points) and a developer trace held in memory and fetched with the member's own token. The portal logs time and token counts.
 - **What changed:** The AI put the trace endpoint behind a setting, off unless a deployment turns it on, which the plan had not said. A live test failed because a caller's own location filter now appears in the log; the AI narrowed that check to skip only that line.
 - **Checked:** 117 unit tests; local live suites; the deployed demo, including stored log lines in Log Analytics. One cloud readiness check failed just after deploying (signing keys not yet fetched) and passed on recheck.
+
+## 26. X-ray step 2: the developer view and member switcher
+- **Asked:** Build it; the human will review the code once the whole tool exists.
+- **Came back:** A Live/Dev switch in the portal with a per-message timeline (reasoning summary, tool calls, what each filter dropped and why, reply, tokens, estimated cost, a "why did you?" button), Alice/Bob switching through a test-only token grant at the bank, and past search results now sent back to the model.
+- **What changed:** After looking at the page at phone size the AI fixed raw error text, a misleading "not personalized" on refused searches, and a faded member pill that looked pastel.
+- **Checked:** 117 unit tests; the cloud test with new checks (grant refusals, trace beside each call, no trace in what the model gets, follow-up answered from remembered results); a browser walkthrough with no errors. One test run failed on sign-in while the old copy was still serving after a deploy, and passed on rerun.

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.Options;
 using Portal.Auth;
 using Portal.Chat;
+using Portal.Dev;
 
 namespace Portal.Endpoints;
 
@@ -22,8 +23,8 @@ public static class PortalEndpoints
 
     private static IResult Me(HttpContext c, TokenStore store) =>
         store.Get(c.User.FindFirst(SignIn.SessionClaim)?.Value) is null
-            ? Results.Json(new { signedIn = false })
-            : Results.Json(new { signedIn = true, email = c.User.Identity!.Name });
+            ? Results.Json(new { signedIn = false, developer = Developer.IsDeveloper(c) })
+            : Results.Json(new { signedIn = true, email = c.User.Identity!.Name, developer = Developer.IsDeveloper(c) });
 
     // JSON body only: another website cannot send that with our cookie without a CORS permission we never give.
     private static async Task<IResult> Chat(HttpContext c, ChatRequest body, TokenStore store, Concierge concierge, Limits limits, IOptions<PortalOptions> options, CancellationToken ct)
@@ -39,11 +40,9 @@ public static class PortalEndpoints
         {
             var token = await store.FreshAccessTokenAsync(session, ct);
             if (token is null) return Error(401, "Please sign in again.");
-            var conversation = session.History.TakeLast(8).Append(new ChatTurn("user", message)).ToList();
-            var reply = await concierge.AskAsync(conversation, token, ct);
-            session.History.Add(new ChatTurn("user", message));
-            session.History.Add(new ChatTurn("assistant", reply.Text));
-            return Results.Json(reply);
+            var run = await concierge.AskAsync(Conversation.Input(session.History, message), token, withSummary: false, ct);
+            session.History.Add(new ChatTurn(message, run.ToolCalls, run.Text));
+            return Results.Json(new { text = run.Text, toolCalls = run.ToolCalls });
         }
         catch (ConciergeException e) { return Error(502, e.Message); }
         finally { session.Gate.Release(); }

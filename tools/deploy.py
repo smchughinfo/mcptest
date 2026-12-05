@@ -48,7 +48,7 @@ def main():
         name, extra = f"vibes-travel-{app}", {}
         if app == "bank":
             containers = [container("bank", ref("bank"), 0.25, "0.5Gi", {**https, "Bank__Issuer": URL["bank"], "Bank__KeyDir": "/data/keys",
-                "Bank__TestClient": "false", "Bank__PortalUrl": URL["portal"], "Bank__PortalClientSecret": "@portal-client"})]
+                "Bank__TestClient": "false", "Bank__TestMemberTokens": "true", "Bank__PortalUrl": URL["portal"], "Bank__PortalClientSecret": "@portal-client"})]
             extra = {"portal-client": client}
         elif app == "platform":
             containers = [
@@ -65,7 +65,7 @@ def main():
             docket = az("containerapp", "show", "-n", "vibes-docket", "-g", GROUP, "--query", "properties.template.containers[0].env[?name=='OPENAI_API_KEY'].secretRef|[0]", "-o", "tsv")
             extra = {"portal-client": client, "openai-key": os.environ.get("TRAVEL_OPENAI_KEY") or secret_of("vibes-docket", docket)}
             containers = [container("portal", ref("portal"), 0.25, "0.5Gi", {**https, "Portal__BankIssuer": URL["bank"], "Portal__PlatformUrl": URL["platform"],
-                "Portal__ClientSecret": "@portal-client", "Portal__OpenAiApiKey": "@openai-key"})]
+                "Portal__ClientSecret": "@portal-client", "Portal__OpenAiApiKey": "@openai-key", "Portal__Model": "gpt-5.4-mini-2026-03-17"})]
 
         spec = {"location": location, "properties": {"managedEnvironmentId": env_id,
             "configuration": {"activeRevisionsMode": "Single", "ingress": {"external": True, "targetPort": 8080, "allowInsecure": False},

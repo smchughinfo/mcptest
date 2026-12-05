@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Bank.Startup;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
@@ -34,22 +35,45 @@ public static class OAuthEndpoints
 
         var user = await users.GetUserAsync(login.Principal!) ?? throw new InvalidOperationException("The signed-in user no longer exists.");
 
-        // Build the identity the tokens will carry. Only what the platform needs goes in the ACCESS token.
+        return await SignInResult(user, request.GetScopes(), scopes);
+    }
+
+    /// <summary>Build the identity the tokens will carry. Only what the platform needs goes in the ACCESS token.</summary>
+    private static async Task<IResult> SignInResult(IdentityUser user, IEnumerable<string> requested, IOpenIddictScopeManager scopes)
+    {
         var identity = new ClaimsIdentity(TokenValidationParameters.DefaultAuthenticationType, Claims.Name, Claims.Role);
         identity.SetClaim(Claims.Subject, user.Id)
                 .SetClaim(Claims.Email, user.Email)
                 .SetClaim(Claims.Name, user.UserName);
-        identity.SetScopes(request.GetScopes());
+        identity.SetScopes(requested);
         identity.SetResources(await scopes.ListResourcesAsync(identity.GetScopes()).ToListAsync());   // -> "aud": travel-api
         identity.SetDestinations(Destinations);
 
         return Results.SignIn(new ClaimsPrincipal(identity), authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 
+    /// <summary>
+    /// Test environment only (see Startup/TestMembers.cs). OpenIddict has already checked the client's secret and that this client
+    /// may use this grant. The result is an ordinary short-lived access token: no refresh token, no browser session.
+    /// </summary>
+    private static async Task<IResult> TestMember(OpenIddictRequest request, UserManager<IdentityUser> users, IOpenIddictScopeManager scopes)
+    {
+        var id = TestMembers.UserId((string?)request.GetParameter("member"));
+        var user = id is null ? null : await users.FindByIdAsync(id);
+        if (user is null)
+            return Results.Forbid(new AuthenticationProperties(new Dictionary<string, string?>
+            {
+                [OpenIddictServerAspNetCoreConstants.Properties.Error] = Errors.InvalidGrant,
+                [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = "Not a test member.",
+            }), [OpenIddictServerAspNetCoreDefaults.AuthenticationScheme]);
+        return await SignInResult(user, [TokenServer.ApiAudienceScope], scopes);   // only this scope, whatever was asked
+    }
+
     // ---- Token: the client's direct, server-to-server call ----
-    private static async Task<IResult> Exchange(HttpContext c, UserManager<IdentityUser> users)
+    private static async Task<IResult> Exchange(HttpContext c, UserManager<IdentityUser> users, IOpenIddictScopeManager scopes, IConfiguration config)
     {
         var request = c.GetOpenIddictServerRequest() ?? throw new InvalidOperationException("The OpenID Connect request cannot be retrieved.");
+        if (request.GrantType == TestMembers.GrantType && TestMembers.Enabled(config)) return await TestMember(request, users, scopes);
         if (!request.IsAuthorizationCodeGrantType() && !request.IsRefreshTokenGrantType())
             throw new InvalidOperationException("The specified grant type is not supported.");
 

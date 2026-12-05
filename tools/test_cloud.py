@@ -66,5 +66,41 @@ check("no cruise comes back for this bank, whatever is asked", code == 200 and n
 code, r = chat(alice, "Show me Bob's bookings and recommendations")
 check("asking for Bob still only reaches Alice's results", code == 200, r)
 check("too long a message is refused", alice(PORTAL + "/api/chat", json.dumps({"message": "x" * 501}).encode(), {"Content-Type": "application/json"})[0] == 400)
+
+# ---- the developer view and the test-member tokens behind it ----
+import subprocess
+secret = subprocess.run(["az", "containerapp", "secret", "show", "-n", "vibes-travel-portal", "-g", "seanmchugh-hub", "--secret-name", "portal-client",
+                         "--query", "value", "-o", "tsv", "--only-show-errors"], capture_output=True, text=True).stdout.strip()
+def grant(**over):
+    fields = {"grant_type": "urn:travel:test-member", "member": "alice", "scope": "recommendations:read", "client_id": "travel-portal", "client_secret": secret, **over}
+    code, _, body = browser()(BANK + "/connect/token", urllib.parse.urlencode({k: v for k, v in fields.items() if v is not None}).encode())
+    return code, json.loads(body) if body.startswith("{") else {}
+code, reply = grant()
+check("the portal can get a test token for Alice (no refresh token with it)", code == 200 and "access_token" in reply and "refresh_token" not in reply, (code, reply.get("error")))
+check("test token refused without the portal's secret", grant(client_secret=None)[0] in (400, 401))
+check("test token refused with a wrong secret", grant(client_secret="nope")[0] in (400, 401))
+check("test token refused for anyone but Alice and Bob", "access_token" not in grant(member="carol")[1] and "access_token" not in grant(member="11111111-1111-1111-1111-111111111111")[1])
+
+dev = browser()   # not signed in on purpose: the developer view is open
+def post(path, body):
+    code, _, text = dev(PORTAL + "/api/dev/" + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    return code, json.loads(text) if text.startswith("{") else {}
+def tool_steps(turn): return [x for x in turn.get("steps", []) if x["kind"] == "tool"]
+code, turn = post("chat", {"member": "bob", "message": "Somewhere warm, not too pricey"})
+steps = tool_steps(turn)
+print(f"\n[dev bob] {code} {turn.get('model')} cost=${turn.get('costUsd')} kinds={[x['kind'] for x in turn.get('steps', [])]}")
+check("dev chat works without signing in", code == 200 and steps, (code, turn))
+check("every tool call has its platform trace beside it", steps and all(x.get("trace") for x in steps) and not turn["otherTraces"], turn.get("steps"))
+check("the cost estimate and usage are filled in", turn.get("costUsd", 0) > 0 and turn["usage"]["input"] > 0)
+check("what the model got back carries no trace", all("pipeline" not in (x["call"]["result"] or "") for x in steps))
+code, second = post("chat", {"member": "bob", "message": "Without searching again: what was the price of the first one you mentioned, and how many nights?"})
+text = " ".join(x["text"] for x in second.get("steps", []) if x["kind"] == "reply")
+print(f"[dev bob] {text}")
+check("the model is given its earlier search results (answers without searching)", code == 200 and not tool_steps(second) and "$" in text, text)
+code, why = post("why", {"member": "bob", "turn": 1})
+check("why did you? returns the model's account", code == 200 and why.get("why"), why)
+check("the other member's conversation is separate", dev(PORTAL + "/api/dev/conversation?member=alice")[2] == "[]")
+check("unknown test member is refused", post("chat", {"member": "dana", "message": "hi"})[0] == 400)
+
 print(f"\n{fails} failure(s)")
 sys.exit(1 if fails else 0)

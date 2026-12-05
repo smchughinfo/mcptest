@@ -72,8 +72,8 @@ public static class DatabaseSeeder
         // The travel portal: a server-side web app, so it also has a secret. Registered only where it is configured.
         var portal = config["Bank:PortalUrl"];
         var secret = config["Bank:PortalClientSecret"];
-        if (portal is null || secret is null || await apps.FindByClientIdAsync("travel-portal") is not null) return;
-        await apps.CreateAsync(new OpenIddictApplicationDescriptor
+        if (portal is null || secret is null) return;
+        var travelPortal = new OpenIddictApplicationDescriptor
         {
             ClientId = "travel-portal",
             ClientSecret = secret,
@@ -92,6 +92,11 @@ public static class DatabaseSeeder
                 Permissions.Prefixes.Scope + TokenServer.ApiAudienceScope,
             },
             Requirements = { Requirements.Features.ProofKeyForCodeExchange },
-        });
+        };
+        if (TestMembers.Enabled(config)) travelPortal.Permissions.Add(Permissions.Prefixes.GrantType + TestMembers.GrantType);
+
+        // Update an existing registration too, so turning the setting off (or on) takes effect on a database that already has the client.
+        if (await apps.FindByClientIdAsync("travel-portal") is { } existing) await apps.UpdateAsync(existing, travelPortal);
+        else await apps.CreateAsync(travelPortal);
     }
 }

@@ -12,4 +12,12 @@ public class PortalOptions
     public int MessagesPerDay { get; set; } = 150;     // everyone together
     public int MessagesPerMinute { get; set; } = 6;    // per visitor address
     public int MaxMessageLength { get; set; } = 500;
+    public int DeveloperCallsPerDay { get; set; } = 150;   // the developer view's own allowance, "why" questions included
+
+    // US dollars per million tokens, for the developer view's cost ESTIMATE (gpt-5.4-mini list price, December 2026).
+    public decimal InputPrice { get; set; } = 0.75m;
+    public decimal CachedInputPrice { get; set; } = 0.075m;
+    public decimal OutputPrice { get; set; } = 4.50m;
+
+    public decimal Cost(Chat.Usage u) => ((u.Input - u.Cached) * InputPrice + u.Cached * CachedInputPrice + u.Output * OutputPrice) / 1_000_000m;
 }

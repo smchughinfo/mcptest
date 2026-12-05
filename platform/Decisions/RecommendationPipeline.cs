@@ -64,7 +64,7 @@ public static class RecommendationPipeline
         Verify(shown, rules);
 
         var ranking = ordered.Select(o => OfferRanking.Explain(o, member, request.Index)).ToList();
-        var trace = new PipelineTrace(all.Select(o => o.Id).ToList(), steps, ranking, shown.Select(o => o.Id).ToList());
+        var trace = new PipelineTrace(all.Select(o => o.Id).ToList(), steps, ranking, shown.Select(o => o.Id).ToList()) { Names = all.ToDictionary(o => o.Id, o => $"{o.Name} (${o.PricePerPerson})") };
         return new PipelineResult(shown, all.Count - allowed.Count, ordered.Count - shown.Count, trace);
     }
 

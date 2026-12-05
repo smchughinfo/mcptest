@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
+using Portal.Chat;
 
 namespace Portal.Auth;
 
@@ -15,8 +16,6 @@ public class MemberSession
     public List<ChatTurn> History { get; } = [];
     public SemaphoreSlim Gate { get; } = new(1, 1);   // one message at a time per member: refresh tokens are single use
 }
-
-public record ChatTurn(string Role, string Content);
 
 /// <summary>Server-side token storage, in memory: if the app sleeps or restarts, members simply sign in again.</summary>
 public class TokenStore(HttpClient http, IOptions<PortalOptions> options)
