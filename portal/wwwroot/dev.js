@@ -22,17 +22,20 @@
     if (t.errorCode) line("Refused: " + t.errorCode + (t.errorDetail ? ". " + t.errorDetail : ""), "bad");
     if (!t.pipeline) return;
     line("Started with " + t.pipeline.considered.length + " offers");
-    for (const s of t.pipeline.steps) {
+    const step = s => {
       const title = s.name + ": " + s.before + " → " + s.after;
-      if (!s.dropped.length) { line(title, "dim"); continue; }
+      if (!s.dropped.length) { line(title, "dim"); return; }
       const list = add("ul", null, "plain", fold(title, box));
       for (const d of s.dropped) add("li", name(d.id) + ": " + d.why, null, list);
-    }
+    };
+    // Shown in the order it happens: the filters, then the ranking, and only then the cap, which cuts from the bottom of the ranking.
+    t.pipeline.steps.filter(s => s.name !== "cap").forEach(step);
     const ranking = add("ul", null, "plain", fold("Ranking", box));
     for (const r of t.pipeline.ranking) {
       const shown = t.pipeline.shown.includes(r.id);
       add("li", (shown ? "✓ " : "✗ cut: ") + name(r.id) + " — " + r.points + " pts (" + r.reasons.join("; ") + ")", shown ? "shown" : "dim", ranking);
     }
+    t.pipeline.steps.filter(s => s.name === "cap").forEach(step);
     line("Returned: " + (t.pipeline.shown.map(name).join(", ") || "nothing"), "shown");
   }
 

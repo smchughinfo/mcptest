@@ -16,9 +16,12 @@ public static class TraceLog
             log.LogInformation("xray {Call} rules version={Version} cap={Cap} banned={Banned}", t.Id, rules.Version, rules.Cap?.ToString() ?? "none", List(rules.BannedTerms));
         if (t.Pipeline is { } p)
         {
-            foreach (var s in p.Steps)
+            void Step(Decisions.PipelineStep s) =>
                 log.LogInformation("xray {Call} step={Step} in={In} out={Out} dropped={Dropped}", t.Id, s.Name, s.Before, s.After, List(s.Dropped.Select(d => d.Id)));
+            // In the order it happens: the filters, the ranking, then the cap (which cuts from the bottom of the ranking).
+            foreach (var s in p.Steps.Where(s => s.Name != "cap")) Step(s);
             log.LogInformation("xray {Call} ranked={Ranked}", t.Id, List(p.Ranking.Select(x => $"{x.Id}:{x.Points}")));
+            foreach (var s in p.Steps.Where(s => s.Name == "cap")) Step(s);
             log.LogInformation("xray {Call} shown={Shown}", t.Id, List(p.Shown));
         }
         if (t.ErrorCode is not null) log.LogInformation("xray {Call} refused code={Code}", t.Id, t.ErrorCode);
