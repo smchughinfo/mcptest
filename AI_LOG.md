@@ -170,3 +170,9 @@ Session: roughly 2026-12-01 to 2026-12-03. Tooling: Claude Code driving a Window
 - **Came back:** Explicit save with title and description, a family tree with dividers at branches, one-step and platform-only replay, and a side-by-side replay on another model that archives the old family and returns its other cases as "needs rerun". Stored as one JSON per case in a private container that the portal alone can reach.
 - **What changed:** The AI gave the portal access to that one container instead of the storage account's key. It raised the developer per-minute limit so a replay is not cut off.
 - **Checked:** 117 platform and 4 new portal unit tests; the cloud test with new save, branch and replay checks; a browser walkthrough on phone and wide screens. Several walkthrough failures were mistakes in the test script itself. Saved files were checked for tokens (none) and the test cases removed.
+
+## 28. The regions the model was told were typed into the code
+- **Asked:** Reviewing a saved case and the code, the human asked whether the region list should come from the locations table, then to fix it and the one-name-at-a-time error.
+- **Came back:** The AI agreed, and said the existing drift test only compared against seed data, so a live database change would have gone unnoticed. The description is now filled from the tables when the model lists tools, and all unknown places are named at once.
+- **What changed:** The human pictured a new endpoint for locations; the AI explained none was needed. Along the way it found that test builds had been nesting inside themselves in the platform folder, and fixed the project file.
+- **Checked:** Unit tests including a newly added region appearing; local live suite; cloud test.

@@ -1,11 +1,35 @@
+using Microsoft.EntityFrameworkCore;
+using ModelContextProtocol;
+using ModelContextProtocol.Protocol;
+using Platform.Data;
+using Platform.Decisions;
+using System.Text.Json;
+
 namespace Platform.Intake.Request;
 
 /// <summary>
-/// The words the MODEL is shown in the tool's description. Kept as compile-time text (attributes need constants), and checked against the
-/// real Terms and Locations by tests so they cannot drift apart.
+/// The words the MODEL is shown in the tool's description. The [Description] attributes on the tool must be fixed text, so they hold
+/// placeholders, and each time the model asks what tools exist we fill them in from the same tables that check its arguments.
+/// What it is told and what is accepted therefore cannot differ: a new term or region is a row, with no redeploy.
 /// </summary>
 public static class ModelVocabulary
 {
-    public const string Terms = "flight (air travel), hotel (accommodation), cruise (a sea or river voyage), car (rental car), activity (tours, lift passes and similar), all-inclusive (meals and drinks included)";
-    public const string Regions = "Alaska, Asia, Caribbean, Europe, Mexico, USA";
+    public const string Terms = "{terms}";
+    public const string Regions = "{regions}";
+
+    /// <summary>A copy of the tool with the current words filled in. (The original is shared by every request, so it is never changed.)</summary>
+    public static async Task<Tool> FillAsync(Tool tool, PlatformDb db, CancellationToken ct)
+    {
+        var terms = await db.Terms.AsNoTracking().Where(t => t.Kind == "component" || t.Kind == "tag").ToListAsync(ct);
+        var places = await db.Locations.AsNoTracking().ToListAsync(ct);
+        var termText = string.Join(", ", terms.OrderBy(t => t.Kind, StringComparer.Ordinal).ThenBy(t => t.Term, StringComparer.Ordinal)
+            .Select(t => $"{t.Term} ({t.Description.ToLowerInvariant()})"));
+        var regionText = string.Join(", ", new LocationIndex(places.Select(p => (p.Name, p.Parent))).TopLevel);
+
+        var json = JsonSerializer.Serialize(tool, McpJsonUtilities.DefaultOptions)
+            .Replace(Terms, Escape(termText)).Replace(Regions, Escape(regionText));
+        return JsonSerializer.Deserialize<Tool>(json, McpJsonUtilities.DefaultOptions)!;
+    }
+
+    private static string Escape(string text) => JsonSerializer.Serialize(text)[1..^1];   // safe to drop inside a JSON string
 }

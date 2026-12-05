@@ -58,7 +58,15 @@ public static class ServiceRegistration
 
         builder.Services.AddMcpServer()
             .WithHttpTransport(o => o.Stateless = true)    // no sessions: every request carries its own token and stands alone
-            .WithTools<RecommendationTools>();
+            .WithTools<RecommendationTools>()
+            // When the model asks what tools exist, fill the current vocabulary and regions into the description (Intake/Request/ModelVocabulary.cs).
+            .WithRequestFilters(filters => filters.AddListToolsFilter(next => async (request, ct) =>
+            {
+                var result = await next(request, ct);
+                var db = request.Services!.GetRequiredService<PlatformDb>();
+                for (var i = 0; i < result.Tools.Count; i++) result.Tools[i] = await ModelVocabulary.FillAsync(result.Tools[i], db, ct);
+                return result;
+            }));
     }
 
     private static void AddDatabase(WebApplicationBuilder builder)

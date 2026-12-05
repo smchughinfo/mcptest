@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using ModelContextProtocol.Protocol;
 using Platform.Data;
 using Platform.Intake.Request;
 using Platform.Startup;
@@ -8,8 +9,8 @@ using Xunit;
 namespace Platform.Tests;
 
 /// <summary>
-/// The words the model is shown (ModelVocabulary, compile-time text) must match the real vocabulary and location tree, and the seeded catalog
-/// must be well-formed. If someone adds a term or a region and forgets the description text, these fail.
+/// The words the model is shown are filled from the vocabulary and location tables (ModelVocabulary), and the seeded catalog and
+/// location tree must be well-formed.
 /// </summary>
 public class VocabularyDriftTests : IAsyncLifetime
 {
@@ -23,19 +24,25 @@ public class VocabularyDriftTests : IAsyncLifetime
     }
     public async Task DisposeAsync() { await _db.DisposeAsync(); await _conn.DisposeAsync(); }
 
+    private static Tool Placeholders() => new() { Name = "t", Description = $"Values: {ModelVocabulary.Terms}. Regions: {ModelVocabulary.Regions}." };
+
     [Fact]
-    public async Task The_terms_shown_to_the_model_are_exactly_the_component_and_tag_terms_with_their_meanings()
+    public async Task The_model_is_shown_every_component_and_tag_term_and_every_top_level_place()
     {
-        var terms = await _db.Terms.Where(t => t.Kind == "component" || t.Kind == "tag").ToListAsync();
-        foreach (var t in terms) Assert.Contains($"{t.Term} ({t.Description.ToLowerInvariant()})", ModelVocabulary.Terms);
-        Assert.Equal(terms.Count, ModelVocabulary.Terms.Split("), ").Length);   // nothing extra is advertised
+        var shown = (await ModelVocabulary.FillAsync(Placeholders(), _db, default)).Description!;
+        foreach (var t in await _db.Terms.Where(t => t.Kind == "component" || t.Kind == "tag").ToListAsync())
+            Assert.Contains($"{t.Term} ({t.Description.ToLowerInvariant()})", shown);
+        Assert.EndsWith("Regions: Alaska, Asia, Caribbean, Europe, Mexico, USA.", shown);
+        Assert.DoesNotContain("{", shown);
     }
 
     [Fact]
-    public async Task The_regions_shown_to_the_model_are_exactly_the_top_level_places()
+    public async Task A_region_added_as_a_row_is_shown_at_once_and_the_shared_tool_is_left_alone()
     {
-        var top = await _db.Locations.Where(l => l.Parent == null).Select(l => l.Name).ToListAsync();
-        Assert.Equal(top.OrderBy(n => n, StringComparer.Ordinal), ModelVocabulary.Regions.Split(", "));
+        var tool = Placeholders();
+        _db.Locations.Add(new Platform.Domain.Location { Name = "Oceania" }); await _db.SaveChangesAsync();
+        Assert.Contains("Oceania", (await ModelVocabulary.FillAsync(tool, _db, default)).Description);
+        Assert.Contains(ModelVocabulary.Regions, tool.Description);
     }
 
     [Fact]

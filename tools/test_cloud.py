@@ -92,6 +92,8 @@ print(f"\n[dev bob] {code} {turn.get('model')} cost=${turn.get('costUsd')} kinds
 check("dev chat works without signing in", code == 200 and steps, (code, turn))
 check("every tool call has its platform trace beside it", steps and all(x.get("trace") for x in steps) and not turn["otherTraces"], turn.get("steps"))
 check("the cost estimate and usage are filled in", turn.get("costUsd", 0) > 0 and turn["usage"]["input"] > 0)
+defs = json.dumps(turn.get("toolDefinitions"))
+check("the model is told the regions and terms from the database", "Alaska, Asia, Caribbean, Europe, Mexico, USA" in defs and "cruise (a sea or river voyage)" in defs and "{regions}" not in defs, defs[:400])
 check("what the model got back carries no trace", all("pipeline" not in (x["call"]["result"] or "") for x in steps))
 code, second = post("chat", {"member": "bob", "message": "Without searching again: what was the price of the first one you mentioned, and how many nights?"})
 text = " ".join(x["text"] for x in second.get("steps", []) if x["kind"] == "reply")

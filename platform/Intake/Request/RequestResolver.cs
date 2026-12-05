@@ -47,9 +47,11 @@ public class RequestResolver(PlatformDb db)
         if (raw.Locations.Count > 0)
         {
             locations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var unknown = raw.Locations.Where(n => !index.TryFind(n, out _)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (unknown.Count > 0) throw UnknownLocations(unknown, index);   // all of them at once, so one retry can fix them all
             foreach (var name in raw.Locations)
             {
-                if (!index.TryFind(name, out var canonical)) throw UnknownLocation(name, index);
+                index.TryFind(name, out var canonical);
                 asked.Add(canonical);
                 locations.UnionWith(index.Subtree(canonical));          // a region means everything inside it
             }
@@ -71,10 +73,11 @@ public class RequestResolver(PlatformDb db)
         return result;
     }
 
-    private static RequestValueException UnknownLocation(string name, LocationIndex index)
+    private static RequestValueException UnknownLocations(IReadOnlyList<string> names, LocationIndex index)
     {
-        var near = index.Suggest(name);
-        var message = $"Unknown location '{Clip(name)}'. " + (near.Count > 0 ? "Did you mean: " + string.Join(", ", near) + "? " : "")
+        var near = names.SelectMany(n => index.Suggest(n)).Distinct().ToList();
+        var message = $"Unknown location{(names.Count > 1 ? "s" : "")} " + string.Join(", ", names.Select(n => $"'{Clip(n)}'")) + ". "
+                      + (near.Count > 0 ? "Did you mean: " + string.Join(", ", near) + "? " : "")
                       + "Top-level regions: " + string.Join(", ", index.TopLevel) + ". Any region, country or town inside them also works.";
         return new RequestValueException(RequestErrors.UnknownLocation, message);
     }

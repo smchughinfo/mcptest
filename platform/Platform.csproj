@@ -7,6 +7,7 @@
   <ItemGroup>
     <Compile Remove="tests/**" />   <!-- the unit-test project lives in tests/; it is not part of the app -->
     <None Remove="tests/**" />
+    <Content Remove="tests/**" />   <!-- or every test build copies its own output inside itself, deeper each time -->
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.*" />

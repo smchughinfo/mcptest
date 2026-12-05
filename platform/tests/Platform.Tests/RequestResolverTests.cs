@@ -83,6 +83,13 @@ public class RequestResolverTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Every_unknown_location_is_named_at_once_and_known_ones_are_not()
+    {
+        var ex = await Assert.ThrowsAsync<RequestValueException>(() => Resolve(locations: ["Australia", "Greece", "Chile"]));
+        Assert.StartsWith("Unknown locations 'Australia', 'Chile'.", ex.Message);
+    }
+
+    [Fact]
     public async Task A_near_miss_gets_a_did_you_mean()
     {
         var ex = await Assert.ThrowsAsync<RequestValueException>(() => Resolve(locations: ["Santorini island"]));
