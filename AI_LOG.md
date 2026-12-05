@@ -141,3 +141,9 @@ Session: roughly 2026-12-01 to 2026-12-03. Tooling: Claude Code driving a Window
 - **What changed:** The readiness check cannot detect an OpenAI account that has run out of credit; the AI said so rather than claiming full coverage. Its first rendering of the diagram left out how the visitor reaches the bank and portal, which it saw on looking at the image and fixed.
 - **Checked:** Readiness endpoints queried live; the diagram rendered and checked for clipping; the end-to-end cloud test extended to require both ready checks.
 
+## 23. A cryptography warning in the news
+- **Asked:** The human had heard that RSA or elliptic-curve encryption might be compromised, asked the AI to look it up, and suggested moving to post-quantum.
+- **Came back:** The AI checked sources: a government warning naming no algorithm, no public break reported. It listed what the demo uses and tested the live endpoints, finding that the container apps refuse a post-quantum-only handshake. It recommended against switching token signing to a post-quantum algorithm on preview libraries, and suggested RSA-3072 plus a written note. It could not read the NSA advisory itself and said so.
+- **What changed:** The human decided to skip code changes, keep a note, and raise it in the video.
+- **Checked:** Handshake tests with OpenSSL 3.5 against the live endpoints. No code changed.
+
