@@ -127,6 +127,24 @@ for suffix in ("", "-wal", "-shm"):
     if os.path.exists(wsl + suffix): os.remove(wsl + suffix)
 check("new member got an empty profile; Alice is preloaded (dev issuer)", n == 1 and alice == 1, f"new={n} alice={alice}")
 
+# ---- the developer trace: yours only, handed out once, and never part of the tool's reply ----
+def take(token=None):
+    cmd = ["curl.exe", "-s", "-m", "15", "-w", "\n%{http_code}", "-X", "POST", BASE + "/trace/take"]
+    if token is not None: cmd += ["-H", f"Authorization: Bearer {token}"]
+    text, _, code = subprocess.run(cmd, capture_output=True).stdout.decode().rpartition("\n")
+    return int(code), (json.loads(text) if code == "200" else None)
+
+check("trace: no token -> 401", take()[0] == 401)
+check("trace: wrong scope -> 403", take(mint(scope="something:else"))[0] == 403)
+mine, other = mint(sub=str(uuid.uuid4())), mint(sub=str(uuid.uuid4()))
+_, reply, _ = call({"maxPricePerPerson": 1500}, mine)
+check("trace: another member sees nothing of it", take(other) == (200, []))
+code, traces = take(mine)
+steps = [s["name"] for s in traces[0]["pipeline"]["steps"]] if traces else []
+check("trace: my call is there with its steps", code == 200 and len(traces) == 1 and "partner-bans" in steps and "max-price" in steps and traces[0]["pipeline"]["shown"] == [r["id"] for r in reply["recommendations"]], (code, traces))
+check("trace: handed out only once", take(mine) == (200, []))
+check("trace: not in the tool's reply", set(reply) == {"partner", "personalized", "recommendations"}, list(reply))
+
 # ---- logs ----
 logs = subprocess.run(["docker.exe", "logs", CONTAINER], capture_output=True).stdout.decode() + subprocess.run(["docker.exe", "logs", CONTAINER], capture_output=True).stderr.decode()
 check("no tokens in logs", "eyJ" not in logs and good[-20:] not in logs)

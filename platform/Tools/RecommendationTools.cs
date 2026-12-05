@@ -6,7 +6,9 @@ using Platform.Domain;
 using Platform.Intake.Member;
 using Platform.Intake.Partner;
 using Platform.Intake.Request;
+using Microsoft.Extensions.Options;
 using Platform.Services;
+using Platform.Tracing;
 using System.ComponentModel;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -23,7 +25,7 @@ namespace Platform.Tools;
 /// and we never try to out-guess the model with string matching. The model may call as often as it likes with different preferences.
 /// </summary>
 [McpServerToolType]
-public partial class RecommendationTools(CallerAccessor caller, IRecommendationService service, PartnerRulesLoader partnerRules, MemberContextLoader members, RequestResolver resolver)
+public partial class RecommendationTools(CallerAccessor caller, IRecommendationService service, PartnerRulesLoader partnerRules, MemberContextLoader members, RequestResolver resolver, TraceStore traces, IOptions<TraceOptions> tracing, ILogger<RequestTrace> log)
 {
     [McpServerTool(Name = "get_recommendations", ReadOnly = true)]
     [Description("Find travel offers for the member making this request (identified by their sign-in, never by an argument). Every argument is an optional preference that narrows the results; none can widen them, and the partner's rules always apply. Results come best match first and never exceed the partner's limit. An empty list is a normal answer: nothing matched, so tell the member plainly and consider relaxing a preference. Only present offers that appear in the result. If the result is an error, no recommendations can be given right now: say so and do not guess.")]
@@ -44,22 +46,35 @@ public partial class RecommendationTools(CallerAccessor caller, IRecommendationS
         if (maxPricePerPerson is < 1 or > 100_000) throw new McpException("maxPricePerPerson must be between 1 and 100000.");
 
         var who = caller.Current();
+        var trace = new RequestTrace(who.PartnerId, RecommendationService.MemberRef(who));
         try
         {
             var request = await resolver.ResolveAsync(new RecommendationRequest(include, avoid, locations, maxPricePerPerson), ct);   // teaches on an unknown word
+            trace.Asked(request);
             // Intake, then the member, then the rules pipeline. If the partner's rules cannot be loaded, read or honored, the member belongs to
             // another partner, or our own final safety check refuses the result, the member gets NO recommendations and a clear, stable error.
             var rules = await partnerRules.LoadAsync(who.PartnerId, ct);
+            trace.Loaded(rules);
             var member = await members.LoadAsync(who, ct);   // refuses a member of another partner; otherwise null if personalization is unavailable
-            return Reply(await service.GetAsync(who, request, rules, member, ct), isError: false);
+            trace.Loaded(member);
+            return Reply(await service.GetAsync(who, request, rules, member, ct, trace), isError: false);
         }
         catch (RequestValueException e)
         {
+            trace.Failed(e.Code, e.Message);
             return Reply(new { error = new { code = e.Code, message = e.Message }, recommendations = Array.Empty<Recommendation>() }, isError: true);
         }
         catch (PartnerRulesException e)
         {
+            trace.Failed(e.Code, e.Detail);
             return Reply(new { error = new { code = e.Code, message = e.Message }, recommendations = Array.Empty<Recommendation>() }, isError: true);
+        }
+        finally
+        {
+            // The record of what happened goes to the log (words, ids, points) and, for the developer view, to memory. Never into the reply.
+            trace.Finish();
+            TraceLog.Write(log, trace);
+            if (tracing.Value.Enabled) traces.Add(who, trace);
         }
     }
 

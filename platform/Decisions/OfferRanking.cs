@@ -16,15 +16,35 @@ public static class OfferRanking
     {
         if (member is null) return offers.OrderBy(o => o.PricePerPerson).ThenBy(o => o.Id);
 
-        var likedTypes = member.Recent.Select(b => b.BookingType).ToHashSet();
-        var places = index ?? LocationIndex.Empty;
-        var visited = member.Recent.Select(b => b.Destination).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        bool Visited(Offer o) => places.ExpandStops(o.Locations.Select(l => l.Location)).Any(visited.Contains);
-        int Score(Offer o) => (likedTypes.Contains(o.Category.ToLowerInvariant()) ? 2 : 0) + (Visited(o) ? 0 : 1);
-
-        var ranked = offers.OrderByDescending(Score);
+        var points = Points(member, index);
+        var ranked = offers.OrderByDescending(o => points(o).Total);
         return member.Tier == "platinum"
             ? ranked.ThenByDescending(o => o.PricePerPerson).ThenBy(o => o.Id)
             : ranked.ThenBy(o => o.PricePerPerson).ThenBy(o => o.Id);
+    }
+
+    /// <summary>One offer's points and what earned them. Same scoring function as the ordering, so the explanation cannot disagree with it.</summary>
+    public static RankedOffer Explain(Offer offer, MemberContext? member, LocationIndex? index = null)
+    {
+        if (member is null) return new RankedOffer(offer.Id, 0, ["not personalized: cheapest first"]);
+        var (total, liked, fresh) = Points(member, index)(offer);
+        var reasons = new List<string>();
+        if (liked) reasons.Add($"+2 member has booked {offer.Category.ToLowerInvariant()} recently");
+        if (fresh) reasons.Add("+1 no stop in a recently booked place");
+        reasons.Add(member.Tier == "platinum" ? "tie-break: Platinum, pricier first" : "tie-break: cheaper first");
+        return new RankedOffer(offer.Id, total, reasons);
+    }
+
+    private static Func<Offer, (int Total, bool Liked, bool Fresh)> Points(MemberContext member, LocationIndex? index)
+    {
+        var likedTypes = member.Recent.Select(b => b.BookingType).ToHashSet();
+        var places = index ?? LocationIndex.Empty;
+        var visited = member.Recent.Select(b => b.Destination).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return o =>
+        {
+            var liked = likedTypes.Contains(o.Category.ToLowerInvariant());
+            var fresh = !places.ExpandStops(o.Locations.Select(l => l.Location)).Any(visited.Contains);
+            return ((liked ? 2 : 0) + (fresh ? 1 : 0), liked, fresh);
+        };
     }
 }

@@ -9,6 +9,9 @@ namespace Platform.Intake.Request;
 /// <summary>The member's preferences after validation, in OUR vocabulary. Everything in it can only narrow results.</summary>
 public record ResolvedRequest(IReadOnlyList<CanonicalTerm> Include, IReadOnlyList<CanonicalTerm> Avoid, IReadOnlySet<string>? Locations, int? MaxPricePerPerson, LocationIndex Index)
 {
+    /// <summary>The place names as asked (in our spelling), before each was widened to everything inside it. For the trace.</summary>
+    public IReadOnlyList<string> AskedLocations { get; init; } = [];
+
     public static ResolvedRequest None(LocationIndex? index = null) => new([], [], null, null, index ?? LocationIndex.Empty);
 }
 
@@ -40,16 +43,18 @@ public class RequestResolver(PlatformDb db)
         var avoid = ResolveTerms(raw.Avoid, terms);
 
         HashSet<string>? locations = null;
+        var asked = new List<string>();
         if (raw.Locations.Count > 0)
         {
             locations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var name in raw.Locations)
             {
                 if (!index.TryFind(name, out var canonical)) throw UnknownLocation(name, index);
+                asked.Add(canonical);
                 locations.UnionWith(index.Subtree(canonical));          // a region means everything inside it
             }
         }
-        return new ResolvedRequest(include, avoid, locations, raw.MaxPricePerPerson, index);
+        return new ResolvedRequest(include, avoid, locations, raw.MaxPricePerPerson, index) { AskedLocations = asked };
     }
 
     private static List<CanonicalTerm> ResolveTerms(IReadOnlyList<string> words, List<VocabularyTerm> terms)

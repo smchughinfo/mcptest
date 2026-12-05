@@ -24,6 +24,19 @@ public class PipelineTests
     private static ResolvedRequest Req(int? maxPrice = null) => ResolvedRequest.None() with { MaxPricePerPerson = maxPrice };
     private static string[] Ids(PipelineResult r) => r.Offers.Select(o => o.Id).ToArray();
 
+    // ---------- the pipeline's own account of itself ----------
+    [Fact]
+    public void The_trace_says_what_each_step_dropped_and_why_and_what_the_cap_cut()
+    {
+        var catalog = new[] { O("boat", 100, ["cruise"]), O("dear", 900, ["hotel"]), O("a", 200, ["hotel"]), O("b", 300, ["hotel"]) };
+        var trace = RecommendationPipeline.Run(catalog, Req(maxPrice: 500), Rules(1, "cruise")).Trace;
+        Assert.Equal(["partner-bans", "max-price", "cap"], trace.Steps.Select(s => s.Name));
+        Assert.Equal(["boat", "dear", "b"], trace.Steps.Select(s => s.Dropped.Single().Id));
+        Assert.Contains("cruise", trace.Steps[0].Dropped.Single().Why);
+        Assert.Equal(["a", "b"], trace.Ranking.Select(r => r.Id));
+        Assert.Equal(["a"], trace.Shown);
+    }
+
     // ---------- the cap ----------
     [Fact]
     public void The_cap_keeps_the_cheapest_N_of_what_is_allowed()

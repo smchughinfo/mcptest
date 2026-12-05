@@ -17,6 +17,7 @@ services:
       PartnerConfig__BaseUrl: http://partnerconfig:8080/
       # Member data: read-only, per request; if it is down the member only loses personalization.
       MemberData__BaseUrl: http://memberdata:8080/
+      Trace__Enabled: "true"            # developer X-ray: keep recent call traces in memory (POST /trace/take)
       # Trusted issuer #1: the local test issuer. Exists only here; the cloud deployment trusts the bank alone.
       Auth__Issuers__0__Issuer: https://dev-issuer.test
       Auth__Issuers__0__PartnerId: partner-dev

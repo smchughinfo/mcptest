@@ -55,6 +55,7 @@ public class Concierge(HttpClient http, IOptions<PortalOptions> options, ILogger
             },
         });
 
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         using var response = await http.SendAsync(request, ct);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
         if (!response.IsSuccessStatusCode)
@@ -63,7 +64,19 @@ public class Concierge(HttpClient http, IOptions<PortalOptions> options, ILogger
             log.LogWarning("OpenAI call failed: {Status} {Code}", (int)response.StatusCode, code);   // never the request: it holds the token
             throw new ConciergeException(code == "insufficient_quota" ? "The demo is out of OpenAI credit." : "The concierge is unavailable right now.");
         }
+        LogUsage(body.RootElement, clock.ElapsedMilliseconds);
         return Parse(body.RootElement);
+    }
+
+    /// <summary>What a call cost, in numbers only: never what was said.</summary>
+    private void LogUsage(JsonElement root, long ms)
+    {
+        long Number(JsonElement e, string name) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt64() : 0;
+        JsonElement Child(JsonElement e, string name) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) ? v : default;
+        var usage = Child(root, "usage");
+        log.LogInformation("xray model={Model} ms={Ms} inputTokens={Input} cachedTokens={Cached} outputTokens={Output} reasoningTokens={Reasoning}",
+            Str(root, "model"), ms, Number(usage, "input_tokens"), Number(Child(usage, "input_tokens_details"), "cached_tokens"),
+            Number(usage, "output_tokens"), Number(Child(usage, "output_tokens_details"), "reasoning_tokens"));
     }
 
     private ConciergeReply Parse(JsonElement root)

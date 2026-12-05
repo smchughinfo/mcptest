@@ -9,6 +9,7 @@ using Platform.Intake.Partner;
 using Platform.Intake.Request;
 using Platform.Services;
 using Platform.Tools;
+using Platform.Tracing;
 
 namespace Platform.Startup;
 
@@ -49,6 +50,11 @@ public static class ServiceRegistration
             c.Timeout = TimeSpan.FromMilliseconds(o.TimeoutMs + 1000);
         });
         builder.Services.AddScoped<MemberContextLoader>();
+
+        // The X-ray: what each call did, kept briefly in memory for the developer view (Tracing/).
+        builder.Services.Configure<TraceOptions>(builder.Configuration.GetSection("Trace"));
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<TraceStore>();
 
         builder.Services.AddMcpServer()
             .WithHttpTransport(o => o.Stateless = true)    // no sessions: every request carries its own token and stands alone

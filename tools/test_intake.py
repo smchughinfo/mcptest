@@ -78,5 +78,5 @@ logs = subprocess.run(["docker.exe", "logs", "mcptest-platform-1"], capture_outp
 text = logs.stdout.decode(errors="replace") + logs.stderr.decode(errors="replace")
 check("log: the wrong-partner refusal is recorded with both partners, for on-call", "member REFUSED partner=partner-dev" in text and "partner-demo-bank" in text)
 check("log: member-service-down is recorded as a reason, not an error", "member data not used partner=partner-dev reason=" in text)
-check("log: no travel history in the platform log (no destinations from member bookings)", not any(w in text for w in ("Norway", "Switzerland", "Bahamas", "Greece")))
+check("log: no travel history in the platform log (no destinations from member bookings)", not any(w in line for line in text.splitlines() if not (" xray " in line and " asked include=" in line) for w in ("Norway", "Switzerland", "Bahamas", "Greece")))   # "asked" lines are the caller's own filter words, not history
 sys.exit(1 if fails else 0)

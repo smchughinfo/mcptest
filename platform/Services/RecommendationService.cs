@@ -6,6 +6,7 @@ using Platform.Domain;
 using Platform.Intake.Member;
 using Platform.Intake.Partner;
 using Platform.Intake.Request;
+using Platform.Tracing;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -13,7 +14,7 @@ namespace Platform.Services;
 
 public interface IRecommendationService
 {
-    Task<RecommendationResult> GetAsync(CallerIdentity caller, ResolvedRequest request, PartnerRules rules, MemberContext? member, CancellationToken ct);
+    Task<RecommendationResult> GetAsync(CallerIdentity caller, ResolvedRequest request, PartnerRules rules, MemberContext? member, CancellationToken ct, RequestTrace? trace = null);
 }
 
 /// <summary>
@@ -22,7 +23,7 @@ public interface IRecommendationService
 /// </summary>
 public class RecommendationService(PlatformDb db, ILogger<RecommendationService> log) : IRecommendationService
 {
-    public async Task<RecommendationResult> GetAsync(CallerIdentity caller, ResolvedRequest request, PartnerRules rules, MemberContext? member, CancellationToken ct)
+    public async Task<RecommendationResult> GetAsync(CallerIdentity caller, ResolvedRequest request, PartnerRules rules, MemberContext? member, CancellationToken ct, RequestTrace? trace = null)
     {
         await EnsureProfileAsync(caller, ct);
 
@@ -35,6 +36,8 @@ public class RecommendationService(PlatformDb db, ILogger<RecommendationService>
             log.LogError("SAFETY CHECK FAILED partner={Partner} detail={Detail}", caller.PartnerId, e.Detail);   // a bug: page someone
             throw;
         }
+
+        trace?.Decided(outcome.Trace);
 
         // Logged: who (partner + a short hash of the member, never the raw token), how many shown, how many the partner's bans removed, how many the cap cut.
         log.LogInformation("get_recommendations partner={Partner} member={Member} results={Count} banned={Banned} capped={Capped} personalized={Personalized}", caller.PartnerId, MemberRef(caller), outcome.Offers.Count, outcome.Banned, outcome.Capped, member is not null);
@@ -51,6 +54,6 @@ public class RecommendationService(PlatformDb db, ILogger<RecommendationService>
         catch (DbUpdateException) { /* created concurrently by another request: fine */ }
     }
 
-    private static string MemberRef(CallerIdentity c) =>
+    public static string MemberRef(CallerIdentity c) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(c.Issuer + "|" + c.Subject)))[..8].ToLowerInvariant();
 }

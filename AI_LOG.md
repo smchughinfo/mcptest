@@ -153,3 +153,8 @@ Session: roughly 2026-12-01 to 2026-12-03. Tooling: Claude Code driving a Window
 - **What changed:** The human rejected a warning banner and any partial access control, chose explicit saving only, and a longer-term store. The AI dropped its own earlier proposal to use OpenAI's stored sessions. On subtests after a model change, the AI objected to moving them as they are; the human left the choice to it, and it combined their wish for a clean tree with unfilled "needs rerun" entries.
 - **Checked:** Experiments with made-up and public data against the real API. Nothing in the product changed; the plan is in XRAY_PLAN.md.
 
+## 25. X-ray step 1: the platform's trace and live log lines
+- **Asked:** Start building the agreed plan.
+- **Came back:** The pipeline now records what each step dropped and why; one record feeds both the live log lines (words, ids, points) and a developer trace held in memory and fetched with the member's own token. The portal logs time and token counts.
+- **What changed:** The AI put the trace endpoint behind a setting, off unless a deployment turns it on, which the plan had not said. A live test failed because a caller's own location filter now appears in the log; the AI narrowed that check to skip only that line.
+- **Checked:** 117 unit tests; local live suites; the deployed demo, including stored log lines in Log Analytics. One cloud readiness check failed just after deploying (signing keys not yet fetched) and passed on recheck.

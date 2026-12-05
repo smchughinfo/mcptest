@@ -1,5 +1,6 @@
 using Platform.Auth;
 using Platform.Startup;
+using Platform.Tracing;
 
 // Platform API: the product. MCP over HTTP, one tool, partner rules enforced in code (no LLM in the core).
 // Step 2: skeleton + stub recommendations behind real token validation.
@@ -26,6 +27,8 @@ app.UseAuthorization();
 app.MapGet("/health", (HttpContext c) => { c.Response.Headers.AccessControlAllowOrigin = "*"; return Results.Ok(new { status = "ok" }); });
 app.MapReadiness();                     // Startup/Readiness.cs   /ready
 app.MapMcp("/mcp").RequireAuthorization(ServiceRegistration.ReadPolicy);   // token + scope required on every MCP call
+
+app.MapTrace();                         // Tracing/TraceEndpoint.cs  /trace/take (only if Trace:Enabled)
 
 app.Run();
 return 0;

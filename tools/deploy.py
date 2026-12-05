@@ -57,7 +57,7 @@ def main():
                     "Auth__Issuers__0__JwksUrl": URL["bank"] + ".well-known/jwks",
                     "PartnerConfig__BaseUrl": "http://localhost:8081/", "MemberData__BaseUrl": "http://localhost:8082/",
                     # the sidecars get a sliver of CPU, so their first answer after waking is slow
-                    "PartnerConfig__TimeoutMs": "15000", "MemberData__TimeoutMs": "10000"}),
+                    "Trace__Enabled": "true", "PartnerConfig__TimeoutMs": "15000", "MemberData__TimeoutMs": "10000"}),
                 # sidecars: same private network, no public address
                 container("partnerconfig", ref("partnerconfig"), 0.1, "0.2Gi", {"ASPNETCORE_URLS": "http://+:8081"}),
                 container("memberdata", ref("memberdata"), 0.1, "0.2Gi", {"ASPNETCORE_URLS": "http://+:8082"})]
