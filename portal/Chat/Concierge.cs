@@ -27,7 +27,11 @@ public class Concierge(HttpClient http, IOptions<PortalOptions> options, ILogger
     {
         var o = options.Value;
         // Wake the platform first: it may be asleep, and OpenAI will not wait long for it.
-        try { using var _ = await http.GetAsync(new Uri(new Uri(o.PlatformUrl), "health"), ct); }
+        try
+        {
+            using var ready = await http.GetAsync(new Uri(new Uri(o.PlatformUrl), "ready"), ct);
+            if (!ready.IsSuccessStatusCode) throw new ConciergeException("The travel platform is still starting. Try again in a moment.");
+        }
         catch (HttpRequestException) { throw new ConciergeException("The travel platform is not reachable right now."); }
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.openai.com/v1/responses");

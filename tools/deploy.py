@@ -71,7 +71,7 @@ def main():
             "configuration": {"activeRevisionsMode": "Single", "ingress": {"external": True, "targetPort": 8080, "allowInsecure": False},
                 "registries": [{"server": "ghcr.io", "username": OWNER, "passwordSecretRef": "ghcr"}],
                 "secrets": [{"name": k, "value": v} for k, v in {"ghcr": pull, **extra}.items()]},
-            "template": {"revisionSuffix": "d" + tag, "containers": containers, "scale": {"minReplicas": 0, "maxReplicas": 1}}}}
+            "template": {"revisionSuffix": "d" + tag, "containers": containers, "scale": {"minReplicas": 0, "maxReplicas": 1, "cooldownPeriod": 1800}}}}
         fd, path = tempfile.mkstemp(suffix=".yaml")   # holds secrets: private temp file, removed straight away (JSON is valid YAML)
         try:
             with os.fdopen(fd, "w") as f: json.dump(spec, f)

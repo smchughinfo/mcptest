@@ -13,11 +13,13 @@ builder.Services.AddHttpClient();
 builder.Services.AddSingleton(sp => new TokenStore(sp.GetRequiredService<IHttpClientFactory>().CreateClient(), sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<PortalOptions>>()));
 builder.Services.AddHttpClient<Concierge>(c => c.Timeout = TimeSpan.FromSeconds(90));   // Chat/Concierge.cs
 builder.Services.AddSingleton<Limits>();
+builder.Services.AddSingleton<Readiness>();                          // Readiness.cs
 
 var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseDefaultFiles();
 app.UseStaticFiles();
+app.MapGet("/ready", (HttpContext c, Readiness r, CancellationToken ct) => r.CheckAsync(c, ct));
 app.MapPortalEndpoints();                                            // Endpoints/PortalEndpoints.cs
 app.Run();

@@ -354,13 +354,63 @@ d8.text(456, 906, "Orange = a decision that matters. Any refusal along the way i
 d8.text(456, 922, "caught by the tool: stable error code, no recommendations.", "dm s")
 d8.text(30, 954, "Lines on the right are abridged from the real code.", "dm s")
 
+# ============ 9. Cloud architecture: what runs where, and why ============
+d9 = Svg("p9", 900, 1010, "Cloud architecture: a static landing page wakes three scale-to-zero container apps (bank, platform, portal); the portal calls OpenAI, which calls the platform's MCP endpoint; the reasons for each choice are listed below")
+def box9(x, y, w, h, title, lines, cls="b"):
+    d9.rect(x, y, w, h, cls); d9.text(x + 12, y + 20, title, "h")
+    for i, t in enumerate(lines): d9.text(x + 12, y + 39 + 16 * i, t, "dm s")
+box9(20, 16, 190, 74, "Visitor's browser", ["opens", "vibes.seanmchugh.dev/travel"], "ba")
+box9(300, 16, 580, 74, "Landing page  ·  Azure Static Web App (free, always on)", ["asks all three apps \"are you ready?\" and unlocks the button only when they all say yes", "checks once: an open tab never keeps anything running"])
+d9.line([(212, 52), (296, 52)], "l", "a")
+d9.rect(20, 130, 860, 372, "pnl", 10); d9.rect(20, 130, 860, 372, "b", 10)
+d9.text(866, 152, "Azure Container Apps  ·  each app: 0 to 1 copies, off after 30 idle minutes", "dm s", "end")
+d9.line([(80, 90), (80, 168)], "l", "a"); d9.text(88, 116, "then signs in", "dm s")
+d9.line([(190, 90), (190, 122), (360, 122), (360, 168)], "l", "a"); d9.text(275, 116, "and chats", "dm s", "middle")
+box9(40, 172, 230, 112, "travel-bank", ["sign-in + token issuer", "C# · Identity · OpenIddict", "SQLite, 0.25 vCPU"])
+box9(335, 172, 230, 112, "travel-portal", ["member chat page", "keeps tokens on the server", "spending limits, 0.25 vCPU"])
+box9(40, 340, 825, 146, "travel-platform  (the product)", [], "ba")
+box9(56, 372, 250, 98, "platform", ["/mcp: one tool, rules in code", "the only part with an address", "0.3 vCPU"])
+box9(380, 372, 220, 98, "partnerconfig", ["sidecar: localhost only", "mock partner rules", "0.1 vCPU"])
+box9(628, 372, 220, 98, "memberdata", ["sidecar: localhost only", "mock member history", "0.1 vCPU"])
+d9.line([(310, 410), (376, 410)], "l", "a"); d9.line([(310, 450), (340, 450), (340, 478), (738, 478), (738, 472)], "l", "a")
+box9(630, 172, 235, 112, "OpenAI  (outside Azure)", ["the concierge model", "given our /mcp address", "and the member's token"], "bo")
+d9.line([(335, 212), (274, 212)], "lb", "b"); d9.text(303, 204, "sign in", "dm s", "middle")
+d9.line([(567, 212), (626, 212)], "lo", "o"); d9.text(597, 204, "1 ask", "dm s", "middle")
+d9.line([(747, 286), (747, 312), (200, 312), (200, 368)], "lo", "o"); d9.text(470, 305, "2  OpenAI calls the tool: public HTTPS + member's 10-minute read-only token", "dm s", "middle")
+d9.line([(150, 340), (150, 288)], "lg ds", "g"); d9.text(160, 332, "fetches public keys", "dm s")
+box9(20, 520, 420, 56, "GitHub container registry (free, private)", ["images built and pushed by tools/deploy.py"])
+box9(460, 520, 420, 56, "Azure secrets", ["OpenAI key, portal client secret: never in the repo"])
+d9.text(20, 612, "Why it is built this way", "h")
+why = [
+ ("Costs nothing idle", "Apps scale to zero; the static page is free. Hosting stays inside Azure's monthly free grant. Model calls are the one paid part."),
+ ("Same pattern as vibes", "Static page in front, containers behind, a loading screen to cover the cold start. Already proven on the other apps."),
+ ("Three apps", "Bank, portal and platform would belong to different parties, so each has its own address and tokens cross a real boundary."),
+ ("Mocks as sidecars", "Stand-ins for internal services should not be reachable from the internet. Inside one app they share a private network."),
+ ("Public /mcp", "OpenAI's servers must reach the tool. It is safe to expose because every call needs a bank-signed token with the right scope."),
+ ("Disposable data", "SQLite on temporary disk reseeds on every wake: the public demo cleans itself. New sign-ups are lost; production would not do this."),
+ ("30 minutes, not 5", "Sign-ins live in memory. A short nap would sign a visitor out while they read. Longer awake = more of the free grant used."),
+ ("Demo, not proposal", "This hosting and OpenAI stand in for the partner's concierge. They are not part of the proposed production design."),
+]
+y = 626
+for title, text in why:
+    words, lines = text.split(), [""]
+    for w in words:
+        if len(lines[-1]) + len(w) > 92: lines.append("")
+        lines[-1] = (lines[-1] + " " + w).strip()
+    h = 14 + 16 * len(lines)
+    d9.rect(20, y, 860, h, "b"); d9.text(32, y + 20, title, "h s")
+    for i, t in enumerate(lines): d9.text(220, y + 20 + 16 * i, t, "s")
+    y += h + 8
+d9.h = y + 4
+
 figs = [
+ (d9, "Cloud architecture: what runs where, and why", "The live demo at /travel. Orange = the model's path: the portal asks OpenAI, and OpenAI calls our tool. A rough monthly budget: a little under 100 separate visits fit in Azure's free grant, which all vibes apps share."),
  (d7, "Decision flow: every branch of one request", "The whole of get_recommendations as questions. Each 'no' shows what the caller gets back."),
  (d8, "Code walkthrough: where a request goes", "Read down the left for the order of calls (indented = called by the box above). The right side shows only the lines where a decision is made."),
  (d1, "OAuth code + PKCE: the four steps", "Steps 1 to 4 are the four steps from the walkthrough; 1a, 1b, … label each arrow. Orange arrows pass through the browser, so the code and the hashed challenge are useless on their own; the secret half (V) travels only on the green server-to-server call."),
  (d2, "Which token is which", "Each token has one creator and one reader. The platform accepts only a bank-signed access token (and the dev token, in tests). The ID token is addressed to the client, the refresh token is opaque, and the cookies never leave the bank."),
  (d3, "One request through the platform", "Stages 1 to 2 run before any of our tool code does. Stage 5 loads the partner's rules, stage 6 looks up the member, and stage 7 applies everything. A failure in the rules, a member who belongs to another partner, or our own final check stops the request with a stable error and no recommendations; a missing or unreachable member record only costs personalization."),
- (d4, "System map", "Four containers on one Docker network. Browsers reach the bank by its LAN address; the platform reaches it by container name only to fetch public keys. The partner-config and member-data services are published on the desktop's loopback only; the platform calls both, read-only, on every request: if partner-config is down the member gets no recommendations, if member-data is down they only lose personalization. The file and database viewer is a separate static snapshot."),
+ (d4, "Local system map (development)", "Four containers on one Docker network. Browsers reach the bank by its LAN address; the platform reaches it by container name only to fetch public keys. The partner-config and member-data services are published on the desktop's loopback only; the platform calls both, read-only, on every request: if partner-config is down the member gets no recommendations, if member-data is down they only lose personalization. The file and database viewer is a separate static snapshot."),
  (d5, "Our data model (platform database)", "Offers are the trips we can sell. What an offer really contains is its component rows; the Category is only a label. Offers and partner translations may only use words from Terms (foreign keys): that is the catalog contract. Each partner's own words are translated into Terms by PartnerTermMaps. Locations form a tree and an offer lists every stop it makes. A new kind of component, tag, tier, place or partner word is a new row, never a new column."),
  (d6, "Partner config intake and normalization", "A partner's rules arrive in the partner's own words. Every banned word is translated through PartnerTermMaps into a word in Terms. If all of them map, the result is a set of canonical rules; if any word has no translation, the rules are invalid and the member gets no recommendations plus a clear error. Intake (steps 1 to 3) is built, and the canonical rules then drop banned offers, apply the cap last and re-check the result."),
 ]

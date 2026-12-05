@@ -24,6 +24,7 @@ app.UseAuthorization();
 
 // Open to any origin so the landing page can tell when the app has woken up.
 app.MapGet("/health", (HttpContext c) => { c.Response.Headers.AccessControlAllowOrigin = "*"; return Results.Ok(new { status = "ok" }); });
+app.MapReadiness();                     // Startup/Readiness.cs   /ready
 app.MapMcp("/mcp").RequireAuthorization(ServiceRegistration.ReadPolicy);   // token + scope required on every MCP call
 
 app.Run();

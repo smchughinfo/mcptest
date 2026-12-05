@@ -49,6 +49,9 @@ def results(reply):
     return out
 
 anon = browser()
+for name, base in (("platform", PLATFORM), ("portal", PORTAL)):
+    code, _, body = anon(base + "/ready")
+    check(f"{name} reports ready", code == 200, body)
 check("chat without signing in is not answered", "toolCalls" not in anon(PORTAL + "/api/chat", b'{"message":"hi"}', {"Content-Type": "application/json"})[2])
 check("platform refuses a call with no token", anon(PLATFORM + "/mcp", b"{}", {"Content-Type": "application/json"})[0] == 401)
 alice = sign_in("alice@bank.test", "alice-demo-pass1")
