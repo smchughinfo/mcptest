@@ -97,10 +97,50 @@ code, second = post("chat", {"member": "bob", "message": "Without searching agai
 text = " ".join(x["text"] for x in second.get("steps", []) if x["kind"] == "reply")
 print(f"[dev bob] {text}")
 check("the model is given its earlier search results (answers without searching)", code == 200 and not tool_steps(second) and "$" in text, text)
-code, why = post("why", {"member": "bob", "turn": 1})
+code, why = post("why", {"member": "bob", "turnId": turn.get("id")})
 check("why did you? returns the model's account", code == 200 and why.get("why"), why)
-check("the other member's conversation is separate", dev(PORTAL + "/api/dev/conversation?member=alice")[2] == "[]")
+check("the other member's conversation is separate", json.loads(dev(PORTAL + "/api/dev/conversation?member=alice")[2])["turns"] == [])
 check("unknown test member is refused", post("chat", {"member": "dana", "message": "hi"})[0] == 400)
+
+# ---- saved cases and replay (leaves its test cases behind, marked deleted) ----
+def get(path):
+    code, _, text = dev(PORTAL + "/api/dev/" + path)
+    return code, json.loads(text) if text[:1] in "{[" else {}
+mini, nano = "gpt-5.4-mini-2026-03-17", "gpt-5.4-nano-2026-03-17"
+post("clear", {"member": "alice"})
+check("nothing to save is refused", post("cases/save", {"member": "alice", "title": "x"})[0] == 400)
+for m in ("Somewhere warm, not too pricey", "Anything in Europe instead?"): post("chat", {"member": "alice", "message": m, "model": mini})
+code, saved = post("cases/save", {"member": "alice", "title": "automated check", "description": "made by test_cloud.py"})
+root = saved.get("caseId")
+check("a conversation can be saved", code == 200 and root and len(saved["turns"]) == 2, saved)
+post("rewind", {"member": "alice", "keep": 1})
+post("chat", {"member": "alice", "message": "Something cheaper?", "model": mini})
+code, saved = post("cases/save", {"member": "alice", "title": "automated check branch"})
+branch = saved.get("caseId")
+code, listed = get("cases")
+byid = {c["id"]: c for c in listed}
+check("going back and saving makes a branch after turn 1", byid.get(branch, {}).get("parentId") == root and byid[branch]["forkTurn"] == 1, byid.get(branch))
+check("the family branch is marked on the parent", post("cases/open", {"caseId": root})[0] == 200 and 1 in get("conversation?member=alice")[1]["splits"])
+code, again = post("rerun", {"member": "alice", "arguments": json.dumps({"maxPricePerPerson": 1500})})
+check("a search can be rerun on the platform with its trace", code == 200 and "recommendations" in again.get("result", "") and again.get("trace"), again)
+code, start = post("cases/replay", {"caseId": root, "model": nano})
+check("replay on another model starts with the case's messages", code == 200 and len(start.get("messages", [])) == 2, start)
+for m in start.get("messages", []): post("chat", {"member": "alice", "message": m, "model": nano})
+view = get("conversation?member=alice")[1]
+check("old and new are both there to compare", view.get("replayOf") and len(view["replayOf"]["turns"]) == 2 and len(view["turns"]) == 2 and view["turns"][0]["model"] == nano, str(view)[:300])
+code, saved = post("cases/save", {"member": "alice", "title": "automated check on nano"})
+byid = {c["id"]: c for c in get("cases")[1]}
+replacement = saved.get("caseId")
+stubs = [c for c in byid.values() if c["parentId"] == replacement and c["stub"]]
+check("saving the replay archives the old family", byid.get(root, {}).get("archived") and byid[branch]["archived"], byid.get(root))
+check("the old branch comes back as 'needs rerun' with its message", len(stubs) == 1 and stubs[0]["sendMessage"] == "Something cheaper?" and stubs[0]["turns"] == 0, stubs)
+check("a made-up case id is refused", post("cases/open", {"caseId": "../../x"})[0] == 404)
+# Remove what this run made. (The portal itself never deletes; it also remembers these until it next restarts, so mark them deleted too.)
+for c in byid.values():
+    if c["title"].startswith("automated check"):
+        post("cases/hide", {"caseId": c["id"], "value": True})
+        subprocess.run(["az", "storage", "blob", "delete", "--account-name", "vibesapistorage", "--container-name", "travel-cases",
+                        "--name", c["id"] + ".json", "--auth-mode", "key", "--only-show-errors", "-o", "none"], capture_output=True)
 
 print(f"\n{fails} failure(s)")
 sys.exit(1 if fails else 0)

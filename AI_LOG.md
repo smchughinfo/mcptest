@@ -164,3 +164,9 @@ Session: roughly 2026-12-01 to 2026-12-03. Tooling: Claude Code driving a Window
 - **Came back:** A Live/Dev switch in the portal with a per-message timeline (reasoning summary, tool calls, what each filter dropped and why, reply, tokens, estimated cost, a "why did you?" button), Alice/Bob switching through a test-only token grant at the bank, and past search results now sent back to the model.
 - **What changed:** After looking at the page at phone size the AI fixed raw error text, a misleading "not personalized" on refused searches, and a faded member pill that looked pastel.
 - **Checked:** 117 unit tests; the cloud test with new checks (grant refusals, trace beside each call, no trace in what the model gets, follow-up answered from remembered results); a browser walkthrough with no errors. One test run failed on sign-in while the old copy was still serving after a deploy, and passed on rerun.
+
+## 27. X-ray steps 3 to 5: saved cases and replay
+- **Asked:** Build the rest.
+- **Came back:** Explicit save with title and description, a family tree with dividers at branches, one-step and platform-only replay, and a side-by-side replay on another model that archives the old family and returns its other cases as "needs rerun". Stored as one JSON per case in a private container that the portal alone can reach.
+- **What changed:** The AI gave the portal access to that one container instead of the storage account's key. It raised the developer per-minute limit so a replay is not cut off.
+- **Checked:** 117 platform and 4 new portal unit tests; the cloud test with new save, branch and replay checks; a browser walkthrough on phone and wide screens. Several walkthrough failures were mistakes in the test script itself. Saved files were checked for tokens (none) and the test cases removed.

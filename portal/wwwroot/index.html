@@ -32,14 +32,33 @@ bob@bank.test / bob-demo-pass1</div>
 </div>
 
 <div id="dev" hidden>
-  <div class="who">
-    <button class="pill member" data-member="alice">Alice</button><button class="pill member" data-member="bob">Bob</button>
-    <button id="fresh">New conversation</button>
-  </div>
   <p class="dim">Developer view: everything behind each answer. Test environment; real life would need a developer role.</p>
-  <div id="timeline"></div>
-  <div class="chips"><button>Somewhere warm, not too pricey</button><button>I'd love a cruise</button><button>Anything in Atlantis?</button></div>
-  <form id="devask" class="ask"><input id="devtext" maxlength="500" placeholder="Message as this member" autocomplete="off" required><button class="primary">Send</button></form>
+  <div class="tabs"><button data-tab="talk" class="on">Conversation</button><button data-tab="saved">Saved cases</button></div>
+
+  <div id="talk">
+    <input id="find" list="caselist" placeholder="Search saved cases to open one…" autocomplete="off"><datalist id="caselist"></datalist>
+    <div class="who">
+      <button class="pill member" data-member="alice">Alice</button><button class="pill member" data-member="bob">Bob</button>
+      <button id="fresh">New conversation</button>
+    </div>
+    <div class="who"><label class="dim" for="model">Model</label><select id="model"></select><span id="modelpill"></span></div>
+    <div id="banner"></div>
+    <div id="timeline"></div>
+    <div id="after"></div>
+    <div class="chips"><button>Somewhere warm, not too pricey</button><button>I'd love a cruise</button><button>Anything in Atlantis?</button></div>
+    <form id="devask" class="ask"><input id="devtext" maxlength="500" placeholder="Message as this member" autocomplete="off" required><button class="primary">Send</button></form>
+    <details id="savebox"><summary>Save this conversation as a test case</summary>
+      <form id="save"><input id="title" maxlength="100" placeholder="Title" required>
+        <textarea id="description" maxlength="1000" rows="3" placeholder="What is this testing?"></textarea>
+        <button class="primary">Save</button> <span id="savenote" class="dim"></span></form>
+    </details>
+  </div>
+
+  <div id="saved" hidden>
+    <input id="filter" placeholder="Filter by title or description" autocomplete="off">
+    <label class="dim"><input type="checkbox" id="showgone"> show archived and deleted</label>
+    <div id="tree"></div>
+  </div>
 </div>
 <p class="dim">A demo, not a real bank. The concierge is an OpenAI model with one tool; the platform enforces the partner's rules no matter what it is asked.</p>
 

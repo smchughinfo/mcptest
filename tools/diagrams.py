@@ -380,7 +380,8 @@ d9.line([(747, 286), (747, 312), (200, 312), (200, 368)], "lo", "o"); d9.text(47
 d9.line([(150, 340), (150, 288)], "lg ds", "g"); d9.text(160, 332, "fetches public keys", "dm s")
 box9(20, 520, 420, 56, "GitHub container registry (free, private)", ["images built and pushed by tools/deploy.py"])
 box9(460, 520, 420, 56, "Azure secrets", ["OpenAI key, portal client secret: never in the repo"])
-d9.text(20, 612, "Why it is built this way", "h")
+box9(20, 584, 860, 56, "Blob storage: saved test cases (private)", ["written only when Save is pressed; the portal signs in as itself and can reach this one container only"])
+d9.text(20, 676, "Why it is built this way", "h")
 why = [
  ("Costs nothing idle", "Apps scale to zero; the static page is free. Hosting stays inside Azure's monthly free grant. Model calls are the one paid part."),
  ("Same pattern as vibes", "Static page in front, containers behind, a loading screen to cover the cold start. Already proven on the other apps."),
@@ -391,7 +392,7 @@ why = [
  ("30 minutes, not 5", "Sign-ins live in memory. A short nap would sign a visitor out while they read. Longer awake = more of the free grant used."),
  ("Demo, not proposal", "This hosting and OpenAI stand in for the partner's concierge. They are not part of the proposed production design."),
 ]
-y = 626
+y = 690
 for title, text in why:
     words, lines = text.split(), [""]
     for w in words:
@@ -404,7 +405,7 @@ for title, text in why:
 d9.h = y + 4
 
 figs = [
- (d9, "Cloud architecture: what runs where, and why", "The live demo at /travel. Orange = the model's path: the portal asks OpenAI, and OpenAI calls our tool. A rough monthly budget: a little under 100 separate visits fit in Azure's free grant, which all vibes apps share. Not drawn: the developer view in the portal. It gets tokens for Alice and Bob from a test-only grant at the bank (off by default, portal secret required) and reads the platform's call traces with that same token."),
+ (d9, "Cloud architecture: what runs where, and why", "The live demo at /travel. Orange = the model's path: the portal asks OpenAI, and OpenAI calls our tool. A rough monthly budget: a little under 100 separate visits fit in Azure's free grant, which all vibes apps share. The portal also has a developer view (saved cases, replay). It gets tokens for Alice and Bob from a test-only grant at the bank (off by default, portal secret required) and reads the platform's call traces with that same token."),
  (d7, "Decision flow: every branch of one request", "The whole of get_recommendations as questions. Each 'no' shows what the caller gets back."),
  (d8, "Code walkthrough: where a request goes", "Read down the left for the order of calls (indented = called by the box above). The right side shows only the lines where a decision is made."),
  (d1, "OAuth code + PKCE: the four steps", "Steps 1 to 4 are the four steps from the walkthrough; 1a, 1b, … label each arrow. Orange arrows pass through the browser, so the code and the hashed challenge are useless on their own; the secret half (V) travels only on the green server-to-server call."),

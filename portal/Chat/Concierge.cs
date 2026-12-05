@@ -12,6 +12,7 @@ public record Usage(long Input, long Cached, long Output, long Reasoning);
 /// <summary>Everything about one model request. The live chat shows only the reply and the tool calls; the developer view shows the rest.</summary>
 public record ConciergeRun(string Model, long Ms, Usage Usage, IReadOnlyList<Step> Steps, string Instructions, JsonElement? ToolDefinitions)
 {
+    public string Settings { get; init; } = "";
     public string Text => string.Join("\n", Steps.Where(s => s.Kind == "reply").Select(s => s.Text)) is { Length: > 0 } t ? t : "Sorry, I could not finish that. Please try rephrasing.";
     public IReadOnlyList<ToolCall> ToolCalls => Steps.Where(s => s.Call is not null).Select(s => s.Call!).ToList();
 }
@@ -32,9 +33,10 @@ public class Concierge(HttpClient http, IOptions<PortalOptions> options, ILogger
         "You can only see this signed-in member's results. Stay on travel. Keep answers short, in plain text without markdown tables.";
 
     /// <param name="withSummary">Ask the model to summarize its reasoning. Developer view only: live mode never asks it to explain itself.</param>
-    public async Task<ConciergeRun> AskAsync(IReadOnlyList<object> input, string accessToken, bool withSummary, CancellationToken ct)
+    public async Task<ConciergeRun> AskAsync(IReadOnlyList<object> input, string accessToken, bool withSummary, CancellationToken ct, string? model = null)
     {
         var o = options.Value;
+        model ??= o.Model;
         // Wake the platform first: it may be asleep, and OpenAI will not wait long for it.
         try
         {
@@ -48,9 +50,9 @@ public class Concierge(HttpClient http, IOptions<PortalOptions> options, ILogger
             type = "mcp", server_label = "travel", server_url = new Uri(new Uri(o.PlatformUrl), "mcp").ToString(),
             authorization = accessToken, require_approval = "never", allowed_tools = new[] { "get_recommendations" },
         };
-        return await SendAsync(new
+        var run = await SendAsync(new
         {
-            model = o.Model,
+            model,
             instructions = Instructions,
             input,
             store = false,                    // OpenAI does not keep the conversation
@@ -59,12 +61,13 @@ public class Concierge(HttpClient http, IOptions<PortalOptions> options, ILogger
             reasoning = withSummary ? (object)new { effort = "low", summary = "auto" } : new { effort = "low" },
             tools = new[] { tool },
         }, ct);
+        return run with { Settings = "reasoning effort low" + (withSummary ? " with summary" : "") + ", at most 1500 output tokens and 4 tool calls, store=false" };
     }
 
     /// <summary>Asks the model about its own last answer, with no tools. What it says is its account of itself, not a record.</summary>
-    public Task<ConciergeRun> WhyAsync(IReadOnlyList<ChatTurn> upToThatTurn, CancellationToken ct) => SendAsync(new
+    public Task<ConciergeRun> WhyAsync(IReadOnlyList<ChatTurn> upToThatTurn, string model, CancellationToken ct) => SendAsync(new
     {
-        model = options.Value.Model,
+        model,
         instructions = Instructions,
         input = Conversation.Input(upToThatTurn, "(Developer question, not from the member.) Why did you answer your last message that way? " +
             "Which parts came from search results, and which did not?"),

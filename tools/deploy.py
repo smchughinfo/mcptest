@@ -5,6 +5,9 @@ Secrets are read from Azure at run time and never written into the repo. Every a
 import json, os, secrets, subprocess, sys, tempfile, time
 
 GROUP, ENV, OWNER = "seanmchugh-hub", "vibes-env", "smchughinfo"
+# Saved test cases: a private container. The portal signs in as itself and is allowed into this container only.
+STORAGE, CASES = "vibesapistorage", "travel-cases"
+CASES_URL = f"https://{STORAGE}.blob.core.windows.net/{CASES}"
 DOMAIN = "greendesert-3e361d89.centralus.azurecontainerapps.io"
 URL = {n: f"https://vibes-travel-{n}.{DOMAIN}/" for n in ("bank", "platform", "portal")}
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -21,6 +24,13 @@ def exists(app): return app in az("containerapp", "list", "--query", "[].name", 
 def container(name, image, cpu, mem, env):
     return {"name": name, "image": image, "resources": {"cpu": cpu, "memory": mem},
             "env": [{"name": k, **({"secretRef": v[1:]} if v.startswith("@") else {"value": v})} for k, v in env.items()]}
+
+def allow_cases(app):
+    """Lets the app's own identity read and write the saved-cases container, and nothing else in the storage account."""
+    who = az("containerapp", "show", "-n", app, "-g", GROUP, "--query", "identity.principalId", "-o", "tsv")
+    account = az("storage", "account", "show", "-n", STORAGE, "--query", "id", "-o", "tsv")
+    az("role", "assignment", "create", "--assignee-object-id", who, "--assignee-principal-type", "ServicePrincipal",
+       "--role", "Storage Blob Data Contributor", "--scope", f"{account}/blobServices/default/containers/{CASES}", "-o", "none")
 
 def main():
     wanted = sys.argv[1:] or ["bank", "platform", "portal"]
@@ -65,18 +75,21 @@ def main():
             docket = az("containerapp", "show", "-n", "vibes-docket", "-g", GROUP, "--query", "properties.template.containers[0].env[?name=='OPENAI_API_KEY'].secretRef|[0]", "-o", "tsv")
             extra = {"portal-client": client, "openai-key": os.environ.get("TRAVEL_OPENAI_KEY") or secret_of("vibes-docket", docket)}
             containers = [container("portal", ref("portal"), 0.25, "0.5Gi", {**https, "Portal__BankIssuer": URL["bank"], "Portal__PlatformUrl": URL["platform"],
-                "Portal__ClientSecret": "@portal-client", "Portal__OpenAiApiKey": "@openai-key", "Portal__Model": "gpt-5.4-mini-2026-03-17"})]
+                "Portal__ClientSecret": "@portal-client", "Portal__OpenAiApiKey": "@openai-key", "Portal__Model": "gpt-5.4-mini-2026-03-17",
+                "Portal__CasesContainerUrl": CASES_URL})]
 
         spec = {"location": location, "properties": {"managedEnvironmentId": env_id,
             "configuration": {"activeRevisionsMode": "Single", "ingress": {"external": True, "targetPort": 8080, "allowInsecure": False},
                 "registries": [{"server": "ghcr.io", "username": OWNER, "passwordSecretRef": "ghcr"}],
                 "secrets": [{"name": k, "value": v} for k, v in {"ghcr": pull, **extra}.items()]},
             "template": {"revisionSuffix": "d" + tag, "containers": containers, "scale": {"minReplicas": 0, "maxReplicas": 1, "cooldownPeriod": 1800}}}}
+        if app == "portal": spec["identity"] = {"type": "SystemAssigned"}
         fd, path = tempfile.mkstemp(suffix=".yaml")   # holds secrets: private temp file, removed straight away (JSON is valid YAML)
         try:
             with os.fdopen(fd, "w") as f: json.dump(spec, f)
             az("containerapp", "update" if exists(name) else "create", "-n", name, "-g", GROUP, "--yaml", path, "-o", "none")
         finally: os.remove(path)
+        if app == "portal": allow_cases(name)
         print("deployed", URL[app], flush=True)
 
 main()

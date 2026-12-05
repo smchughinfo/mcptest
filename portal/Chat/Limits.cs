@@ -26,7 +26,7 @@ public class Limits(IOptions<PortalOptions> options)
             var key = (developer ? "dev:" : "") + visitor;
             if (!_recent.TryGetValue(key, out var times)) _recent[key] = times = new();
             while (times.TryPeek(out var first) && now - first > TimeSpan.FromMinutes(1)) times.Dequeue();
-            if (times.Count >= options.Value.MessagesPerMinute) return "Too many messages. Wait a minute and try again.";
+            if (times.Count >= (developer ? options.Value.DeveloperPerMinute : options.Value.MessagesPerMinute)) return "Too many messages. Wait a minute and try again.";
 
             times.Enqueue(now);
             _today[developer]++;

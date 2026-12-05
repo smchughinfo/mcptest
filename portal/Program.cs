@@ -1,5 +1,6 @@
 using Portal;
 using Portal.Auth;
+using Portal.Cases;
 using Portal.Chat;
 using Portal.Dev;
 using Portal.Endpoints;
@@ -16,7 +17,10 @@ builder.Services.AddHttpClient<Concierge>(c => c.Timeout = TimeSpan.FromSeconds(
 builder.Services.AddSingleton<Limits>();
 builder.Services.AddSingleton<DevConversations>();                   // Dev/: the developer view (X-ray)
 builder.Services.AddSingleton<TestMemberTokens>();
-builder.Services.AddSingleton<PlatformTraces>();
+builder.Services.AddSingleton<PlatformClient>();
+builder.Services.AddSingleton<ICaseFiles>(_ => portal.CasesContainerUrl.Length > 0      // Cases/: saved test cases
+    ? new BlobCaseFiles(new Uri(portal.CasesContainerUrl)) : new FolderCaseFiles(portal.CasesFolder));
+builder.Services.AddSingleton<CaseStore>();
 builder.Services.AddSingleton<Readiness>();                          // Readiness.cs
 
 var app = builder.Build();

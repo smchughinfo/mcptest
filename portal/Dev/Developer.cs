@@ -18,26 +18,40 @@ public static class Developer
 }
 
 public record DevStep(string Kind, string? Text = null, ToolCall? Call = null, JsonElement? Trace = null);
-public record DevTurn(int Number, DateTimeOffset At, string Message, string Model, long Ms, Usage Usage, decimal CostUsd,
+
+/// <summary>One exchange with everything recorded about it. Id says "this very turn" across copies; Run says which sitting produced it.</summary>
+public record DevTurn(string Id, string Run, DateTimeOffset At, string Message, string Model, string Settings, long Ms, Usage Usage, decimal CostUsd,
     int PastTurnsSent, IReadOnlyList<DevStep> Steps, IReadOnlyList<JsonElement> OtherTraces, string Instructions, JsonElement? ToolDefinitions)
 {
-    public string? Why { get; set; }
+    public string? Why { get; init; }
+
+    /// <summary>The part of this turn that goes back to the model on later turns.</summary>
+    public ChatTurn ForModel() => new(Message, Steps.Where(s => s.Call is not null).Select(s => s.Call!).ToList(),
+        string.Join("\n", Steps.Where(s => s.Kind == "reply").Select(s => s.Text)));
 }
 
 public class DevConversation
 {
+    public string Run { get; private set; } = NewId();
     public List<DevTurn> Turns { get; } = [];
-    public List<ChatTurn> History { get; } = [];
+    public string? CaseId { get; set; }          // the saved case this was opened from or saved as
+    public string? ReplayOfId { get; set; }      // set while replaying a case's messages on another model
+    public string? StubId { get; set; }          // set while rerunning a "needs rerun" entry
+    public int Attempt { get; set; }
+    public bool Unsaved { get; set; }
     public SemaphoreSlim Gate { get; } = new(1, 1);
     public DateTimeOffset Used { get; set; } = DateTimeOffset.UtcNow;
+
+    public static string NewId() => Guid.NewGuid().ToString("N")[..12];
 }
 
-/// <summary>Developer conversations, one per browser and member, in memory. Bounded; gone when the app sleeps (saving is a later step).</summary>
+/// <summary>Developer conversations, one per browser and member, in memory. Bounded; gone when the app sleeps unless saved (Cases/).</summary>
 public class DevConversations
 {
     private const int MaxConversations = 200;
     public const int MaxTurns = 30;
     private readonly ConcurrentDictionary<(string Browser, string Member), DevConversation> _all = new();
+    private readonly ConcurrentDictionary<(string Browser, string CaseId), int> _replays = new();
 
     public DevConversation Get(string browser, string member)
     {
@@ -47,7 +61,16 @@ public class DevConversations
         return found;
     }
 
-    public void Clear(string browser, string member) => _all.TryRemove((browser, member), out _);
+    public DevConversation Replace(string browser, string member, DevConversation conversation)
+    {
+        _all[(browser, member)] = conversation;
+        return Get(browser, member);
+    }
+
+    public int Attempts(string browser, string caseId) => _replays.GetValueOrDefault((browser, caseId));
+
+    /// <summary>How many times this browser has replayed this case, counting this one: for "kept attempt n of m".</summary>
+    public int NextAttempt(string browser, string caseId) => _replays.AddOrUpdate((browser, caseId), 1, (_, n) => n + 1);
 }
 
 /// <summary>Access tokens for the two test members, without their passwords: the bank's test-only grant, which only the portal may use.</summary>
@@ -73,22 +96,5 @@ public class TestMemberTokens(IHttpClientFactory clients, IOptions<PortalOptions
         var token = body.GetProperty("access_token").GetString()!;
         _cache[member] = (token, DateTimeOffset.UtcNow.AddSeconds(body.GetProperty("expires_in").GetInt32()));
         return token;
-    }
-}
-
-/// <summary>Fetches (and removes) the platform's traces for one member, using that member's own token.</summary>
-public class PlatformTraces(IHttpClientFactory clients, IOptions<PortalOptions> options)
-{
-    public async Task<List<JsonElement>> TakeAsync(string token, CancellationToken ct)
-    {
-        try
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(new Uri(options.Value.PlatformUrl), "trace/take"));
-            request.Headers.Authorization = new("Bearer", token);
-            using var response = await clients.CreateClient().SendAsync(request, ct);
-            if (!response.IsSuccessStatusCode) return [];
-            return (await response.Content.ReadFromJsonAsync<List<JsonElement>>(ct)) ?? [];
-        }
-        catch (HttpRequestException) { return []; }   // the X-ray is extra: a missing trace never breaks the chat
     }
 }
