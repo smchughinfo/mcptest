@@ -147,3 +147,9 @@ Session: roughly 2026-12-01 to 2026-12-03. Tooling: Claude Code driving a Window
 - **What changed:** The human decided to skip code changes, keep a note, and raise it in the video.
 - **Checked:** Handshake tests with OpenSSL 3.5 against the live endpoints. No code changed.
 
+## 24. Designing an X-ray and replay tool before building it
+- **Asked:** After using the live demo, the human asked for an inspection page, then shaped it over several rounds: a live and a developer mode, saved test cases in a tree, replay, and comparison across models. They asked the AI to be honest and to write nothing until they agreed, and brought research from another assistant.
+- **Came back:** The AI argued against publishing other visitors' chats and against switching to any registered user, and explained that the model's "least crowded" claim had no data behind it. It tested the API instead of trusting documents: resent tool records were accepted and silently ignored, including by the method in the research the human brought; converted function-call pairs were seen.
+- **What changed:** The human rejected a warning banner and any partial access control, chose explicit saving only, and a longer-term store. The AI dropped its own earlier proposal to use OpenAI's stored sessions. On subtests after a model change, the AI objected to moving them as they are; the human left the choice to it, and it combined their wish for a clean tree with unfilled "needs rerun" entries.
+- **Checked:** Experiments with made-up and public data against the real API. Nothing in the product changed; the plan is in XRAY_PLAN.md.
+
