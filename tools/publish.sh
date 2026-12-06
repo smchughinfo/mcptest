@@ -37,8 +37,7 @@ for f in mcptest-apidb.json; do git rm -q --ignore-unmatch "static/$f"; done
 if git diff --cached --quiet; then echo "nothing to publish"; exit 0; fi
 git commit -q -m "$MSG
 
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01Ewns46MpRRgC9VTHgEZUjR"
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 SHA=$(git rev-parse HEAD)
 cd "$REPO"
 git push origin "$SHA:refs/heads/main" 2>&1 | tail -2
