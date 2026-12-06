@@ -313,6 +313,7 @@
 
   async function showSaved(highlight) {
     tab("saved");
+    if (!cases.length) { $("tree").textContent = ""; add("div", "Loading saved cases… (the first read after a sleep can take a few seconds)", "dim", $("tree")); }
     try {
       cases = await api("cases"); fillFinder();
       if (highlight !== undefined) litFamily = cases.find(c => c.id === highlight)?.rootId ?? null;
