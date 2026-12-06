@@ -37,7 +37,7 @@ public class HarvestOptions
     public string Effort { get; set; } = "low";
     public string SearchContextSize { get; set; } = "medium";
     /// <summary>Caps the web searches inside one run; the searches are about half of what a run costs.</summary>
-    public int MaxToolCalls { get; set; } = 8;
+    public int MaxToolCalls { get; set; } = 12;
     public int MaxOutputTokens { get; set; } = 32000;
     public int WeeksAhead { get; set; } = 2;
     /// <summary>Extra searches, each a narrower focus; null means the broad pass. Configuration, never logic.</summary>

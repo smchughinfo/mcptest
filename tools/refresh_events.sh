@@ -16,8 +16,8 @@
 # (outside the repo: they are raw web text). Nothing is ever deleted from storage; a run overwrites files of the same name.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
-OUT_WSL="/mnt/c/Users/seanm/mcptest-events"
-OUT_WIN='C:\Users\seanm\mcptest-events'
+OUT_WSL="${EVENTS_OUT_WSL:-/mnt/c/Users/seanm/mcptest-events}"
+OUT_WIN="${EVENTS_OUT_WIN:-C:\\Users\\seanm\\mcptest-events}"
 GROUP=seanmchugh-hub; ACCOUNT=vibesapistorage; CONTAINER=travel-events; APP=vibes-travel-platform
 
 UPLOAD=1; ARGS=()
