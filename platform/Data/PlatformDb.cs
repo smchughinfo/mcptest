@@ -13,6 +13,7 @@ public class PlatformDb(DbContextOptions<PlatformDb> options) : DbContext(option
     public DbSet<PartnerTermMap> PartnerTermMaps => Set<PartnerTermMap>();
     public DbSet<Location> Locations => Set<Location>();
     public DbSet<OfferLocation> OfferLocations => Set<OfferLocation>();
+    public DbSet<LocationClimate> Climate => Set<LocationClimate>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -29,6 +30,8 @@ public class PlatformDb(DbContextOptions<PlatformDb> options) : DbContext(option
         // The location tree: each place may sit inside another (Santorini in Greece in the Mediterranean in Europe); offers stop at places.
         b.Entity<Location>(e => { e.HasKey(l => l.Name); e.HasOne<Location>().WithMany().HasForeignKey(l => l.Parent); });
         b.Entity<OfferLocation>(e => { e.HasOne<Location>().WithMany().HasForeignKey(l => l.Location); e.HasIndex(l => new { l.OfferId, l.Location }).IsUnique(); });
+
+        b.Entity<LocationClimate>(e => { e.ToTable("LocationClimate"); e.HasOne<Location>().WithMany().HasForeignKey(c => c.Location); e.HasIndex(c => new { c.Location, c.Month }).IsUnique(); });
 
         // The canonical vocabulary: offers may only use words from it (foreign keys), and so may partner translations.
         b.Entity<VocabularyTerm>(e => { e.ToTable("Terms"); e.HasKey(t => t.Term); });

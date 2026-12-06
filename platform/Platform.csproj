@@ -10,6 +10,9 @@
     <Content Remove="tests/**" />   <!-- or every test build copies its own output inside itself, deeper each time -->
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Startup/climate-normals.json" LogicalName="climate-normals.json" />   <!-- generated once by tools/make_climate.py -->
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.*" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.*" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />

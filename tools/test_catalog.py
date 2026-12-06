@@ -38,7 +38,7 @@ controls = ["rs-001", "sk-001", "ct-001", "pk-002"]
 check("controls (resort, ski, city break, fly-drive) contain no cruise", all("cruise" not in comps[o] for o in controls), {o: comps[o] for o in controls})
 hidden = {o for o in offers if "cruise" in comps[o] and offers[o]["cat"] != "cruise"}
 check("exactly four offers contain a cruise without the plain label 'cruise'", hidden == {"cr-007", "cr-008", "pk-001", "rs-003"}, hidden)
-check("rs-001 carries the all-inclusive tag", tags.get("rs-001") == {"all-inclusive"}, tags)
+check("rs-001 carries the all-inclusive tag (and a kids-club tag)", tags.get("rs-001") == {"all-inclusive", "kids-club"}, tags)
 check("location tree: 30 places, 6 top-level regions, every parent exists", len(places) == 30 and sum(1 for p in places.values() if p is None) == 6 and all(p is None or p in places for p in places.values()), (len(places)))
 check("every offer stops somewhere, at real places", all(stops.get(o) and stops[o] <= set(places) for o in offers), [o for o in offers if not stops.get(o)])
 check("a cruise has several stops (cr-001 Juneau + Ketchikan); a resort has one", stops["cr-001"] == {"Juneau", "Ketchikan"} and stops["rs-001"] == {"Riviera Maya"}, (stops["cr-001"], stops["rs-001"]))

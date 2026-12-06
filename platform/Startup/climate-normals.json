@@ -1,0 +1,1308 @@
+{
+ "source": "Open-Meteo Historical Weather API (ERA5 reanalysis), averages of daily values 2015-2024. Free for non-commercial use, CC BY 4.0.",
+ "notes": "avgHighC/avgLowC: mean of the daily highs/lows in that month. rainMm: mean monthly total. rainyDays: mean number of days with at least 1 mm. The data is a reanalysis on a grid of about 25 km, so mountain and island places are approximate (Alaska rainfall in particular reads high).",
+ "places": {
+  "Santorini": {
+   "latitude": 36.39,
+   "longitude": 25.46
+  },
+  "Mykonos": {
+   "latitude": 37.45,
+   "longitude": 25.33
+  },
+  "Lisbon": {
+   "latitude": 38.72,
+   "longitude": -9.14
+  },
+  "Zermatt": {
+   "latitude": 46.02,
+   "longitude": 7.75
+  },
+  "Juneau": {
+   "latitude": 58.3,
+   "longitude": -134.42
+  },
+  "Ketchikan": {
+   "latitude": 55.34,
+   "longitude": -131.64
+  },
+  "Glacier Bay": {
+   "latitude": 58.45,
+   "longitude": -135.88
+  },
+  "Nassau": {
+   "latitude": 25.05,
+   "longitude": -77.35
+  },
+  "Jamaica": {
+   "latitude": 18.47,
+   "longitude": -77.92
+  },
+  "Riviera Maya": {
+   "latitude": 20.63,
+   "longitude": -87.07
+  },
+  "Cozumel": {
+   "latitude": 20.42,
+   "longitude": -86.92
+  },
+  "Miami": {
+   "latitude": 25.76,
+   "longitude": -80.19
+  },
+  "Maui": {
+   "latitude": 20.89,
+   "longitude": -156.47
+  }
+ },
+ "months": [
+  {
+   "place": "Santorini",
+   "month": 1,
+   "avgHighC": 13.7,
+   "avgLowC": 10.1,
+   "rainMm": 57,
+   "rainyDays": 11
+  },
+  {
+   "place": "Santorini",
+   "month": 2,
+   "avgHighC": 14.5,
+   "avgLowC": 10.8,
+   "rainMm": 52,
+   "rainyDays": 8
+  },
+  {
+   "place": "Santorini",
+   "month": 3,
+   "avgHighC": 15.5,
+   "avgLowC": 11.7,
+   "rainMm": 48,
+   "rainyDays": 7
+  },
+  {
+   "place": "Santorini",
+   "month": 4,
+   "avgHighC": 18.6,
+   "avgLowC": 13.8,
+   "rainMm": 13,
+   "rainyDays": 3
+  },
+  {
+   "place": "Santorini",
+   "month": 5,
+   "avgHighC": 22.0,
+   "avgLowC": 17.0,
+   "rainMm": 11,
+   "rainyDays": 3
+  },
+  {
+   "place": "Santorini",
+   "month": 6,
+   "avgHighC": 26.2,
+   "avgLowC": 20.9,
+   "rainMm": 6,
+   "rainyDays": 1
+  },
+  {
+   "place": "Santorini",
+   "month": 7,
+   "avgHighC": 28.5,
+   "avgLowC": 23.4,
+   "rainMm": 1,
+   "rainyDays": 0
+  },
+  {
+   "place": "Santorini",
+   "month": 8,
+   "avgHighC": 28.3,
+   "avgLowC": 23.7,
+   "rainMm": 2,
+   "rainyDays": 1
+  },
+  {
+   "place": "Santorini",
+   "month": 9,
+   "avgHighC": 26.1,
+   "avgLowC": 21.8,
+   "rainMm": 6,
+   "rainyDays": 1
+  },
+  {
+   "place": "Santorini",
+   "month": 10,
+   "avgHighC": 22.3,
+   "avgLowC": 18.4,
+   "rainMm": 13,
+   "rainyDays": 3
+  },
+  {
+   "place": "Santorini",
+   "month": 11,
+   "avgHighC": 19.0,
+   "avgLowC": 15.2,
+   "rainMm": 24,
+   "rainyDays": 4
+  },
+  {
+   "place": "Santorini",
+   "month": 12,
+   "avgHighC": 15.5,
+   "avgLowC": 12.1,
+   "rainMm": 47,
+   "rainyDays": 9
+  },
+  {
+   "place": "Mykonos",
+   "month": 1,
+   "avgHighC": 13.8,
+   "avgLowC": 10.2,
+   "rainMm": 81,
+   "rainyDays": 12
+  },
+  {
+   "place": "Mykonos",
+   "month": 2,
+   "avgHighC": 14.6,
+   "avgLowC": 10.9,
+   "rainMm": 46,
+   "rainyDays": 7
+  },
+  {
+   "place": "Mykonos",
+   "month": 3,
+   "avgHighC": 15.7,
+   "avgLowC": 11.7,
+   "rainMm": 42,
+   "rainyDays": 7
+  },
+  {
+   "place": "Mykonos",
+   "month": 4,
+   "avgHighC": 18.7,
+   "avgLowC": 14.0,
+   "rainMm": 21,
+   "rainyDays": 4
+  },
+  {
+   "place": "Mykonos",
+   "month": 5,
+   "avgHighC": 22.1,
+   "avgLowC": 17.3,
+   "rainMm": 14,
+   "rainyDays": 4
+  },
+  {
+   "place": "Mykonos",
+   "month": 6,
+   "avgHighC": 26.2,
+   "avgLowC": 21.5,
+   "rainMm": 5,
+   "rainyDays": 2
+  },
+  {
+   "place": "Mykonos",
+   "month": 7,
+   "avgHighC": 28.1,
+   "avgLowC": 24.0,
+   "rainMm": 3,
+   "rainyDays": 0
+  },
+  {
+   "place": "Mykonos",
+   "month": 8,
+   "avgHighC": 28.0,
+   "avgLowC": 24.2,
+   "rainMm": 2,
+   "rainyDays": 1
+  },
+  {
+   "place": "Mykonos",
+   "month": 9,
+   "avgHighC": 26.0,
+   "avgLowC": 22.0,
+   "rainMm": 9,
+   "rainyDays": 1
+  },
+  {
+   "place": "Mykonos",
+   "month": 10,
+   "avgHighC": 22.1,
+   "avgLowC": 18.7,
+   "rainMm": 18,
+   "rainyDays": 3
+  },
+  {
+   "place": "Mykonos",
+   "month": 11,
+   "avgHighC": 18.8,
+   "avgLowC": 15.3,
+   "rainMm": 46,
+   "rainyDays": 7
+  },
+  {
+   "place": "Mykonos",
+   "month": 12,
+   "avgHighC": 15.5,
+   "avgLowC": 12.2,
+   "rainMm": 65,
+   "rainyDays": 9
+  },
+  {
+   "place": "Lisbon",
+   "month": 1,
+   "avgHighC": 14.6,
+   "avgLowC": 8.7,
+   "rainMm": 55,
+   "rainyDays": 7
+  },
+  {
+   "place": "Lisbon",
+   "month": 2,
+   "avgHighC": 15.9,
+   "avgLowC": 9.3,
+   "rainMm": 49,
+   "rainyDays": 7
+  },
+  {
+   "place": "Lisbon",
+   "month": 3,
+   "avgHighC": 17.2,
+   "avgLowC": 10.2,
+   "rainMm": 59,
+   "rainyDays": 9
+  },
+  {
+   "place": "Lisbon",
+   "month": 4,
+   "avgHighC": 19.4,
+   "avgLowC": 12.0,
+   "rainMm": 62,
+   "rainyDays": 9
+  },
+  {
+   "place": "Lisbon",
+   "month": 5,
+   "avgHighC": 22.8,
+   "avgLowC": 14.4,
+   "rainMm": 38,
+   "rainyDays": 4
+  },
+  {
+   "place": "Lisbon",
+   "month": 6,
+   "avgHighC": 24.8,
+   "avgLowC": 16.3,
+   "rainMm": 16,
+   "rainyDays": 4
+  },
+  {
+   "place": "Lisbon",
+   "month": 7,
+   "avgHighC": 27.7,
+   "avgLowC": 17.9,
+   "rainMm": 3,
+   "rainyDays": 1
+  },
+  {
+   "place": "Lisbon",
+   "month": 8,
+   "avgHighC": 28.3,
+   "avgLowC": 18.4,
+   "rainMm": 1,
+   "rainyDays": 1
+  },
+  {
+   "place": "Lisbon",
+   "month": 9,
+   "avgHighC": 26.1,
+   "avgLowC": 17.4,
+   "rainMm": 30,
+   "rainyDays": 4
+  },
+  {
+   "place": "Lisbon",
+   "month": 10,
+   "avgHighC": 22.9,
+   "avgLowC": 15.6,
+   "rainMm": 78,
+   "rainyDays": 9
+  },
+  {
+   "place": "Lisbon",
+   "month": 11,
+   "avgHighC": 18.1,
+   "avgLowC": 12.2,
+   "rainMm": 75,
+   "rainyDays": 10
+  },
+  {
+   "place": "Lisbon",
+   "month": 12,
+   "avgHighC": 15.9,
+   "avgLowC": 10.3,
+   "rainMm": 76,
+   "rainyDays": 8
+  },
+  {
+   "place": "Zermatt",
+   "month": 1,
+   "avgHighC": -0.7,
+   "avgLowC": -7.4,
+   "rainMm": 111,
+   "rainyDays": 12
+  },
+  {
+   "place": "Zermatt",
+   "month": 2,
+   "avgHighC": 1.5,
+   "avgLowC": -5.8,
+   "rainMm": 80,
+   "rainyDays": 11
+  },
+  {
+   "place": "Zermatt",
+   "month": 3,
+   "avgHighC": 2.7,
+   "avgLowC": -4.9,
+   "rainMm": 118,
+   "rainyDays": 13
+  },
+  {
+   "place": "Zermatt",
+   "month": 4,
+   "avgHighC": 5.3,
+   "avgLowC": -1.8,
+   "rainMm": 102,
+   "rainyDays": 12
+  },
+  {
+   "place": "Zermatt",
+   "month": 5,
+   "avgHighC": 9.4,
+   "avgLowC": 2.8,
+   "rainMm": 132,
+   "rainyDays": 13
+  },
+  {
+   "place": "Zermatt",
+   "month": 6,
+   "avgHighC": 15.8,
+   "avgLowC": 7.2,
+   "rainMm": 79,
+   "rainyDays": 13
+  },
+  {
+   "place": "Zermatt",
+   "month": 7,
+   "avgHighC": 19.2,
+   "avgLowC": 10.0,
+   "rainMm": 68,
+   "rainyDays": 12
+  },
+  {
+   "place": "Zermatt",
+   "month": 8,
+   "avgHighC": 18.7,
+   "avgLowC": 9.3,
+   "rainMm": 81,
+   "rainyDays": 12
+  },
+  {
+   "place": "Zermatt",
+   "month": 9,
+   "avgHighC": 14.4,
+   "avgLowC": 6.0,
+   "rainMm": 74,
+   "rainyDays": 12
+  },
+  {
+   "place": "Zermatt",
+   "month": 10,
+   "avgHighC": 10.1,
+   "avgLowC": 2.3,
+   "rainMm": 132,
+   "rainyDays": 12
+  },
+  {
+   "place": "Zermatt",
+   "month": 11,
+   "avgHighC": 3.8,
+   "avgLowC": -3.1,
+   "rainMm": 132,
+   "rainyDays": 12
+  },
+  {
+   "place": "Zermatt",
+   "month": 12,
+   "avgHighC": 1.5,
+   "avgLowC": -5.2,
+   "rainMm": 105,
+   "rainyDays": 12
+  },
+  {
+   "place": "Juneau",
+   "month": 1,
+   "avgHighC": -0.1,
+   "avgLowC": -3.8,
+   "rainMm": 323,
+   "rainyDays": 20
+  },
+  {
+   "place": "Juneau",
+   "month": 2,
+   "avgHighC": -0.3,
+   "avgLowC": -4.8,
+   "rainMm": 214,
+   "rainyDays": 17
+  },
+  {
+   "place": "Juneau",
+   "month": 3,
+   "avgHighC": 2.3,
+   "avgLowC": -2.5,
+   "rainMm": 189,
+   "rainyDays": 18
+  },
+  {
+   "place": "Juneau",
+   "month": 4,
+   "avgHighC": 6.2,
+   "avgLowC": 0.7,
+   "rainMm": 193,
+   "rainyDays": 18
+  },
+  {
+   "place": "Juneau",
+   "month": 5,
+   "avgHighC": 12.0,
+   "avgLowC": 4.9,
+   "rainMm": 187,
+   "rainyDays": 16
+  },
+  {
+   "place": "Juneau",
+   "month": 6,
+   "avgHighC": 16.0,
+   "avgLowC": 9.7,
+   "rainMm": 166,
+   "rainyDays": 19
+  },
+  {
+   "place": "Juneau",
+   "month": 7,
+   "avgHighC": 17.8,
+   "avgLowC": 12.2,
+   "rainMm": 250,
+   "rainyDays": 19
+  },
+  {
+   "place": "Juneau",
+   "month": 8,
+   "avgHighC": 17.2,
+   "avgLowC": 11.7,
+   "rainMm": 351,
+   "rainyDays": 20
+  },
+  {
+   "place": "Juneau",
+   "month": 9,
+   "avgHighC": 13.6,
+   "avgLowC": 8.3,
+   "rainMm": 393,
+   "rainyDays": 21
+  },
+  {
+   "place": "Juneau",
+   "month": 10,
+   "avgHighC": 8.0,
+   "avgLowC": 3.4,
+   "rainMm": 379,
+   "rainyDays": 21
+  },
+  {
+   "place": "Juneau",
+   "month": 11,
+   "avgHighC": 2.3,
+   "avgLowC": -1.6,
+   "rainMm": 303,
+   "rainyDays": 22
+  },
+  {
+   "place": "Juneau",
+   "month": 12,
+   "avgHighC": -0.0,
+   "avgLowC": -4.1,
+   "rainMm": 319,
+   "rainyDays": 22
+  },
+  {
+   "place": "Ketchikan",
+   "month": 1,
+   "avgHighC": 3.7,
+   "avgLowC": -0.5,
+   "rainMm": 398,
+   "rainyDays": 22
+  },
+  {
+   "place": "Ketchikan",
+   "month": 2,
+   "avgHighC": 3.9,
+   "avgLowC": -1.5,
+   "rainMm": 249,
+   "rainyDays": 17
+  },
+  {
+   "place": "Ketchikan",
+   "month": 3,
+   "avgHighC": 6.4,
+   "avgLowC": 0.0,
+   "rainMm": 256,
+   "rainyDays": 18
+  },
+  {
+   "place": "Ketchikan",
+   "month": 4,
+   "avgHighC": 9.4,
+   "avgLowC": 2.6,
+   "rainMm": 260,
+   "rainyDays": 19
+  },
+  {
+   "place": "Ketchikan",
+   "month": 5,
+   "avgHighC": 14.1,
+   "avgLowC": 7.0,
+   "rainMm": 161,
+   "rainyDays": 15
+  },
+  {
+   "place": "Ketchikan",
+   "month": 6,
+   "avgHighC": 16.3,
+   "avgLowC": 9.6,
+   "rainMm": 179,
+   "rainyDays": 17
+  },
+  {
+   "place": "Ketchikan",
+   "month": 7,
+   "avgHighC": 18.6,
+   "avgLowC": 12.3,
+   "rainMm": 178,
+   "rainyDays": 17
+  },
+  {
+   "place": "Ketchikan",
+   "month": 8,
+   "avgHighC": 18.7,
+   "avgLowC": 12.6,
+   "rainMm": 269,
+   "rainyDays": 17
+  },
+  {
+   "place": "Ketchikan",
+   "month": 9,
+   "avgHighC": 15.2,
+   "avgLowC": 9.9,
+   "rainMm": 336,
+   "rainyDays": 19
+  },
+  {
+   "place": "Ketchikan",
+   "month": 10,
+   "avgHighC": 10.4,
+   "avgLowC": 5.6,
+   "rainMm": 365,
+   "rainyDays": 20
+  },
+  {
+   "place": "Ketchikan",
+   "month": 11,
+   "avgHighC": 6.2,
+   "avgLowC": 1.9,
+   "rainMm": 414,
+   "rainyDays": 23
+  },
+  {
+   "place": "Ketchikan",
+   "month": 12,
+   "avgHighC": 3.2,
+   "avgLowC": -0.8,
+   "rainMm": 352,
+   "rainyDays": 20
+  },
+  {
+   "place": "Glacier Bay",
+   "month": 1,
+   "avgHighC": 1.8,
+   "avgLowC": -2.1,
+   "rainMm": 291,
+   "rainyDays": 20
+  },
+  {
+   "place": "Glacier Bay",
+   "month": 2,
+   "avgHighC": 1.6,
+   "avgLowC": -3.4,
+   "rainMm": 191,
+   "rainyDays": 16
+  },
+  {
+   "place": "Glacier Bay",
+   "month": 3,
+   "avgHighC": 3.6,
+   "avgLowC": -1.4,
+   "rainMm": 153,
+   "rainyDays": 18
+  },
+  {
+   "place": "Glacier Bay",
+   "month": 4,
+   "avgHighC": 7.5,
+   "avgLowC": 1.5,
+   "rainMm": 156,
+   "rainyDays": 18
+  },
+  {
+   "place": "Glacier Bay",
+   "month": 5,
+   "avgHighC": 11.8,
+   "avgLowC": 5.1,
+   "rainMm": 142,
+   "rainyDays": 15
+  },
+  {
+   "place": "Glacier Bay",
+   "month": 6,
+   "avgHighC": 15.0,
+   "avgLowC": 8.9,
+   "rainMm": 117,
+   "rainyDays": 14
+  },
+  {
+   "place": "Glacier Bay",
+   "month": 7,
+   "avgHighC": 16.7,
+   "avgLowC": 11.2,
+   "rainMm": 163,
+   "rainyDays": 16
+  },
+  {
+   "place": "Glacier Bay",
+   "month": 8,
+   "avgHighC": 16.5,
+   "avgLowC": 11.4,
+   "rainMm": 247,
+   "rainyDays": 19
+  },
+  {
+   "place": "Glacier Bay",
+   "month": 9,
+   "avgHighC": 13.3,
+   "avgLowC": 8.3,
+   "rainMm": 294,
+   "rainyDays": 19
+  },
+  {
+   "place": "Glacier Bay",
+   "month": 10,
+   "avgHighC": 8.5,
+   "avgLowC": 4.2,
+   "rainMm": 323,
+   "rainyDays": 20
+  },
+  {
+   "place": "Glacier Bay",
+   "month": 11,
+   "avgHighC": 3.8,
+   "avgLowC": 0.2,
+   "rainMm": 273,
+   "rainyDays": 20
+  },
+  {
+   "place": "Glacier Bay",
+   "month": 12,
+   "avgHighC": 2.1,
+   "avgLowC": -1.5,
+   "rainMm": 269,
+   "rainyDays": 22
+  },
+  {
+   "place": "Nassau",
+   "month": 1,
+   "avgHighC": 24.6,
+   "avgLowC": 21.0,
+   "rainMm": 45,
+   "rainyDays": 10
+  },
+  {
+   "place": "Nassau",
+   "month": 2,
+   "avgHighC": 25.1,
+   "avgLowC": 21.4,
+   "rainMm": 29,
+   "rainyDays": 9
+  },
+  {
+   "place": "Nassau",
+   "month": 3,
+   "avgHighC": 25.8,
+   "avgLowC": 21.8,
+   "rainMm": 33,
+   "rainyDays": 8
+  },
+  {
+   "place": "Nassau",
+   "month": 4,
+   "avgHighC": 27.0,
+   "avgLowC": 23.0,
+   "rainMm": 49,
+   "rainyDays": 12
+  },
+  {
+   "place": "Nassau",
+   "month": 5,
+   "avgHighC": 27.9,
+   "avgLowC": 24.2,
+   "rainMm": 110,
+   "rainyDays": 16
+  },
+  {
+   "place": "Nassau",
+   "month": 6,
+   "avgHighC": 29.3,
+   "avgLowC": 25.9,
+   "rainMm": 85,
+   "rainyDays": 19
+  },
+  {
+   "place": "Nassau",
+   "month": 7,
+   "avgHighC": 30.7,
+   "avgLowC": 27.0,
+   "rainMm": 63,
+   "rainyDays": 17
+  },
+  {
+   "place": "Nassau",
+   "month": 8,
+   "avgHighC": 30.9,
+   "avgLowC": 27.1,
+   "rainMm": 87,
+   "rainyDays": 18
+  },
+  {
+   "place": "Nassau",
+   "month": 9,
+   "avgHighC": 30.2,
+   "avgLowC": 26.7,
+   "rainMm": 93,
+   "rainyDays": 17
+  },
+  {
+   "place": "Nassau",
+   "month": 10,
+   "avgHighC": 28.7,
+   "avgLowC": 25.4,
+   "rainMm": 130,
+   "rainyDays": 19
+  },
+  {
+   "place": "Nassau",
+   "month": 11,
+   "avgHighC": 27.0,
+   "avgLowC": 23.9,
+   "rainMm": 55,
+   "rainyDays": 11
+  },
+  {
+   "place": "Nassau",
+   "month": 12,
+   "avgHighC": 25.6,
+   "avgLowC": 22.4,
+   "rainMm": 50,
+   "rainyDays": 10
+  },
+  {
+   "place": "Jamaica",
+   "month": 1,
+   "avgHighC": 28.2,
+   "avgLowC": 21.9,
+   "rainMm": 53,
+   "rainyDays": 13
+  },
+  {
+   "place": "Jamaica",
+   "month": 2,
+   "avgHighC": 28.2,
+   "avgLowC": 21.6,
+   "rainMm": 53,
+   "rainyDays": 12
+  },
+  {
+   "place": "Jamaica",
+   "month": 3,
+   "avgHighC": 28.9,
+   "avgLowC": 21.9,
+   "rainMm": 68,
+   "rainyDays": 16
+  },
+  {
+   "place": "Jamaica",
+   "month": 4,
+   "avgHighC": 29.9,
+   "avgLowC": 22.5,
+   "rainMm": 96,
+   "rainyDays": 20
+  },
+  {
+   "place": "Jamaica",
+   "month": 5,
+   "avgHighC": 30.5,
+   "avgLowC": 23.5,
+   "rainMm": 195,
+   "rainyDays": 24
+  },
+  {
+   "place": "Jamaica",
+   "month": 6,
+   "avgHighC": 31.1,
+   "avgLowC": 24.4,
+   "rainMm": 137,
+   "rainyDays": 20
+  },
+  {
+   "place": "Jamaica",
+   "month": 7,
+   "avgHighC": 31.3,
+   "avgLowC": 24.9,
+   "rainMm": 104,
+   "rainyDays": 18
+  },
+  {
+   "place": "Jamaica",
+   "month": 8,
+   "avgHighC": 31.5,
+   "avgLowC": 25.0,
+   "rainMm": 140,
+   "rainyDays": 22
+  },
+  {
+   "place": "Jamaica",
+   "month": 9,
+   "avgHighC": 31.5,
+   "avgLowC": 24.9,
+   "rainMm": 165,
+   "rainyDays": 24
+  },
+  {
+   "place": "Jamaica",
+   "month": 10,
+   "avgHighC": 30.4,
+   "avgLowC": 24.4,
+   "rainMm": 197,
+   "rainyDays": 25
+  },
+  {
+   "place": "Jamaica",
+   "month": 11,
+   "avgHighC": 29.1,
+   "avgLowC": 23.7,
+   "rainMm": 112,
+   "rainyDays": 18
+  },
+  {
+   "place": "Jamaica",
+   "month": 12,
+   "avgHighC": 28.6,
+   "avgLowC": 23.1,
+   "rainMm": 65,
+   "rainyDays": 14
+  },
+  {
+   "place": "Riviera Maya",
+   "month": 1,
+   "avgHighC": 26.2,
+   "avgLowC": 21.8,
+   "rainMm": 69,
+   "rainyDays": 12
+  },
+  {
+   "place": "Riviera Maya",
+   "month": 2,
+   "avgHighC": 26.8,
+   "avgLowC": 22.4,
+   "rainMm": 34,
+   "rainyDays": 8
+  },
+  {
+   "place": "Riviera Maya",
+   "month": 3,
+   "avgHighC": 27.8,
+   "avgLowC": 23.5,
+   "rainMm": 38,
+   "rainyDays": 8
+  },
+  {
+   "place": "Riviera Maya",
+   "month": 4,
+   "avgHighC": 28.9,
+   "avgLowC": 24.5,
+   "rainMm": 39,
+   "rainyDays": 7
+  },
+  {
+   "place": "Riviera Maya",
+   "month": 5,
+   "avgHighC": 29.8,
+   "avgLowC": 25.4,
+   "rainMm": 97,
+   "rainyDays": 14
+  },
+  {
+   "place": "Riviera Maya",
+   "month": 6,
+   "avgHighC": 29.6,
+   "avgLowC": 25.7,
+   "rainMm": 242,
+   "rainyDays": 20
+  },
+  {
+   "place": "Riviera Maya",
+   "month": 7,
+   "avgHighC": 30.5,
+   "avgLowC": 26.3,
+   "rainMm": 98,
+   "rainyDays": 17
+  },
+  {
+   "place": "Riviera Maya",
+   "month": 8,
+   "avgHighC": 30.5,
+   "avgLowC": 26.1,
+   "rainMm": 179,
+   "rainyDays": 20
+  },
+  {
+   "place": "Riviera Maya",
+   "month": 9,
+   "avgHighC": 30.2,
+   "avgLowC": 25.8,
+   "rainMm": 200,
+   "rainyDays": 23
+  },
+  {
+   "place": "Riviera Maya",
+   "month": 10,
+   "avgHighC": 29.2,
+   "avgLowC": 24.6,
+   "rainMm": 208,
+   "rainyDays": 21
+  },
+  {
+   "place": "Riviera Maya",
+   "month": 11,
+   "avgHighC": 28.0,
+   "avgLowC": 23.3,
+   "rainMm": 110,
+   "rainyDays": 14
+  },
+  {
+   "place": "Riviera Maya",
+   "month": 12,
+   "avgHighC": 27.0,
+   "avgLowC": 22.7,
+   "rainMm": 76,
+   "rainyDays": 14
+  },
+  {
+   "place": "Cozumel",
+   "month": 1,
+   "avgHighC": 26.3,
+   "avgLowC": 22.6,
+   "rainMm": 98,
+   "rainyDays": 14
+  },
+  {
+   "place": "Cozumel",
+   "month": 2,
+   "avgHighC": 27.0,
+   "avgLowC": 23.1,
+   "rainMm": 36,
+   "rainyDays": 11
+  },
+  {
+   "place": "Cozumel",
+   "month": 3,
+   "avgHighC": 28.0,
+   "avgLowC": 23.9,
+   "rainMm": 37,
+   "rainyDays": 11
+  },
+  {
+   "place": "Cozumel",
+   "month": 4,
+   "avgHighC": 29.2,
+   "avgLowC": 24.8,
+   "rainMm": 32,
+   "rainyDays": 8
+  },
+  {
+   "place": "Cozumel",
+   "month": 5,
+   "avgHighC": 30.0,
+   "avgLowC": 25.6,
+   "rainMm": 77,
+   "rainyDays": 14
+  },
+  {
+   "place": "Cozumel",
+   "month": 6,
+   "avgHighC": 29.8,
+   "avgLowC": 25.9,
+   "rainMm": 209,
+   "rainyDays": 20
+  },
+  {
+   "place": "Cozumel",
+   "month": 7,
+   "avgHighC": 30.8,
+   "avgLowC": 26.4,
+   "rainMm": 60,
+   "rainyDays": 15
+  },
+  {
+   "place": "Cozumel",
+   "month": 8,
+   "avgHighC": 30.8,
+   "avgLowC": 26.4,
+   "rainMm": 119,
+   "rainyDays": 18
+  },
+  {
+   "place": "Cozumel",
+   "month": 9,
+   "avgHighC": 30.4,
+   "avgLowC": 26.0,
+   "rainMm": 129,
+   "rainyDays": 21
+  },
+  {
+   "place": "Cozumel",
+   "month": 10,
+   "avgHighC": 29.3,
+   "avgLowC": 25.2,
+   "rainMm": 168,
+   "rainyDays": 22
+  },
+  {
+   "place": "Cozumel",
+   "month": 11,
+   "avgHighC": 28.0,
+   "avgLowC": 24.1,
+   "rainMm": 116,
+   "rainyDays": 17
+  },
+  {
+   "place": "Cozumel",
+   "month": 12,
+   "avgHighC": 27.0,
+   "avgLowC": 23.4,
+   "rainMm": 89,
+   "rainyDays": 15
+  },
+  {
+   "place": "Miami",
+   "month": 1,
+   "avgHighC": 23.8,
+   "avgLowC": 17.2,
+   "rainMm": 79,
+   "rainyDays": 11
+  },
+  {
+   "place": "Miami",
+   "month": 2,
+   "avgHighC": 24.9,
+   "avgLowC": 18.9,
+   "rainMm": 64,
+   "rainyDays": 11
+  },
+  {
+   "place": "Miami",
+   "month": 3,
+   "avgHighC": 26.4,
+   "avgLowC": 20.0,
+   "rainMm": 64,
+   "rainyDays": 10
+  },
+  {
+   "place": "Miami",
+   "month": 4,
+   "avgHighC": 27.7,
+   "avgLowC": 21.7,
+   "rainMm": 84,
+   "rainyDays": 12
+  },
+  {
+   "place": "Miami",
+   "month": 5,
+   "avgHighC": 28.9,
+   "avgLowC": 23.2,
+   "rainMm": 150,
+   "rainyDays": 16
+  },
+  {
+   "place": "Miami",
+   "month": 6,
+   "avgHighC": 29.6,
+   "avgLowC": 24.7,
+   "rainMm": 222,
+   "rainyDays": 22
+  },
+  {
+   "place": "Miami",
+   "month": 7,
+   "avgHighC": 30.8,
+   "avgLowC": 25.7,
+   "rainMm": 131,
+   "rainyDays": 22
+  },
+  {
+   "place": "Miami",
+   "month": 8,
+   "avgHighC": 30.8,
+   "avgLowC": 25.8,
+   "rainMm": 162,
+   "rainyDays": 25
+  },
+  {
+   "place": "Miami",
+   "month": 9,
+   "avgHighC": 30.1,
+   "avgLowC": 25.0,
+   "rainMm": 202,
+   "rainyDays": 24
+  },
+  {
+   "place": "Miami",
+   "month": 10,
+   "avgHighC": 28.5,
+   "avgLowC": 23.8,
+   "rainMm": 149,
+   "rainyDays": 19
+  },
+  {
+   "place": "Miami",
+   "month": 11,
+   "avgHighC": 26.8,
+   "avgLowC": 21.4,
+   "rainMm": 104,
+   "rainyDays": 13
+  },
+  {
+   "place": "Miami",
+   "month": 12,
+   "avgHighC": 25.1,
+   "avgLowC": 19.4,
+   "rainMm": 94,
+   "rainyDays": 11
+  },
+  {
+   "place": "Maui",
+   "month": 1,
+   "avgHighC": 25.9,
+   "avgLowC": 19.8,
+   "rainMm": 52,
+   "rainyDays": 7
+  },
+  {
+   "place": "Maui",
+   "month": 2,
+   "avgHighC": 25.6,
+   "avgLowC": 19.9,
+   "rainMm": 75,
+   "rainyDays": 10
+  },
+  {
+   "place": "Maui",
+   "month": 3,
+   "avgHighC": 25.9,
+   "avgLowC": 20.3,
+   "rainMm": 44,
+   "rainyDays": 9
+  },
+  {
+   "place": "Maui",
+   "month": 4,
+   "avgHighC": 26.8,
+   "avgLowC": 21.3,
+   "rainMm": 54,
+   "rainyDays": 8
+  },
+  {
+   "place": "Maui",
+   "month": 5,
+   "avgHighC": 27.5,
+   "avgLowC": 21.8,
+   "rainMm": 17,
+   "rainyDays": 4
+  },
+  {
+   "place": "Maui",
+   "month": 6,
+   "avgHighC": 28.6,
+   "avgLowC": 22.9,
+   "rainMm": 7,
+   "rainyDays": 2
+  },
+  {
+   "place": "Maui",
+   "month": 7,
+   "avgHighC": 29.4,
+   "avgLowC": 23.9,
+   "rainMm": 15,
+   "rainyDays": 3
+  },
+  {
+   "place": "Maui",
+   "month": 8,
+   "avgHighC": 29.5,
+   "avgLowC": 24.1,
+   "rainMm": 46,
+   "rainyDays": 5
+  },
+  {
+   "place": "Maui",
+   "month": 9,
+   "avgHighC": 29.4,
+   "avgLowC": 23.8,
+   "rainMm": 19,
+   "rainyDays": 4
+  },
+  {
+   "place": "Maui",
+   "month": 10,
+   "avgHighC": 28.9,
+   "avgLowC": 23.1,
+   "rainMm": 39,
+   "rainyDays": 6
+  },
+  {
+   "place": "Maui",
+   "month": 11,
+   "avgHighC": 27.7,
+   "avgLowC": 22.3,
+   "rainMm": 34,
+   "rainyDays": 8
+  },
+  {
+   "place": "Maui",
+   "month": 12,
+   "avgHighC": 26.4,
+   "avgLowC": 21.0,
+   "rainMm": 65,
+   "rainyDays": 9
+  }
+ ]
+}

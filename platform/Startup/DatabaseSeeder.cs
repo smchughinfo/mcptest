@@ -17,6 +17,7 @@ public static class DatabaseSeeder
         db.Database.EnsureCreated();   // demo shortcut: no migrations
         await db.SeedVocabularyAsync();   // before the catalog: offers reference these words
         await db.SeedLocationsAsync();    // before the catalog: offers stop at these places
+        await db.SeedClimateAsync();      // numbers for every place (needs the locations)
         await db.SeedCatalogAsync();
 
         // Alice exists under every trusted issuer (dev and bank), keyed by (issuer, subject).
