@@ -13,6 +13,10 @@ if (args.FirstOrDefault() == "mint-token")
     return DevKeys.RunCli(args.Skip(1).ToArray(), cfg.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions());
 }
 
+// The weekly events job: `dotnet Platform.dll refresh-events [options]` (see Events/Harvest/HarvestCli.cs). Run by hand in the demo; a scheduled job in production.
+if (args.FirstOrDefault() == "refresh-events")
+    return await Platform.Events.Harvest.HarvestCli.RunAsync(args.Skip(1).ToArray(), Console.Out);
+
 var builder = WebApplication.CreateBuilder(args);
 builder.AddPlatformServices();          // Startup/ServiceRegistration.cs
 builder.AddEventFiles();                // Events/EventStartup.cs
