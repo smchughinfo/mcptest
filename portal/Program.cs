@@ -27,7 +27,8 @@ var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseDefaultFiles();
-app.UseStaticFiles();
+// "no-cache" = ask every time, and a 304 if nothing changed. Without it browsers guess, and an old script ran against new HTML.
+app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = c => c.Context.Response.Headers.CacheControl = "no-cache" });
 app.MapGet("/ready", (HttpContext c, Readiness r, CancellationToken ct) => r.CheckAsync(c, ct));
 app.MapPortalEndpoints();                                            // Endpoints/PortalEndpoints.cs
 app.MapDeveloperEndpoints();                                         // Dev/DevEndpoints.cs
