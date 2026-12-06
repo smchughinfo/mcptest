@@ -192,7 +192,7 @@ d4.rect(568, 390, 164, 96, "b"); d4.text(650, 414, "member-data", "h", "middle")
 d4.line([(568, 190), (557, 190), (557, 430), (566, 430)], "lb ds", "b"); d4.text(539, 300, "GET /members/{id}", "s", "end"); d4.text(539, 314, "read-only; down = not", "dm s", "end"); d4.text(539, 328, "personalized", "dm s", "end")
 
 # ============ 5. Our data model ============
-d5 = Svg("p5", 900, 950, "Entity diagram of the platform database: offers with components and tags, the canonical vocabulary, partner translations and member profiles, plus a worked example")
+d5 = Svg("p5", 900, 1300, "Entity diagram of the platform database: offers with components and tags, the canonical vocabulary, partner translations and member profiles, plus a worked example")
 d5.rect(20, 10, 630, 812, "b ds"); d5.text(34, 30, "platform database (platform.db)", "dm s")
 def entity(x, y, w, title, sub, cols, cls="b"):
     h = 28 + 22 * len(cols) + 8
@@ -205,7 +205,7 @@ def entity(x, y, w, title, sub, cols, cls="b"):
 entity(40, 48, 250, "Offers", "one row per trip", [("PK", "Id", "cr-001"), ("", "Name", ""), ("", "Destination", "where"), ("", "Category", "the LABEL"), ("", "PricePerPerson", ""), ("", "Nights", "")])
 entity(380, 48, 240, "OfferComponents", "ingredients", [("PK", "Id", ""), ("FK", "OfferId", "→ Offers"), ("FK", "ComponentType", "→ Terms")])
 entity(380, 190, 240, "OfferTags", "sticky notes", [("PK", "Id", ""), ("FK", "OfferId", "→ Offers"), ("FK", "Tag", "→ Terms")])
-entity(380, 330, 240, "Terms", "our vocabulary", [("PK", "Term", "cruise"), ("", "Kind", "component | tag | tier"), ("", "Description", "")])
+entity(380, 330, 240, "Terms", "our vocabulary", [("PK", "Term", "cruise"), ("", "Kind", "component | tag | tier | event"), ("", "Description", "")])
 entity(40, 250, 250, "MemberProfiles", "who we've seen", [("PK", "Id", ""), ("", "Issuer", "bank's address"), ("", "Subject", "bank's user id"), ("", "CreatedAt", "")])
 entity(40, 440, 250, "PartnerTermMaps", "their word → ours", [("PK", "Id", ""), ("", "PartnerId", ""), ("", "PartnerTerm", "their word"), ("FK", "CanonicalTerm", "→ Terms")])
 entity(40, 596, 250, "OfferLocations", "an offer's stops", [("PK", "Id", ""), ("FK", "OfferId", "→ Offers"), ("FK", "Location", "→ Locations")])
@@ -235,7 +235,13 @@ d5.text(670, 548, "Both sit inside Alaska, so asking for", "dm s"); d5.text(670,
 d5.rect(20, 842, 430, 84, "b ds"); d5.text(34, 864, "Not in this database", "h")
 d5.text(34, 883, "Partner rules live in the partner-config service and member", "dm s"); d5.text(34, 898, "data (tier, last 5 bookings) in the member-data service, both", "dm s"); d5.text(34, 913, "in the partners' own words; PartnerTermMaps translates them.", "dm s")
 d5.rect(470, 842, 420, 84, "b ds"); d5.text(484, 864, "Not built yet (outside this database)", "h")
-d5.text(484, 883, "The portal and chat, health checks and structured", "dm s"); d5.text(484, 898, "logs, and the READMEs and video.", "dm s")
+d5.text(484, 883, "The READMEs and the video.", "dm s")
+d5.text(20, 962, "Local knowledge (places, not offers; no member data)", "h")
+d5.text(20, 980, "Locations also carries Kind (region | country | place), Latitude and Longitude; only places get numbers and events. Terms has a fourth kind, event.", "dm s")
+entity(20, 996, 270, "LocationClimate", "numbers, never labels", [("PK", "Id", ""), ("FK", "Location", "→ Locations (a place)"), ("", "Month", "1-12"), ("", "AvgHighC / AvgLowC", "degrees C"), ("", "RainMm", "per month"), ("", "RainyDays", "days with 1 mm+")])
+entity(310, 996, 290, "LocalEvents", "from the weekly job", [("PK", "Id", ""), ("FK", "Location", "→ Locations (a place)"), ("", "Kind", "an event term"), ("", "Title, Venue, Detail", "third-party text"), ("", "StartDate, EndDate", ""), ("", "Schedule", ""), ("", "SourceUrl", "https only"), ("", "Confidence, RetrievedAt", "")])
+entity(620, 996, 270, "EventRuns", "what was searched", [("PK", "Id", ""), ("FK", "Location", "→ Locations (a place)"), ("", "WeekStart, WeekEnd", "the window"), ("", "Focus", "empty = broad"), ("", "RetrievedAt, Imported", "")])
+d5.text(310, 1268, "Plus a full-text index over Title, Venue and Detail (SQLite FTS5).", "dm s"); d5.text(310, 1284, "Events are replaced as a whole on every start; the database is temporary.", "dm s")
 
 # ============ 6. Partner config intake and normalization ============
 d6 = Svg("p6", 900, 500, "Flow of a partner's rules from the partner-config service in their own words, through checking and translation via PartnerTermMaps and Terms, to canonical rules or a fail-closed error")
@@ -404,6 +410,38 @@ for title, text in why:
     y += h + 8
 d9.h = y + 4
 
+# ============ 10. Local knowledge: how events and climate numbers reach the model ============
+d10 = Svg("p10", 900, 640, "Data flow of local knowledge: the on-demand events job writes files to private storage, the platform imports them at start with the climate numbers, and the model reaches both through two read-only tools")
+def tile(x, y, w, h, title, lines, cls="b"):
+    d10.rect(x, y, w, h, cls); d10.text(x + 12, y + 22, title, "h")
+    for i, t in enumerate(lines): d10.text(x + 12, y + 42 + 16 * i, t, "dm s")
+d10.text(20, 20, "Weekly job (on demand here, scheduled in production)", "h")
+tile(20, 32, 260, 92, "tools/refresh_events.sh", ["runs on the developer's machine", "key read from Azure at run time", "production: a weekly scheduled job"])
+tile(320, 32, 260, 92, "refresh-events (platform app)", ["one search per town x week x pass", "the prompt holds only town + dates", "spend limit, retries, skips failures"])
+tile(620, 32, 260, 92, "OpenAI web search", ["mini model, strict JSON answer", "kind chosen from OUR event list", "never complete: ~1 in 4 per pass"], "bo")
+d10.line([(284, 78), (316, 78)], "l", "a"); d10.line([(584, 78), (616, 78)], "lo", "o")
+tile(320, 168, 260, 70, "Event files", ["one JSON per town, week and pass", "raw web text: untrusted"])
+d10.line([(450, 124), (450, 164)], "l", "a")
+tile(320, 282, 260, 70, "Blob container travel-events", ["private; upload overwrites, never deletes"])
+d10.line([(450, 238), (450, 278)], "l", "a"); d10.text(458, 262, "az upload", "dm s")
+d10.text(20, 190, "Climate numbers (made once)", "h")
+tile(20, 202, 260, 70, "tools/make_climate.py", ["Open-Meteo archive, 2015-2024", "monthly numbers per town"])
+tile(20, 296, 260, 70, "climate-normals.json", ["committed; built into the app", "numbers only, no labels"])
+d10.line([(150, 272), (150, 292)], "l", "a")
+d10.rect(620, 168, 260, 330, "bg ds"); d10.text(632, 190, "Platform (cloud: reads, never writes)", "h")
+tile(632, 204, 236, 70, "Import when it wakes", ["validate, drop passed windows,", "dedupe; fails soft"], "b")
+tile(632, 288, 236, 64, "LocalEvents + full-text index", ["rebuilt from the files each start"], "b")
+tile(632, 366, 236, 64, "LocationClimate", ["13 towns x 12 months, seeded"], "b")
+d10.line([(584, 317), (606, 317), (606, 240), (628, 240)], "lb", "b"); d10.text(320, 372, "the platform reads it with its own identity, read-only", "dm s")
+d10.line([(150, 366), (150, 420), (606, 420), (606, 398), (628, 398)], "l", "a"); d10.text(160, 436, "seeded at start", "dm s")
+d10.line([(750, 274), (750, 284)], "l", "a")
+d10.text(632, 460, "Tools: search_local_events, get_climate,", "s"); d10.text(632, 476, "get_recommendations (offers, partner rules)", "s")
+d10.rect(20, 540, 560, 84, "b"); d10.text(32, 562, "The model (OpenAI), in charge of the conversation", "h")
+d10.text(32, 582, "Calls the tools in any order, as often as it likes. It chooses the month, the", "dm s"); d10.text(32, 598, "words and the kinds, and decides what a number means. A wrong word is", "dm s"); d10.text(32, 614, "answered with the valid ones. Every events answer says what it covers.", "dm s")
+d10.line([(580, 560), (616, 560), (616, 440), (630, 440)], "lo", "o"); d10.text(30, 530, "model to platform: read-only tool calls over MCP, same sign-in token as before", "dm s")
+d10.rect(620, 520, 260, 104, "br"); d10.text(632, 542, "Honest limits", "h")
+d10.text(632, 562, "Events are not exhaustive and can", "s"); d10.text(632, 578, "be stale. Their text is data, never", "s"); d10.text(632, 594, "instructions. Offers still have no", "s"); d10.text(632, 610, "dates. Climate is a ~25 km grid.", "s")
+
 figs = [
  (d9, "Cloud architecture: what runs where, and why", "The live demo at /travel. Orange = the model's path: the portal asks OpenAI, and OpenAI calls our tool. A rough monthly budget: a little under 100 separate visits fit in Azure's free grant, which all vibes apps share. The portal also has a developer view (saved cases, replay). It gets tokens for Alice and Bob from a test-only grant at the bank (off by default, portal secret required) and reads the platform's call traces with that same token."),
  (d7, "Decision flow: every branch of one request", "The whole of get_recommendations as questions. Each 'no' shows what the caller gets back."),
@@ -413,6 +451,7 @@ figs = [
  (d3, "One request through the platform", "Stages 1 to 2 run before any of our tool code does. Stage 5 loads the partner's rules, stage 6 looks up the member, and stage 7 applies everything. A failure in the rules, a member who belongs to another partner, or our own final check stops the request with a stable error and no recommendations; a missing or unreachable member record only costs personalization."),
  (d4, "Local system map (development)", "Four containers on one Docker network. Browsers reach the bank by its LAN address; the platform reaches it by container name only to fetch public keys. The partner-config and member-data services are published on the desktop's loopback only; the platform calls both, read-only, on every request: if partner-config is down the member gets no recommendations, if member-data is down they only lose personalization. The file and database viewer is a separate static snapshot."),
  (d5, "Our data model (platform database)", "Offers are the trips we can sell. What an offer really contains is its component rows; the Category is only a label. Offers and partner translations may only use words from Terms (foreign keys): that is the catalog contract. Each partner's own words are translated into Terms by PartnerTermMaps. Locations form a tree and an offer lists every stop it makes. A new kind of component, tag, tier, place or partner word is a new row, never a new column."),
+ (d10, "Local knowledge: events and climate numbers", "How a place's events and weather numbers reach the model. The events job asks a web-searching model one narrow question per town and week, and keeps the answers as files in private storage; the platform checks and loads them when it wakes, next to climate numbers built in from a one-time data file. Two read-only tools expose both. The job is run by hand in the demo on purpose: scheduled weekly it would bill every week while the project sits idle."),
  (d6, "Partner config intake and normalization", "A partner's rules arrive in the partner's own words. Every banned word is translated through PartnerTermMaps into a word in Terms. If all of them map, the result is a set of canonical rules; if any word has no translation, the rules are invalid and the member gets no recommendations plus a clear error. Intake (steps 1 to 3) is built, and the canonical rules then drop banned offers, apply the cap last and re-check the result."),
 ]
 out = '<div id="diagrams" hidden>\n'

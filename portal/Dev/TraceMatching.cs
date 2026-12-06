@@ -6,6 +6,7 @@ namespace Portal.Dev;
 /// <summary>
 /// Puts each platform trace beside the model's tool call it belongs to. OpenAI gives no id we could pass through, so they are matched
 /// on content: the same filter words, or the same error code. Anything that does not match is shown separately rather than guessed.
+/// Only get_recommendations has a platform trace; the other tools are never matched (an empty search_local_events must not take an empty recommendations trace).
 /// </summary>
 public static class TraceMatching
 {
@@ -16,7 +17,7 @@ public static class TraceMatching
         foreach (var step in steps)
         {
             JsonElement? mine = null;
-            if (step.Call is { } call && left.FindIndex(t => Matches(t, call)) is var i && i >= 0) { mine = left[i]; left.RemoveAt(i); }
+            if (step.Call is { Name: "get_recommendations" } call && left.FindIndex(t => Matches(t, call)) is var i && i >= 0) { mine = left[i]; left.RemoveAt(i); }
             result.Add(new DevStep(step.Kind, step.Text, step.Call, mine));
         }
         return (result, left);

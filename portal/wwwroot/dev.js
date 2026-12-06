@@ -95,10 +95,12 @@
       add("h3", "Tool call: " + s.call.name, "x-call", step);
       add("div", "Asked: " + s.call.arguments, "x-call", step);
       if (s.call.error) add("div", "The tool returned an error; the model was told what went wrong (below).", "bad x-call", step);
-      if (s.trace) trace(s.trace, step); else add("div", "No platform trace matched this call.", "dim", step);
+      const searchesOffers = s.call.name === "get_recommendations";   // only this tool has an X-ray; the others show what was asked and what came back
+      if (s.trace) trace(s.trace, step); else if (searchesOffers) add("div", "No platform trace matched this call.", "dim", step);
+      else add("div", "This tool has no step-by-step trace; what it was asked and what it returned are shown here.", "dim x-trace", step);
       const got = fold("What the model got back", step); got.classList.add("x-call");
       add("pre", pretty(s.call.result ?? s.call.error), null, got);
-      if (live) rerun(s.call, step);
+      if (live && searchesOffers) rerun(s.call, step);
     }
     if (!turn.steps.some(s => s.kind === "tool")) add("div", "No search was made for this answer.", "dim", box);
     for (const t of turn.otherTraces) trace(t, add("div", "A platform call that could not be matched to a tool call:", "step tool", box));

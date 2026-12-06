@@ -231,6 +231,16 @@ public class HarvestTests : IDisposable
         Assert.Contains("2 passes (broad; sports)", both);
     }
 
+    [Fact]
+    public async Task Skip_existing_does_not_repeat_a_run_that_already_has_its_file()
+    {
+        var runs = HarvestJob.Plan([("Lisbon", "Portugal")], Today, new HarvestOptions { WeeksAhead = 2 });
+        Directory.CreateDirectory(_out); System.IO.File.WriteAllText(Path.Combine(_out, runs[0].FileName), "{}");
+        var w = new StringWriter();
+        var code = await HarvestCli.RunAsync(["--dry-run", "--places", "Lisbon", "--skip-existing", "--out", _out], w, null, Today);
+        Assert.Equal(0, code); Assert.Contains("1 runs already have a file", w.ToString()); Assert.Contains("1 runs: 1 places", w.ToString());
+    }
+
     [Theory]
     [InlineData("--places", "Atlantis")] [InlineData("--weeks", "0")] [InlineData("--weeks", "x")] [InlineData("--nope")] [InlineData("--focus")]
     public async Task A_bad_option_is_explained_and_nothing_runs(params string[] args)

@@ -8,6 +8,10 @@ GROUP, ENV, OWNER = "seanmchugh-hub", "vibes-env", "smchughinfo"
 # Saved test cases: a private container. The portal signs in as itself and is allowed into this container only.
 STORAGE, CASES = "vibesapistorage", "travel-cases"
 CASES_URL = f"https://{STORAGE}.blob.core.windows.net/{CASES}"
+# Local events (the weekly search job's files): a private container written from the developer's machine by tools/refresh_events.sh.
+# The platform signs in as itself and may only READ this one container.
+EVENTS = "travel-events"
+EVENTS_URL = f"https://{STORAGE}.blob.core.windows.net/{EVENTS}"
 DOMAIN = "greendesert-3e361d89.centralus.azurecontainerapps.io"
 URL = {n: f"https://vibes-travel-{n}.{DOMAIN}/" for n in ("bank", "platform", "portal")}
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,12 +29,16 @@ def container(name, image, cpu, mem, env):
     return {"name": name, "image": image, "resources": {"cpu": cpu, "memory": mem},
             "env": [{"name": k, **({"secretRef": v[1:]} if v.startswith("@") else {"value": v})} for k, v in env.items()]}
 
-def allow_cases(app):
-    """Lets the app's own identity read and write the saved-cases container, and nothing else in the storage account."""
+def allow_container(app, container, role):
+    """Lets the app's own identity into ONE container of the storage account, with the given role, and nothing else."""
     who = az("containerapp", "show", "-n", app, "-g", GROUP, "--query", "identity.principalId", "-o", "tsv")
     account = az("storage", "account", "show", "-n", STORAGE, "--query", "id", "-o", "tsv")
     az("role", "assignment", "create", "--assignee-object-id", who, "--assignee-principal-type", "ServicePrincipal",
-       "--role", "Storage Blob Data Contributor", "--scope", f"{account}/blobServices/default/containers/{CASES}", "-o", "none")
+       "--role", role, "--scope", f"{account}/blobServices/default/containers/{container}", "-o", "none")
+
+def ensure_private_container(container):
+    conn = az("storage", "account", "show-connection-string", "-n", STORAGE, "-g", GROUP, "--query", "connectionString", "-o", "tsv")   # used here only, never stored
+    az("storage", "container", "create", "-n", container, "--connection-string", conn, "--public-access", "off", "-o", "none")
 
 def main():
     wanted = sys.argv[1:] or ["bank", "platform", "portal"]
@@ -67,7 +75,8 @@ def main():
                     "Auth__Issuers__0__JwksUrl": URL["bank"] + ".well-known/jwks",
                     "PartnerConfig__BaseUrl": "http://localhost:8081/", "MemberData__BaseUrl": "http://localhost:8082/",
                     # the sidecars get a sliver of CPU, so their first answer after waking is slow
-                    "Trace__Enabled": "true", "PartnerConfig__TimeoutMs": "15000", "MemberData__TimeoutMs": "10000"}),
+                    "Trace__Enabled": "true", "PartnerConfig__TimeoutMs": "15000", "MemberData__TimeoutMs": "10000",
+                    "Events__BlobContainerUri": EVENTS_URL}),
                 # sidecars: same private network, no public address
                 container("partnerconfig", ref("partnerconfig"), 0.1, "0.2Gi", {"ASPNETCORE_URLS": "http://+:8081"}),
                 container("memberdata", ref("memberdata"), 0.1, "0.2Gi", {"ASPNETCORE_URLS": "http://+:8082"})]
@@ -83,13 +92,15 @@ def main():
                 "registries": [{"server": "ghcr.io", "username": OWNER, "passwordSecretRef": "ghcr"}],
                 "secrets": [{"name": k, "value": v} for k, v in {"ghcr": pull, **extra}.items()]},
             "template": {"revisionSuffix": "d" + tag, "containers": containers, "scale": {"minReplicas": 0, "maxReplicas": 1, "cooldownPeriod": 1800}}}}
-        if app == "portal": spec["identity"] = {"type": "SystemAssigned"}
+        if app in ("portal", "platform"): spec["identity"] = {"type": "SystemAssigned"}
+        if app == "platform": ensure_private_container(EVENTS)
         fd, path = tempfile.mkstemp(suffix=".yaml")   # holds secrets: private temp file, removed straight away (JSON is valid YAML)
         try:
             with os.fdopen(fd, "w") as f: json.dump(spec, f)
             az("containerapp", "update" if exists(name) else "create", "-n", name, "-g", GROUP, "--yaml", path, "-o", "none")
         finally: os.remove(path)
-        if app == "portal": allow_cases(name)
+        if app == "portal": allow_container(name, CASES, "Storage Blob Data Contributor")
+        if app == "platform": allow_container(name, EVENTS, "Storage Blob Data Reader")
         print("deployed", URL[app], flush=True)
 
 main()

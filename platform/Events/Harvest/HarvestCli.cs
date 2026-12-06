@@ -12,6 +12,7 @@ namespace Platform.Events.Harvest;
 ///   --focus "conventions"     a narrower search (repeat for several; replaces the broad pass unless --broad is also given)
 ///   --out folder              where the files go                            --max-usd 4   stop starting runs past this
 ///   --model / --effort        search model settings                         --dry-run     print the plan and the estimated cost, call nothing
+///   --skip-existing           do not repeat a run whose file is already in the output folder (resume after the spend limit stopped a run)
 /// The OpenAI key is read from the OPENAI_API_KEY environment variable and is never printed or stored.
 /// </summary>
 public static class HarvestCli
@@ -20,7 +21,7 @@ public static class HarvestCli
     {
         var config = new ConfigurationBuilder().AddJsonFile("appsettings.json", optional: true).AddEnvironmentVariables().Build();
         var options = config.GetSection("Events:Harvest").Get<HarvestOptions>() ?? new HarvestOptions();
-        List<string> places = [], focuses = []; var dryRun = false; var broad = false;
+        List<string> places = [], focuses = []; var dryRun = false; var broad = false; var skipExisting = false;
         try
         {
             for (var i = 0; i < args.Length; i++)
@@ -36,6 +37,7 @@ public static class HarvestCli
                     case "--max-usd": options.MaxUsdPerRun = decimal.Parse(Next(), CultureInfo.InvariantCulture); break;
                     case "--model": options.Model = Next(); break;
                     case "--effort": options.Effort = Next(); break;
+                    case "--skip-existing": skipExisting = true; break;
                     case "--dry-run": dryRun = true; break;
                     default: throw new ArgumentException($"unknown option {args[i]}");
                 }
@@ -60,6 +62,12 @@ public static class HarvestCli
 
         var day = today ?? DateOnly.FromDateTime(DateTime.UtcNow);
         var runs = HarvestJob.Plan(chosen, day, options);
+        if (skipExisting)   // resume: a run whose file is already in the output folder (same place, same window, same pass) is not paid for again
+        {
+            var have = runs.Where(r => File.Exists(Path.Combine(options.OutFolder, r.FileName))).ToList();
+            runs = runs.Except(have).ToList();
+            if (have.Count > 0) await output.WriteLineAsync($"{have.Count} runs already have a file and are skipped (--skip-existing)");
+        }
         await output.WriteLineAsync($"{runs.Count} runs: {chosen.Count} places x {options.WeeksAhead} weeks x {options.Passes.Count} passes ({string.Join("; ", options.Passes.Select(p => p ?? "broad"))}), model {options.Model}, from {day:yyyy-MM-dd}");
         await output.WriteLineAsync($"expected cost about ${runs.Count * options.ExpectedUsdPerRun:0.00} (the pilot averaged ${options.ExpectedUsdPerRun:0.00} a run; worst case about ${runs.Count * options.EstimateUsdPerRun:0.00}); the job stops starting runs past ${options.MaxUsdPerRun:0.00}; output folder {options.OutFolder}");
         if (dryRun) { await output.WriteLineAsync("dry run: nothing was searched."); return 0; }
