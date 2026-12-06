@@ -9,6 +9,7 @@ from lib import database
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 STATIC = os.path.abspath(os.path.join(ROOT, "..", "static"))
 SKIP_TABLES = {"sqlite_sequence"}
+SKIP_PREFIXES = ("LocalEventsFts",)   # the full-text index and its internal tables: machinery, not data worth showing
 
 SOURCES = {
     "bank": dict(container="mcptest-bank-1", db="/data/bank.db", out="mcptest-db.json",
@@ -44,7 +45,7 @@ def snapshot(name, cfg):
     try:
         tables = []
         for (t,) in db.execute("select name from sqlite_master where type='table' order by name"):
-            if t in SKIP_TABLES: continue
+            if t in SKIP_TABLES or t.startswith(SKIP_PREFIXES): continue
             info = db.execute(f'pragma table_info("{t}")').fetchall()   # cid, name, type, notnull, dflt, pk
             show, mask = cfg["show"].get(t, []), cfg["mask"].get(t, [])
             cols = [{"name": c[1], "type": c[2] or "", "pk": bool(c[5]),
