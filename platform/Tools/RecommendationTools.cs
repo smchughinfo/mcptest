@@ -27,7 +27,9 @@ namespace Platform.Tools;
 [McpServerToolType]
 public partial class RecommendationTools(CallerAccessor caller, IRecommendationService service, PartnerRulesLoader partnerRules, MemberContextLoader members, RequestResolver resolver, TraceStore traces, IOptions<TraceOptions> tracing, ILogger<RequestTrace> log)
 {
-    [McpServerTool(Name = "get_recommendations", ReadOnly = true)]
+    public const string Name = "get_recommendations";
+
+    [McpServerTool(Name = Name, ReadOnly = true)]
     [Description("Find travel offers for the member making this request (identified by their sign-in, never by an argument). Every argument is an optional preference that narrows the results; none can widen them, and the partner's rules always apply. Results come best match first and never exceed the partner's limit. An empty list is a normal answer: nothing matched, so tell the member plainly and consider relaxing a preference. Only present offers that appear in the result. If the result is an error, no recommendations can be given right now: say so and do not guess.")]
     public async Task<CallToolResult> GetRecommendations(
         [Description("Optional. Things every offer must contain. Values: " + ModelVocabulary.Terms + ".")] string[]? include = null,

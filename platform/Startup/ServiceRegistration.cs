@@ -64,7 +64,16 @@ public static class ServiceRegistration
             {
                 var result = await next(request, ct);
                 var db = request.Services!.GetRequiredService<PlatformDb>();
-                for (var i = 0; i < result.Tools.Count; i++) result.Tools[i] = await ModelVocabulary.FillAsync(result.Tools[i], db, ct);
+                // Every tool is named here on purpose. A new one must be given a case: we refuse rather than guess how to treat it.
+                for (var i = 0; i < result.Tools.Count; i++)
+                {
+                    var tool = result.Tools[i];
+                    result.Tools[i] = tool.Name switch
+                    {
+                        RecommendationTools.Name => await ModelVocabulary.FillAsync(tool, db, ct),
+                        _ => throw new InvalidOperationException($"Unknown tool '{tool.Name}': add it to the tool-list switch."),
+                    };
+                }
                 return result;
             }));
     }
