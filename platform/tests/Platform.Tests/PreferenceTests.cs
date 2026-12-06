@@ -16,7 +16,7 @@ public class PreferenceTests
         Tags = (tags ?? []).Select(t => new OfferTag { OfferId = id, Tag = t }).ToList(),
         Locations = stops.Select(s => new OfferLocation { OfferId = id, Location = s }).ToList(),
     };
-    private static CanonicalTerm C(string t) => new(t, "component");
+    private static CanonicalTerm C(string t) => new(t, TermKinds.Component);
     private static PartnerRules Rules(params string[] banned) => new("p", null, banned.Select(C).ToHashSet(), 1);
     private static string[] Ids(IEnumerable<Offer> catalog, ResolvedRequest request, PartnerRules? rules = null) =>
         RecommendationPipeline.Run(catalog, request, rules ?? Rules(), null).Offers.Select(o => o.Id).ToArray();
@@ -37,8 +37,8 @@ public class PreferenceTests
     [Fact] public void A_tag_can_be_included_or_avoided_like_a_component()
     {
         var offers = new[] { O("ai", 100, ["hotel"], ["all-inclusive"]), O("plain", 200, ["hotel"]) };
-        Assert.Equal(["ai"], Ids(offers, Req(include: [new("all-inclusive", "tag")])));
-        Assert.Equal(["plain"], Ids(offers, Req(avoid: [new("all-inclusive", "tag")])));
+        Assert.Equal(["ai"], Ids(offers, Req(include: [new("all-inclusive", TermKinds.Tag)])));
+        Assert.Equal(["plain"], Ids(offers, Req(avoid: [new("all-inclusive", TermKinds.Tag)])));
     }
 
     [Fact] public void Contradictory_preferences_give_an_empty_list_not_an_error()

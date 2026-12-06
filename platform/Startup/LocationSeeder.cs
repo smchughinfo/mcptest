@@ -1,13 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Platform.Data;
 using Platform.Domain;
+using static Platform.Domain.LocationKinds;
 
 namespace Platform.Startup;
 
 public static class LocationSeeder
 {
-    public const string Region = "region", Country = "country", Place = "place";
-
     /// <summary>(name, the place it sits inside, kind). Top-level regions have no parent. Must run before the catalog: offers stop at these places.
     /// Only a <c>place</c> gets climate numbers and local events; a country is too big to say what is on this week. Jamaica is an island stop used as a port, so it counts as a place.</summary>
     public static readonly (string Name, string? Parent, string Kind)[] Tree =

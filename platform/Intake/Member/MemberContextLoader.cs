@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Platform.Auth;
 using Platform.Data;
+using Platform.Domain;
 using Platform.Intake.Partner;
 using System.Text.RegularExpressions;
 
@@ -56,7 +57,7 @@ public partial class MemberContextLoader(IMemberSource source, PlatformDb db, IL
     {
         if (string.IsNullOrWhiteSpace(theirWord)) return null;
         return await db.PartnerTermMaps.AsNoTracking().Where(m => m.PartnerId == partnerId && m.PartnerTerm == theirWord)
-            .Join(db.Terms.Where(t => t.Kind == "tier"), m => m.CanonicalTerm, t => t.Term, (m, t) => t.Term).FirstOrDefaultAsync(ct);
+            .Join(db.Terms.Where(t => t.Kind == TermKinds.Tier), m => m.CanonicalTerm, t => t.Term, (m, t) => t.Term).FirstOrDefaultAsync(ct);
     }
 
     private MemberContext? Generic(CallerIdentity caller, string why, bool warn = true)

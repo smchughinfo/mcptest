@@ -35,7 +35,7 @@ public class RequestResolver(PlatformDb db)
 {
     public async Task<ResolvedRequest> ResolveAsync(RecommendationRequest raw, CancellationToken ct)
     {
-        var terms = await db.Terms.AsNoTracking().Where(t => t.Kind == "component" || t.Kind == "tag").ToListAsync(ct);
+        var terms = await db.Terms.AsNoTracking().Where(t => t.Kind == TermKinds.Component || t.Kind == TermKinds.Tag).ToListAsync(ct);
         var rows = await db.Locations.AsNoTracking().ToListAsync(ct);
         var index = new LocationIndex(rows.Select(r => (r.Name, r.Parent)));
 

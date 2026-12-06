@@ -6,13 +6,13 @@ using Microsoft.IdentityModel.Tokens;
 namespace Platform.Auth;
 
 /// <summary>
-/// DEV ONLY. Creates a throwaway RSA key pair inside the container's volume (never in the repo) and mints
-/// test tokens with it: `docker exec ... dotnet Platform.dll mint-token sub=... scope=...`.
-/// The platform itself only ever holds the PUBLIC key, exactly as it will for the bank's real keys.
+/// TEST ONLY, and only where Auth:DevKeyDir is set (the local Docker Compose copy; the cloud deployment leaves it unset, so none of this exists there).
+/// Creates a throwaway RSA key pair in the container's volume (never in the repo) and mints test tokens with it, so the no-AI test client can call the
+/// platform without the bank: `dotnet Platform.dll mint-token sub=... scope=...`. The platform itself only ever holds the PUBLIC key, exactly as it does for the bank's.
 /// </summary>
 public static class DevKeys
 {
-    /// <summary>Dana: a member of the dev partner in the member-data service. (Alice belongs to the BANK partner, so a dev token for her is a wrong-partner mismatch.)</summary>
+    /// <summary>Dana: a member of the test partner in the member-data service. (Alice belongs to the BANK partner, so a dev token for her is a wrong-partner mismatch.)</summary>
     private const string DefaultSubject = "dddddddd-dddd-dddd-dddd-dddddddddddd";
 
     public static void EnsureKeys(string dir)

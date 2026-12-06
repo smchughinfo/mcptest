@@ -141,7 +141,7 @@ public class ExclusionTests : IAsyncLifetime
     [Fact]
     public void Matching_is_by_kind_so_a_banned_component_does_not_match_a_tag_of_the_same_name()
     {
-        var banned = new HashSet<CanonicalTerm> { new("cruise", "component") };
+        var banned = new HashSet<CanonicalTerm> { new("cruise", TermKinds.Component) };
         Assert.False(OfferExclusions.IsBanned(new OfferTerms(new HashSet<string> { "hotel" }, new HashSet<string> { "cruise" }), banned));
         Assert.True(OfferExclusions.IsBanned(new OfferTerms(new HashSet<string> { "hotel", "cruise" }, new HashSet<string>()), banned));
     }

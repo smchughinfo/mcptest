@@ -1,9 +1,8 @@
 using Bank.Endpoints;
 using Bank.Startup;
 
-// Pretend bank: ASP.NET Core Identity + SQLite.
-// Step 1 only: sign-up, login, account page. Token issuing (OpenIddict) comes later,
-// when we connect this to the platform API.
+// Pretend bank: sign-up, login and an account page (ASP.NET Core Identity + SQLite), and the OAuth 2.0 / OpenID Connect
+// server (OpenIddict) that issues the signed tokens the platform checks.
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddBankServices();          // Startup/ServiceRegistration.cs

@@ -15,7 +15,7 @@ public class PortalOptions
     public int MaxMessageLength { get; set; } = 500;
     public int DeveloperCallsPerDay { get; set; } = 150;   // the developer view's own allowance, "why" questions included
 
-    // Saved cases: a private Blob container in the cloud; with no address, a local folder (development).
+    // Saved cases: a private Blob container in the cloud; with no address, a local folder.
     public string CasesContainerUrl { get; set; } = "";
     public string CasesFolder { get; set; } = Path.Combine(Path.GetTempPath(), "travel-cases");
 

@@ -45,7 +45,7 @@ public class PartnerRulesLoaderTests : IAsyncLifetime
     {
         var rules = await Loader(Raw("partner-club", 5, "cruises", "all inclusive")).LoadAsync("partner-club", default);
         Assert.Equal(5, rules.MaxRecommendations);
-        Assert.Equal(new[] { new CanonicalTerm("all-inclusive", "tag"), new CanonicalTerm("cruise", "component") }.OrderBy(t => t.Term),
+        Assert.Equal(new[] { new CanonicalTerm("all-inclusive", TermKinds.Tag), new CanonicalTerm("cruise", TermKinds.Component) }.OrderBy(t => t.Term),
                      rules.BannedTerms.OrderBy(t => t.Term));
     }
 
@@ -54,7 +54,7 @@ public class PartnerRulesLoaderTests : IAsyncLifetime
     {
         var rules = await Loader(Raw("partner-demo-bank", 3, "cruise")).LoadAsync("partner-demo-bank", default);
         Assert.Equal(3, rules.MaxRecommendations);
-        Assert.Equal(new[] { new CanonicalTerm("cruise", "component") }, rules.BannedTerms);
+        Assert.Equal(new[] { new CanonicalTerm("cruise", TermKinds.Component) }, rules.BannedTerms);
     }
 
     [Fact]

@@ -1,29 +1,24 @@
 #!/usr/bin/env python3
 """End-to-end test of bank (OAuth/OIDC server) -> platform (token validation). Plays the role of a browser + client:
-authorization code + PKCE with curl.exe (Docker's ports aren't reachable from WSL), then calls the platform's /mcp
+authorization code + PKCE with curl, then calls the platform's /mcp
 with the token the BANK issued. Exit 1 on any FAIL."""
-import base64, hashlib, html, json, os, re, secrets, subprocess, sys, urllib.parse, uuid, sqlite3
+import base64, hashlib, html, json, os, re, secrets, sys, tempfile, time, urllib.parse, uuid
+from lib import check, curl as raw_curl, database, docker, finish, logs, mcp as mcp_call, mint, up
 
 BANK, PLATFORM = "http://localhost:5080", "http://localhost:5090"
-ISSUER = os.environ.get("BANK_ISSUER", "http://192.168.0.100:5080/")
+ISSUER = os.environ.get("BANK_ISSUER", "http://localhost:5080/")
 CLIENT, REDIRECT = "test-cli", "http://127.0.0.1/callback"
 SCOPE = "openid email recommendations:read offline_access"
 ALICE = ("alice@bank.test", "alice-demo-pass1", "11111111-1111-1111-1111-111111111111")
-WIN_TMP = subprocess.check_output(["cmd.exe", "/c", "echo %TEMP%"], cwd="/mnt/c").decode().strip()
-fails = 0
-
-def check(name, ok, detail=""):
-    global fails
-    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  ({str(detail)[:200]})"))
-    fails += 0 if ok else 1
+JARS = tempfile.mkdtemp(prefix="mcptest-jars-")
 
 def curl(url, form=None, jar=None, headers=(), method=None):
-    cmd = ["curl.exe", "-s", "-i", "-m", "20"]
+    cmd = ["-i", "-m", "20"]
     if jar: cmd += ["-c", jar, "-b", jar]
     if method: cmd += ["-X", method]
     for h in headers: cmd += ["-H", h]
     for k, v in (form or {}).items(): cmd += ["--data-urlencode", f"{k}={v}"]
-    out = subprocess.run(cmd + [url], capture_output=True).stdout.decode(errors="replace")
+    out = raw_curl(*cmd, url)
     head, _, body = out.partition("\r\n\r\n")
     lines = head.split("\r\n")
     status = int(lines[0].split()[1])
@@ -31,11 +26,10 @@ def curl(url, form=None, jar=None, headers=(), method=None):
     return status, hdrs, body
 
 def new_jar():
-    return WIN_TMP + "\\mcptest-jar-" + uuid.uuid4().hex[:8] + ".txt"
+    return os.path.join(JARS, "jar-" + uuid.uuid4().hex[:8] + ".txt")
 
 def drop(jar):
-    p = subprocess.check_output(["wslpath", "-u", jar]).decode().strip()
-    if os.path.exists(p): os.remove(p)
+    if os.path.exists(jar): os.remove(jar)
 
 def pkce():
     v = secrets.token_urlsafe(48)
@@ -85,12 +79,7 @@ def jwt_parts(t):
 def mcp(tok, args=None, method="tools/call"):
     params = {"name": "get_recommendations", "arguments": args or {}} if method == "tools/call" else None
     body = {"jsonrpc": "2.0", "id": 1, "method": method, **({"params": params} if params else {})}
-    cmd = ["curl.exe", "-s", "-m", "15", "-w", "\n%{http_code}", "-X", "POST", PLATFORM + "/mcp", "-H", "Content-Type: application/json",
-           "-H", "Accept: application/json, text/event-stream", "-H", f"Authorization: Bearer {tok}", "--data-binary", "@-"]
-    out = subprocess.run(cmd, input=json.dumps(body).encode(), capture_output=True).stdout.decode()
-    text, _, code = out.rpartition("\n")
-    data = next((json.loads(l[5:]) for l in text.splitlines() if l.startswith("data:")), None)
-    return int(code), data
+    return mcp_call(PLATFORM, tok, method, params)
 
 def tool_payload(data):
     try: return json.loads(data["result"]["content"][0]["text"])
@@ -135,7 +124,7 @@ check("a preference can only narrow: including 'cruise' or asking for Greece can
 check("platform rejects the ID token used as a credential (wrong audience)", mcp(idt)[0] == 401)
 check("platform rejects the refresh token used as a credential", mcp(rt)[0] == 401)
 check("platform rejects a token CLAIMING the bank as issuer but signed with another key",
-      mcp(subprocess.check_output(["docker.exe", "exec", "mcptest-platform-1", "dotnet", "Platform.dll", "mint-token", "iss=" + ISSUER]).decode().strip())[0] == 401)
+      mcp(mint("mcptest-platform-1", iss=ISSUER))[0] == 401)
 
 # ======================= refresh (its own clean flow) =======================
 vR, chR = pkce(); cR, _, _, _ = get_code(*ALICE[:2], chR, "sR", jar=jar)
@@ -185,49 +174,37 @@ s, t4 = redeem(c4, v4)
 _, cl4 = jwt_parts(t4["access_token"]); new_sub = cl4["sub"]
 c, d = mcp(t4["access_token"])
 check("a new bank customer's token works at the platform", c == 200 and tool_payload(d) and tool_payload(d)["partner"] == "partner-demo-bank", c)
-for suffix in ("", "-wal", "-shm"):
-    subprocess.run(["docker.exe", "cp", f"mcptest-platform-1:/data/platform.db{suffix}", WIN_TMP + "\\oauth-test.db" + suffix], capture_output=True)
-wsl = subprocess.check_output(["wslpath", "-u", WIN_TMP + "\\oauth-test.db"]).decode().strip()
-db = sqlite3.connect(wsl)
+db = database("mcptest-platform-1", "/data/platform.db")
 n = db.execute("select count(*) from MemberProfiles where Issuer=? and Subject=?", (ISSUER, new_sub)).fetchone()[0]
 a = db.execute("select count(*) from MemberProfiles where Issuer=? and Subject=?", (ISSUER, ALICE[2])).fetchone()[0]
 db.close()
-for suffix in ("", "-wal", "-shm"):
-    if os.path.exists(wsl + suffix): os.remove(wsl + suffix)
 check("platform made an empty profile for the new customer, keyed by (bank issuer, sub); Alice is preloaded", n == 1 and a == 1, (n, a))
 
 # ======================= consistency and logs =======================
 s, _, body = curl(BANK + "/.well-known/openid-configuration")
 disc = json.loads(body)
 check("discovery: issuer matches the tokens' iss; PKCE is S256 only", disc["issuer"] == ISSUER == claims["iss"] and disc["code_challenge_methods_supported"] == ["S256"], disc.get("issuer"))
-logs = "".join(subprocess.run(["docker.exe", "logs", n_], capture_output=True).stdout.decode(errors="replace") + subprocess.run(["docker.exe", "logs", n_], capture_output=True).stderr.decode(errors="replace") for n_ in ("mcptest-bank-1", "mcptest-platform-1"))
 for label, secret in [("a JWT (eyJ...)", "eyJ"), ("the PKCE verifier", v), ("an authorization code", code), ("a refresh token", rt[:24]), ("an access token's signature", at.split(".")[2][:24])]:
-    where = [n_ for n_ in ("bank", "platform") if secret in "".join(subprocess.run(["docker.exe", "logs", "mcptest-" + n_ + "-1"], capture_output=True).stdout.decode(errors="replace") + subprocess.run(["docker.exe", "logs", "mcptest-" + n_ + "-1"], capture_output=True).stderr.decode(errors="replace"))]
+    where = [n_ for n_ in ("bank", "platform") if secret in logs("mcptest-" + n_ + "-1")]
     check(f"logs never contain {label}", not where, f"found in: {where}")
 for j in (jar, jar2, jar3): drop(j)
 
 # ======================= optional: what happens when the bank is down? (stops the bank container briefly) =======================
 if "--resilience" in sys.argv:
-    import time
-    def up(url, tries=40):
-        for _ in range(tries):
-            if subprocess.run(["curl.exe", "-s", "-m", "3", url + "/health"], capture_output=True).stdout.decode() == '{"status":"ok"}': return True
-            time.sleep(1)
-        return False
     vz, chz = pkce(); cz, _, jz, _ = get_code(*ALICE[:2], chz, "sz"); _, tz = redeem(cz, vz); good = tz["access_token"]; drop(jz)
     check("[resilience] baseline: bank token accepted", mcp(good)[0] == 200)
-    subprocess.run(["docker.exe", "stop", "mcptest-bank-1"], capture_output=True)
+    docker("stop", "mcptest-bank-1")
     try:
         check("[resilience] bank DOWN: platform keeps validating with its cached keys", mcp(good)[0] == 200)
-        subprocess.run(["docker.exe", "restart", "mcptest-platform-1"], capture_output=True); up(PLATFORM)
+        docker("restart", "mcptest-platform-1"); up(PLATFORM)
         check("[resilience] bank DOWN + platform restarted (no cached keys): fails CLOSED (401), never open", mcp(good)[0] == 401)
         check("[resilience] platform /health stays up while the bank is down", up(PLATFORM, 3))
     finally:
-        subprocess.run(["docker.exe", "start", "mcptest-bank-1"], capture_output=True)
+        docker("start", "mcptest-bank-1")
         up(BANK)
     ok = False
     for _ in range(20):
         if mcp(good)[0] == 200: ok = True; break
         time.sleep(1)
     check("[resilience] bank back: platform recovers by itself (no restart needed)", ok)
-sys.exit(1 if fails else 0)
+finish()

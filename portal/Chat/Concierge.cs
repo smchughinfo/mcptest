@@ -25,6 +25,11 @@ public class ConciergeException(string message) : Exception(message);
 /// </summary>
 public class Concierge(HttpClient http, IOptions<PortalOptions> options, ILogger<Concierge> log)
 {
+    /// <summary>The platform's tools, by name. The portal does not reference the platform's code: it only knows what the model is allowed to call.</summary>
+    public static readonly string[] Tools = ["get_recommendations", "search_local_events", "get_climate"];
+    /// <summary>A loop guard, not a cost control: a real conversation may look things up several times. OpenAI treats it as a limit, not an exact count.</summary>
+    private const int MaxToolCalls = 12, MaxOutputTokens = 1500;
+
     private const string Instructions =
         "You are the travel concierge on a bank's member website. You have three tools and may use them in any order, as often as the " +
         "conversation needs, with different words each time: get_recommendations finds trips this member can book; search_local_events says what " +
@@ -53,7 +58,7 @@ public class Concierge(HttpClient http, IOptions<PortalOptions> options, ILogger
         var tool = new
         {
             type = "mcp", server_label = "travel", server_url = new Uri(new Uri(o.PlatformUrl), "mcp").ToString(),
-            authorization = accessToken, require_approval = "never", allowed_tools = new[] { "get_recommendations", "search_local_events", "get_climate" },
+            authorization = accessToken, require_approval = "never", allowed_tools = Tools,
         };
         var run = await SendAsync(new
         {
@@ -61,12 +66,12 @@ public class Concierge(HttpClient http, IOptions<PortalOptions> options, ILogger
             instructions = Instructions,
             input,
             store = false,                    // OpenAI does not keep the conversation
-            max_output_tokens = 1500,
-            max_tool_calls = 12,   // a loop guard, not a cost control: a real conversation may look things up several times
+            max_output_tokens = MaxOutputTokens,
+            max_tool_calls = MaxToolCalls,
             reasoning = withSummary ? (object)new { effort = "low", summary = "auto" } : new { effort = "low" },
             tools = new[] { tool },
         }, ct);
-        return run with { Settings = "reasoning effort low" + (withSummary ? " with summary" : "") + ", at most 1500 output tokens and 12 tool calls, store=false" };
+        return run with { Settings = "reasoning effort low" + (withSummary ? " with summary" : "") + $", at most {MaxOutputTokens} output tokens and {MaxToolCalls} tool calls, store=false" };
     }
 
     /// <summary>Asks the model about its own last answer, with no tools. What it says is its account of itself, not a record.</summary>
@@ -77,7 +82,7 @@ public class Concierge(HttpClient http, IOptions<PortalOptions> options, ILogger
         input = Conversation.Input(upToThatTurn, "(Developer question, not from the member.) Why did you answer your last message that way? " +
             "Which parts came from search results, and which did not?"),
         store = false,
-        max_output_tokens = 1500,
+        max_output_tokens = MaxOutputTokens,
         reasoning = new { effort = "low" },
     }, ct);
 

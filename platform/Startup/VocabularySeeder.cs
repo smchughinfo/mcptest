@@ -6,17 +6,6 @@ namespace Platform.Startup;
 
 public static class VocabularySeeder
 {
-    /// <summary>The kinds of local event. One list: it seeds the Terms table AND is the enum the weekly search job hands to its model, so the two cannot drift.</summary>
-    public static readonly (string Term, string Description)[] EventKinds =
-    [
-        ("concert", "Live music and concerts"), ("convention", "Trade shows, expos, congresses and conferences"),
-        ("festival", "Festivals, parades and public celebrations"), ("market", "Markets, fairs and food events"),
-        ("sports", "Sports matches, races and competitions"), ("performing-arts", "Theatre, opera, ballet, dance and comedy"),
-        ("exhibition", "Museum and gallery shows, exhibitions"), ("attraction", "Sights, tours and experiences open to visitors"),
-        ("seasonal", "Seasonal happenings such as lights, snow events or whale watching"), ("nightlife", "Clubs, bars and late-night events"),
-        ("other", "Anything that fits none of the other kinds"),
-    ];
-
     /// <summary>Seeds the canonical vocabulary and each partner's translation into it. Must run before the catalog (offers reference these words).</summary>
     public static async Task SeedVocabularyAsync(this PlatformDb db)
     {
@@ -24,19 +13,19 @@ public static class VocabularySeeder
         VocabularyTerm T(string term, string kind, string description) => new() { Term = term, Kind = kind, Description = description };
         VocabularyTerm[] wanted =
         [
-            T("flight", "component", "Air travel"), T("hotel", "component", "Accommodation"), T("cruise", "component", "A sea or river voyage"),
-            T("car", "component", "Rental car"), T("activity", "component", "Tours, lift passes and similar"), T("all-inclusive", "tag", "Meals and drinks included"),
+            T("flight", TermKinds.Component, "Air travel"), T("hotel", TermKinds.Component, "Accommodation"), T("cruise", TermKinds.Component, "A sea or river voyage"),
+            T("car", TermKinds.Component, "Rental car"), T("activity", TermKinds.Component, "Tours, lift passes and similar"), T("all-inclusive", TermKinds.Tag, "Meals and drinks included"),
             // Stable, partner-style attributes only. Never weather or season words ("cold", "summer"): those change, so the model gets numbers instead (get_climate).
-            T("free-cancellation", "tag", "Can be cancelled without a fee"), T("adults-only", "tag", "Guests must be adults"), T("kids-club", "tag", "Supervised children's activities on site"),
-            // The kinds of local event (EventKinds above). Kind "event" keeps them out of the offer words: the offer filters only read component/tag.
-            ..EventKinds.Select(k => T(k.Term, "event", k.Description)),
-            T("silver", "tier", "Entry loyalty tier"), T("gold", "tier", "Middle loyalty tier"), T("platinum", "tier", "Top loyalty tier"),
+            T("free-cancellation", TermKinds.Tag, "Can be cancelled without a fee"), T("adults-only", TermKinds.Tag, "Guests must be adults"), T("kids-club", TermKinds.Tag, "Supervised children's activities on site"),
+            // The kinds of local event (Domain/Vocabulary.cs). Their own term kind keeps them out of the offer words: the offer filters only read components and tags.
+            ..EventKinds.All.Select(k => T(k.Term, TermKinds.Event, k.Description)),
+            T("silver", TermKinds.Tier, "Entry loyalty tier"), T("gold", TermKinds.Tier, "Middle loyalty tier"), T("platinum", TermKinds.Tier, "Top loyalty tier"),
         ];
         var have = (await db.Terms.Select(t => t.Term).ToListAsync()).ToHashSet();
         db.Terms.AddRange(wanted.Where(t => !have.Contains(t.Term)));
         await db.SaveChangesAsync();
 
-        // Each partner's contract: what their words mean in ours. partner-dev bans nothing, so it has no ban words.
+        // Each partner's contract: what their words mean in ours. partner-dev (the test partner) bans nothing, so it has no ban words.
         PartnerTermMap M(string partner, string theirs, string ours) => new() { PartnerId = partner, PartnerTerm = theirs, CanonicalTerm = ours };
         var maps = new[]
         {

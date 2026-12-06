@@ -1,31 +1,14 @@
 #!/usr/bin/env python3
-"""No-AI test client for the platform API. Mints dev tokens inside the container, calls /mcp with curl.exe
-(Docker's published ports aren't reachable from WSL), and checks auth + tool behavior. Exit 1 on any FAIL."""
-import base64, json, subprocess, sys, uuid, sqlite3, os
+"""No-AI test client for the platform API (the local copy from docker-compose.yml). Mints test tokens inside the container, calls /mcp,
+and checks auth, the three tools, identity, the trace and the logs. Exit 1 on any FAIL."""
+import base64, datetime, json, os, sys, tempfile, uuid
+from lib import check, curl, database, docker, finish, logs, mcp, mint as _mint, up
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5090"
 CONTAINER = "mcptest-platform-1"
-fails = 0
 
-def mint(**kv):
-    args = [f"{k}={v}" for k, v in kv.items()]
-    return subprocess.check_output(["docker.exe", "exec", CONTAINER, "dotnet", "Platform.dll", "mint-token", *args]).decode().strip()
-
-def post(body, token=None):
-    cmd = ["curl.exe", "-s", "-m", "15", "-w", "\n%{http_code}", "-X", "POST", BASE + "/mcp", "-H", "Content-Type: application/json",
-           "-H", "Accept: application/json, text/event-stream", "--data-binary", "@-"]
-    if token is not None: cmd += ["-H", f"Authorization: Bearer {token}"]
-    out = subprocess.run(cmd, input=json.dumps(body).encode(), capture_output=True).stdout.decode()
-    text, _, code = out.rpartition("\n")
-    data = None
-    for line in text.splitlines():
-        if line.startswith("data:"): data = json.loads(line[5:])
-    return int(code), data
-
-def rpc(method, params=None, token=None, id=1):
-    body = {"jsonrpc": "2.0", "id": id, "method": method}
-    if params is not None: body["params"] = params
-    return post(body, token)
+def mint(**kv): return _mint(CONTAINER, **kv)
+def rpc(method, params=None, token=None, id=1): return mcp(BASE, token, method, params)
 
 def call(args, token):
     code, data = rpc("tools/call", {"name": "get_recommendations", "arguments": args}, token)
@@ -34,15 +17,15 @@ def call(args, token):
     payload = None if res.get("isError") else json.loads(res["content"][0]["text"])
     return code, payload, res
 
-def check(name, ok, detail=""):
-    global fails
-    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  ({detail})"))
-    fails += 0 if ok else 1
-
 good = mint()
 
 # ---- fixture events: three tools need data the real weekly job would write. Today-relative dates, written into the container's events folder, then a restart (events load at start) ----
-import datetime, tempfile, time
+SAVED = tempfile.mkdtemp(prefix="mcptest-events-saved-")
+def restore_events():
+    docker("exec", CONTAINER, "sh", "-c", "rm -f /data/events/*.json")
+    docker("cp", SAVED + "/.", f"{CONTAINER}:/data/events/")
+    docker("restart", CONTAINER); up(BASE)
+
 def load_fixture_events():
     today = datetime.date.today(); d = lambda n: (today + datetime.timedelta(days=n)).isoformat()
     def item(title, kind, start, end, detail, venue="Fixture Hall"):
@@ -53,20 +36,21 @@ def load_fixture_events():
                 item("Christmas Market", "market", -5, 20, "Daily market with food stalls.")]},
              "zermatt-w1.json": {"place": "Zermatt", "weekStart": d(0), "weekEnd": d(7), "focus": None, "model": "fixture", "retrievedAt": datetime.datetime.utcnow().isoformat() + "Z", "coverageNotes": "fixture", "events": [
                 item("Matterhorn Ski Opening", "sports", 1, 3, "Opening weekend with races.")]}}
-    tmp = tempfile.mkdtemp(dir="/mnt/c/Users/Public"); subprocess.run(["docker.exe", "exec", CONTAINER, "sh", "-c", "mkdir -p /data/events && rm -f /data/events/*.json"], capture_output=True)
+    docker("exec", CONTAINER, "mkdir", "-p", "/data/events")
+    docker("cp", f"{CONTAINER}:/data/events/.", SAVED)   # the events that were loaded before this test; put back at the end
+    docker("exec", CONTAINER, "sh", "-c", "rm -f /data/events/*.json")
+    tmp = tempfile.mkdtemp()
     for name, doc in files.items():
         path = os.path.join(tmp, name); open(path, "w").write(json.dumps(doc))
-        subprocess.run(["docker.exe", "cp", subprocess.check_output(["wslpath", "-w", path]).decode().strip(), f"{CONTAINER}:/data/events/{name}"], capture_output=True)
+        docker("cp", path, f"{CONTAINER}:/data/events/{name}")
         os.remove(path)
     os.rmdir(tmp)
-    subprocess.run(["docker.exe", "restart", CONTAINER], capture_output=True)
-    for _ in range(40):
-        if subprocess.run(["curl.exe", "-s", "-m", "3", BASE + "/health"], capture_output=True).stdout.decode() == '{"status":"ok"}': return
-        time.sleep(1)
+    docker("restart", CONTAINER)
+    up(BASE)
 load_fixture_events()
 
 # ---- health + auth gate ----
-health = subprocess.run(["curl.exe", "-s", "-m", "10", BASE + "/health"], capture_output=True).stdout.decode()
+health = curl("-m", "10", BASE + "/health")
 check("health", health == '{"status":"ok"}', health)
 check("no token -> 401", rpc("tools/list")[0] == 401)
 check("garbage token -> 401", rpc("tools/list", token="not.a.jwt")[0] == 401)
@@ -177,23 +161,16 @@ check("extra memberId/bankId arguments can't change identity", (r is None) or r[
 new_sub = str(uuid.uuid4())
 c, r, _ = call({}, mint(sub=new_sub))
 check("new valid member can call", c == 200 and r is not None, str(r))
-win_tmp = subprocess.check_output(["cmd.exe", "/c", "echo %TEMP%"], cwd="/mnt/c").decode().strip()
-for suffix in ("", "-wal", "-shm"):    # WAL mode: recent writes live in the -wal file
-    subprocess.run(["docker.exe", "cp", f"{CONTAINER}:/data/platform.db{suffix}", win_tmp + "\\platform-test.db" + suffix], capture_output=True)
-wsl = subprocess.check_output(["wslpath", "-u", win_tmp + "\\platform-test.db"]).decode().strip()
-db = sqlite3.connect(wsl)
+db = database(CONTAINER, "/data/platform.db")
 n = db.execute("select count(*) from MemberProfiles where Subject=?", (new_sub,)).fetchone()[0]
 alice = db.execute("select count(*) from MemberProfiles where Issuer='https://dev-issuer.test' and Subject='11111111-1111-1111-1111-111111111111'").fetchone()[0]   # also preloaded under the bank issuer (see test_oauth.py)
 db.close()
-for suffix in ("", "-wal", "-shm"):
-    if os.path.exists(wsl + suffix): os.remove(wsl + suffix)
-check("new member got an empty profile; Alice is preloaded (dev issuer)", n == 1 and alice == 1, f"new={n} alice={alice}")
+check("new member got an empty profile; Alice is preloaded (test issuer)", n == 1 and alice == 1, f"new={n} alice={alice}")
 
 # ---- the developer trace: yours only, handed out once, and never part of the tool's reply ----
 def take(token=None):
-    cmd = ["curl.exe", "-s", "-m", "15", "-w", "\n%{http_code}", "-X", "POST", BASE + "/trace/take"]
-    if token is not None: cmd += ["-H", f"Authorization: Bearer {token}"]
-    text, _, code = subprocess.run(cmd, capture_output=True).stdout.decode().rpartition("\n")
+    extra = ["-H", f"Authorization: Bearer {token}"] if token is not None else []
+    text, _, code = curl("-m", "15", "-w", "\n%{http_code}", "-X", "POST", BASE + "/trace/take", *extra).rpartition("\n")
     return int(code), (json.loads(text) if code == "200" else None)
 
 check("trace: no token -> 401", take()[0] == 401)
@@ -208,8 +185,9 @@ check("trace: handed out only once", take(mine) == (200, []))
 check("trace: not in the tool's reply", set(reply) == {"partner", "personalized", "recommendations"}, list(reply))
 
 # ---- logs ----
-logs = subprocess.run(["docker.exe", "logs", CONTAINER], capture_output=True).stdout.decode() + subprocess.run(["docker.exe", "logs", CONTAINER], capture_output=True).stderr.decode()
-check("no tokens in logs", "eyJ" not in logs and good[-20:] not in logs)
-check("logs: the new tools log words and counts, not the model's keywords or the event text", "events " in logs and "keywords=2" in logs and "Bangerz" not in logs and "miley" not in logs.lower() and "Hannah Montana Tribute" not in logs and "climate " in logs and "month=12" in logs)
-check("logs show partner + member ref, not the raw subject", "partner=partner-dev" in logs and "11111111-1111" not in logs.split("get_recommendations")[-1])
-sys.exit(1 if fails else 0)
+restore_events()   # leave the local copy as it was: its database is what the public PlatformDB tab shows
+output = logs(CONTAINER)
+check("no tokens in logs", "eyJ" not in output and good[-20:] not in output)
+check("logs: the new tools log words and counts, not the model's keywords or the event text", "events " in output and "keywords=2" in output and "Bangerz" not in output and "miley" not in output.lower() and "Hannah Montana Tribute" not in output and "climate " in output and "month=12" in output)
+check("logs show partner + member ref, not the raw subject", "partner=partner-dev" in output and "11111111-1111" not in output.split("get_recommendations")[-1])
+finish()

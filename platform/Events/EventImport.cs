@@ -27,8 +27,8 @@ public static class EventImport
     public static async Task<ImportReport> ImportAsync(PlatformDb db, IEventFiles files, DateOnly today, ILogger log, CancellationToken ct)
     {
         await EnsureIndexAsync(db, ct);
-        var places = (await db.Locations.Where(l => l.Kind == "place").Select(l => l.Name).ToListAsync(ct)).ToDictionary(n => n, StringComparer.OrdinalIgnoreCase);
-        var kinds = (await db.Terms.Where(t => t.Kind == "event").Select(t => t.Term).ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+        var places = (await db.Locations.Where(l => l.Kind == LocationKinds.Place).Select(l => l.Name).ToListAsync(ct)).ToDictionary(n => n, StringComparer.OrdinalIgnoreCase);
+        var kinds = (await db.Terms.Where(t => t.Kind == TermKinds.Event).Select(t => t.Term).ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
 
         var runs = new List<EventRun>();
         var kept = new Dictionary<string, LocalEvent>();

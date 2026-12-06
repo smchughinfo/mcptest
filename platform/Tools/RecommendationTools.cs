@@ -10,14 +10,12 @@ using Microsoft.Extensions.Options;
 using Platform.Services;
 using Platform.Tracing;
 using System.ComponentModel;
-using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace Platform.Tools;
 
 /// <summary>
-/// The platform's ONE MCP tool. One is enough because everything else the agent might want to say (who the member is, which partner
-/// they belong to) comes from the validated token, not from arguments. There is nothing left to choose, so nothing to misuse.
+/// The platform's main MCP tool (the two local-knowledge tools are next to it, see LocalKnowledgeTools). Who the member is and which partner
+/// they belong to come from the validated token, never from arguments, so there is nothing identity-like to choose or misuse.
 ///
 /// DESIGN PRINCIPLE: code the things that must never vary (identity, bans, the cap, closed vocabularies, the final safety check) and
 /// leave language, intent, phrasing and planning to the model. The model has had the whole conversation with the member; we have one call.
@@ -25,7 +23,7 @@ namespace Platform.Tools;
 /// and we never try to out-guess the model with string matching. The model may call as often as it likes with different preferences.
 /// </summary>
 [McpServerToolType]
-public partial class RecommendationTools(CallerAccessor caller, IRecommendationService service, PartnerRulesLoader partnerRules, MemberContextLoader members, RequestResolver resolver, TraceStore traces, IOptions<TraceOptions> tracing, ILogger<RequestTrace> log)
+public class RecommendationTools(CallerAccessor caller, IRecommendationService service, PartnerRulesLoader partnerRules, MemberContextLoader members, RequestResolver resolver, TraceStore traces, IOptions<TraceOptions> tracing, ILogger<RequestTrace> log)
 {
     public const string Name = "get_recommendations";
 
@@ -38,13 +36,8 @@ public partial class RecommendationTools(CallerAccessor caller, IRecommendationS
         [Description("Optional. Maximum price per person in US dollars, as a whole number.")] int? maxPricePerPerson = null,
         CancellationToken ct = default)
     {
-        // Structural checks on untrusted input (the model may itself have been fed untrusted text). Vocabulary mistakes are handled below and TEACH.
         include ??= []; avoid ??= []; locations ??= [];
-        foreach (var (name, list) in new[] { ("include", include), ("avoid", avoid), ("locations", locations) })
-        {
-            if (list.Length > 10) throw new McpException($"At most 10 values in {name}.");
-            if (list.Any(v => v is null || !ValuePattern().IsMatch(v))) throw new McpException($"Each value in {name} must be 1-40 letters, digits, spaces, '&', '-' or apostrophes.");
-        }
+        ToolInput.CheckList("include", include); ToolInput.CheckList("avoid", avoid); ToolInput.CheckList("locations", locations);
         if (maxPricePerPerson is < 1 or > 100_000) throw new McpException("maxPricePerPerson must be between 1 and 100000.");
 
         var who = caller.Current();
@@ -59,17 +52,17 @@ public partial class RecommendationTools(CallerAccessor caller, IRecommendationS
             trace.Loaded(rules);
             var member = await members.LoadAsync(who, ct);   // refuses a member of another partner; otherwise null if personalization is unavailable
             trace.Loaded(member);
-            return Reply(await service.GetAsync(who, request, rules, member, ct, trace), isError: false);
+            return ToolInput.Reply(await service.GetAsync(who, request, rules, member, ct, trace), isError: false);
         }
         catch (RequestValueException e)
         {
             trace.Failed(e.Code, e.Message);
-            return Reply(new { error = new { code = e.Code, message = e.Message }, recommendations = Array.Empty<Recommendation>() }, isError: true);
+            return ToolInput.Reply(new { error = new { code = e.Code, message = e.Message }, recommendations = Array.Empty<Recommendation>() }, isError: true);
         }
         catch (PartnerRulesException e)
         {
             trace.Failed(e.Code, e.Detail);
-            return Reply(new { error = new { code = e.Code, message = e.Message }, recommendations = Array.Empty<Recommendation>() }, isError: true);
+            return ToolInput.Reply(new { error = new { code = e.Code, message = e.Message }, recommendations = Array.Empty<Recommendation>() }, isError: true);
         }
         finally
         {
@@ -79,11 +72,4 @@ public partial class RecommendationTools(CallerAccessor caller, IRecommendationS
             if (tracing.Value.Enabled) traces.Add(who, trace);
         }
     }
-
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    private static CallToolResult Reply(object body, bool isError) =>
-        new() { IsError = isError, Content = [new TextContentBlock { Text = JsonSerializer.Serialize(body, Json) }] };
-
-    [GeneratedRegex(@"^[A-Za-z0-9 &'\-]{1,40}$")]
-    private static partial Regex ValuePattern();
 }

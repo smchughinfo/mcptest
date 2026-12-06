@@ -79,7 +79,7 @@ public class RankingTests
     {
         var catalog = new[] { O("cr-1", "Alaska", "cruise", 500, ["cruise"]), O("h-1", "Mexico", "resort", 900) };
         var cruiseLover = Ctx("platinum", ("Alaska", "cruise"), ("Greece", "cruise"), ("Bahamas", "cruise"));
-        var banned = new PartnerRules("p", null, new HashSet<CanonicalTerm> { new("cruise", "component") }, 1);
+        var banned = new PartnerRules("p", null, new HashSet<CanonicalTerm> { new("cruise", TermKinds.Component) }, 1);
         Assert.Equal(["h-1"], Order(catalog, cruiseLover, banned));
     }
 
@@ -99,7 +99,7 @@ public class RankingTests
         for (var i = 0; i < 1000; i++)
         {
             var catalog = Enumerable.Range(0, rng.Next(0, 26)).Select(n => O($"o{n:D2}", places[rng.Next(4)], labels[rng.Next(4)], rng.Next(1, 6) * 100, components.Where(_ => rng.Next(3) == 0).ToArray())).ToList();
-            var banned = new HashSet<CanonicalTerm>(components.Where(_ => rng.Next(4) == 0).Select(c => new CanonicalTerm(c, "component")));
+            var banned = new HashSet<CanonicalTerm>(components.Where(_ => rng.Next(4) == 0).Select(c => new CanonicalTerm(c, TermKinds.Component)));
             var rules = new PartnerRules("p", rng.Next(3) == 0 ? null : rng.Next(1, 7), banned, 1);
             var member = rng.Next(4) == 0 ? null : new MemberContext(rng.Next(3) == 0 ? null : tiers[rng.Next(3)],
                 Enumerable.Range(0, rng.Next(0, 6)).Select(_ => new RecentBooking(places[rng.Next(4)].ToLowerInvariant(), labels[rng.Next(4)])).ToList());

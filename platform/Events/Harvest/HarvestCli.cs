@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net.Http.Headers;
+using Platform.Domain;
 using Platform.Startup;
 
 namespace Platform.Events.Harvest;
@@ -52,7 +53,7 @@ public static class HarvestCli
         }
 
         // every town, with the place it sits in (this is all the prompt ever says about it)
-        var all = LocationSeeder.Tree.Where(n => n.Kind == LocationSeeder.Place).Select(n => (n.Name, Region: n.Parent ?? "")).ToList();
+        var all = LocationSeeder.Tree.Where(n => n.Kind == LocationKinds.Place).Select(n => (n.Name, Region: n.Parent ?? "")).ToList();
         var chosen = places.Count == 0 ? all : places.Select(p => all.FirstOrDefault(a => string.Equals(a.Name, p, StringComparison.OrdinalIgnoreCase))).ToList();
         if (chosen.Any(c => c.Name is null))
         {

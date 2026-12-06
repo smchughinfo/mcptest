@@ -1,3 +1,4 @@
+using Platform.Domain;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using ModelContextProtocol.Protocol;
@@ -30,7 +31,7 @@ public class VocabularyDriftTests : IAsyncLifetime
     public async Task The_model_is_shown_every_component_and_tag_term_and_every_top_level_place()
     {
         var shown = (await ModelVocabulary.FillAsync(Placeholders(), _db, default)).Description!;
-        foreach (var t in await _db.Terms.Where(t => t.Kind == "component" || t.Kind == "tag").ToListAsync())
+        foreach (var t in await _db.Terms.Where(t => t.Kind == TermKinds.Component || t.Kind == TermKinds.Tag).ToListAsync())
             Assert.Contains($"{t.Term} ({t.Description.ToLowerInvariant()})", shown);
         Assert.EndsWith("Regions: Alaska, Asia, Caribbean, Europe, Mexico, USA.", shown);
         Assert.DoesNotContain("{", shown);

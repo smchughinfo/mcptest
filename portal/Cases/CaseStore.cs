@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace Portal.Cases;
 
-/// <summary>Where case documents live: a private Blob container in the cloud, a folder for local development.</summary>
+/// <summary>Where case documents live: a private Blob container in the cloud, a folder for a local run.</summary>
 public interface ICaseFiles
 {
     IAsyncEnumerable<string> ReadAllAsync(CancellationToken ct);

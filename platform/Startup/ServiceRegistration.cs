@@ -29,7 +29,8 @@ public static class ServiceRegistration
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<CallerAccessor>();
         builder.Services.AddScoped<IRecommendationService, RecommendationService>();
-        builder.Services.AddScoped<LocalKnowledgeService>();
+        builder.Services.AddScoped<EventSearch>();
+        builder.Services.AddScoped<ClimateLookup>();
 
         // Partner-config intake: the upstream is reached only through IPartnerConfigSource (read-only) and looked up on every request.
         builder.Services.Configure<PartnerConfigOptions>(builder.Configuration.GetSection("PartnerConfig"));

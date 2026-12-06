@@ -30,3 +30,11 @@ public class OfferTag
     public string OfferId { get; set; } = "";
     public string Tag { get; set; } = "";
 }
+
+/// <summary>One stop an offer makes. A cruise has several; a resort has one.</summary>
+public class OfferLocation
+{
+    public int Id { get; set; }
+    public string OfferId { get; set; } = "";
+    public string Location { get; set; } = "";
+}

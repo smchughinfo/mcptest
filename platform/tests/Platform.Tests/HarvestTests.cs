@@ -1,3 +1,4 @@
+using Platform.Domain;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -173,7 +174,7 @@ public class HarvestTests : IDisposable
         Assert.True(format["strict"]!.GetValue<bool>());
         var kinds = format["schema"]!["properties"]!["events"]!["items"]!["properties"]!["kind"]!["enum"]!.AsArray().Select(k => k!.GetValue<string>()).ToList();
         var (conn, db) = await NewDbAsync();
-        using (conn) await using (db) Assert.Equal((await db.Terms.Where(t => t.Kind == "event").Select(t => t.Term).ToListAsync()).Order(), kinds.Order());   // cannot drift from the tool's kinds
+        using (conn) await using (db) Assert.Equal((await db.Terms.Where(t => t.Kind == TermKinds.Event).Select(t => t.Term).ToListAsync()).Order(), kinds.Order());   // cannot drift from the tool's kinds
     }
 
     [Fact]
@@ -251,5 +252,5 @@ public class HarvestTests : IDisposable
 
     [Fact]
     public void The_towns_the_job_searches_are_exactly_the_towns_that_have_climate_numbers()
-        => Assert.Equal(ClimateSeeder.Read().Places.Keys.Order(), LocationSeeder.Tree.Where(n => n.Kind == LocationSeeder.Place).Select(n => n.Name).Order());
+        => Assert.Equal(ClimateSeeder.Read().Places.Keys.Order(), LocationSeeder.Tree.Where(n => n.Kind == LocationKinds.Place).Select(n => n.Name).Order());
 }

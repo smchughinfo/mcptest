@@ -3,17 +3,17 @@ using Platform.Events;
 using Platform.Startup;
 using Platform.Tracing;
 
-// Platform API: the product. MCP over HTTP, one tool, partner rules enforced in code (no LLM in the core).
-// Step 2: skeleton + stub recommendations behind real token validation.
+// Platform API: the product. MCP over HTTP with three read-only tools (offers, local events, climate numbers), a valid bank token required
+// on every call, and the partner's rules enforced in code (no LLM in the core).
 
-// Dev helper: `dotnet Platform.dll mint-token sub=... scope=...` prints a locally signed test token (see Auth/DevKeys.cs).
+// Test helper: `dotnet Platform.dll mint-token sub=... scope=...` prints a locally signed test token. Only works where Auth:DevKeyDir is set (see Auth/DevKeys.cs).
 if (args.FirstOrDefault() == "mint-token")
 {
     var cfg = new ConfigurationBuilder().AddJsonFile("appsettings.json").AddEnvironmentVariables().Build();
     return DevKeys.RunCli(args.Skip(1).ToArray(), cfg.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions());
 }
 
-// The weekly events job: `dotnet Platform.dll refresh-events [options]` (see Events/Harvest/HarvestCli.cs). Run by hand in the demo; a scheduled job in production.
+// The weekly events job: `dotnet Platform.dll refresh-events [options]` (see Events/Harvest/HarvestCli.cs). In the demo it is run by hand (tools/refresh_events.sh); in production it would be a scheduled job.
 if (args.FirstOrDefault() == "refresh-events")
     return await Platform.Events.Harvest.HarvestCli.RunAsync(args.Skip(1).ToArray(), Console.Out);
 

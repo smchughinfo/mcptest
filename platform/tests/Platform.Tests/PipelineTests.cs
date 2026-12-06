@@ -20,7 +20,7 @@ public class PipelineTests
         Tags = (tags ?? []).Select(t => new OfferTag { OfferId = id, Tag = t }).ToList(),
     };
     private static PartnerRules Rules(int? cap, params string[] bannedComponents) =>
-        new("p", cap, bannedComponents.Select(t => new CanonicalTerm(t, "component")).ToHashSet(), 1);
+        new("p", cap, bannedComponents.Select(t => new CanonicalTerm(t, TermKinds.Component)).ToHashSet(), 1);
     private static ResolvedRequest Req(int? maxPrice = null) => ResolvedRequest.None() with { MaxPricePerPerson = maxPrice };
     private static string[] Ids(PipelineResult r) => r.Offers.Select(o => o.Id).ToArray();
 
@@ -144,8 +144,8 @@ public class PipelineTests
                 o.Locations = o.Locations.GroupBy(l => l.Location).Select(g => g.First()).ToList();
                 return o;
             }).ToList();
-            var banned = new HashSet<CanonicalTerm>(components.Where(_ => rng.Next(4) == 0).Select(c => new CanonicalTerm(c, "component")));
-            if (rng.Next(5) == 0) banned.Add(new CanonicalTerm("all-inclusive", "tag"));
+            var banned = new HashSet<CanonicalTerm>(components.Where(_ => rng.Next(4) == 0).Select(c => new CanonicalTerm(c, TermKinds.Component)));
+            if (rng.Next(5) == 0) banned.Add(new CanonicalTerm("all-inclusive", TermKinds.Tag));
             int? cap = rng.Next(3) == 0 ? null : rng.Next(1, 8);
             var wantedPlaces = askable.Where(_ => rng.Next(6) == 0).ToArray();
             int? maxPrice = rng.Next(2) == 0 ? null : rng.Next(1, 6) * 100;

@@ -18,7 +18,12 @@ public static class ClimateSeeder
 
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
 
-    public static Normals Read()
+    private static readonly Lazy<Normals> Loaded = new(Load);
+
+    /// <summary>The numbers file, read once (it is part of the build and never changes while the app runs).</summary>
+    public static Normals Read() => Loaded.Value;
+
+    private static Normals Load()
     {
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("climate-normals.json")
                            ?? throw new InvalidOperationException("climate-normals.json is missing from the build");

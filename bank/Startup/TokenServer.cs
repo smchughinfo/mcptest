@@ -16,9 +16,8 @@ public static class TokenServer
     /// </summary>
     public static void AddTokenServer(this WebApplicationBuilder builder)
     {
-        // The public issuer URL, written into every token and the discovery document. It must be the address the
-        // BROWSER uses, and it must not change between the browser's view and the containers' view of the bank.
-        var issuer = builder.Configuration["Bank:Issuer"] ?? "http://localhost:5080";
+        // The public issuer URL, written into every token and the discovery document. Browsers and the platform must see the same string.
+        var issuer = builder.Configuration["Bank:Issuer"] ?? "http://localhost:5080/";
         var keyDir = builder.Configuration["Bank:KeyDir"] ?? "keys";
 
         builder.Services.AddOpenIddict()
@@ -50,7 +49,7 @@ public static class TokenServer
                  .EnableAuthorizationEndpointPassthrough()
                  .EnableTokenEndpointPassthrough()
                  .EnableEndSessionEndpointPassthrough();
-                // DEMO ONLY: plain HTTP on the LAN. In the cloud the issuer is https (TLS ends at the ingress) and the check stays on.
+                // Plain HTTP is allowed only when the issuer itself is http (a local copy). In the cloud the issuer is https (TLS ends at the ingress) and the check stays on.
                 if (!issuer.StartsWith("https://")) o.UseAspNetCore().DisableTransportSecurityRequirement();
             });
     }

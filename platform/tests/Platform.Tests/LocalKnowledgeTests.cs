@@ -19,11 +19,12 @@ public class LocalKnowledgeTests : IAsyncLifetime
 {
     private SqliteConnection _conn = null!;
     private PlatformDb _db = null!;
-    private LocalKnowledgeService _svc = null!;
+    private EventSearch _events = null!;
+    private ClimateLookup _climate = null!;
     public async Task InitializeAsync()
     {
         (_conn, _db) = await NewDbAsync();
-        _svc = new LocalKnowledgeService(_db);
+        _events = new EventSearch(_db); _climate = new ClimateLookup(_db);
         await EventImport.ImportAsync(_db, new Files(
             File("lisbon1.json", "Lisbon", "2026-12-06", "2026-12-13",
                 Item("Hannah Montana tribute night", "concert", "2026-12-08", detail: "Songs from Bangerz and Hannah Montana, plus Miley Cyrus hits."),
@@ -39,7 +40,7 @@ public class LocalKnowledgeTests : IAsyncLifetime
 
     private static EventQuery Q(string[]? places = null, string[]? kinds = null, string[]? keywords = null, string? from = null, string? to = null)
         => new(places ?? [], kinds ?? [], keywords ?? [], from, to);
-    private Task<EventSearchResult> Search(EventQuery q) => _svc.SearchEventsAsync(q, Today, default);
+    private Task<EventSearchResult> Search(EventQuery q) => _events.SearchAsync(q, Today, default);
 
     // ---- events -------------------------------------------------------------------------------------------------------------------------
 
@@ -192,7 +193,7 @@ public class LocalKnowledgeTests : IAsyncLifetime
     {
         foreach (int? bad in new int?[] { null, 0, 13, -1 })
         {
-            var e = await Assert.ThrowsAsync<RequestValueException>(() => _svc.ClimateAsync(bad, [], null, null, null, default));
+            var e = await Assert.ThrowsAsync<RequestValueException>(() => _climate.LookupAsync(bad, [], null, null, null, default));
             Assert.Equal(LocalKnowledgeErrors.MonthRequired, e.Code); Assert.Contains("1 (January) to 12 (December)", e.Message); Assert.Contains("not today's", e.Message);
         }
     }
@@ -200,7 +201,7 @@ public class LocalKnowledgeTests : IAsyncLifetime
     [Fact]
     public async Task Climate_for_named_places_returns_their_numbers_and_the_source()
     {
-        var r = await _svc.ClimateAsync(12, ["Lisbon", "Zermatt"], null, null, null, default);
+        var r = await _climate.LookupAsync(12, ["Lisbon", "Zermatt"], null, null, null, default);
         Assert.Equal(("December", 2), (r.MonthName, r.Matched));
         Assert.True(r.Places.Single(p => p.Place == "Zermatt").AvgHighC < 5);
         Assert.Contains("Open-Meteo", r.Source);
@@ -209,29 +210,29 @@ public class LocalKnowledgeTests : IAsyncLifetime
     [Fact]
     public async Task Without_a_place_the_numbers_themselves_find_the_places()
     {
-        var freezing = await _svc.ClimateAsync(12, [], null, 5, null, default);
+        var freezing = await _climate.LookupAsync(12, [], null, 5, null, default);
         Assert.Contains("Zermatt", freezing.Places.Select(p => p.Place));
         Assert.DoesNotContain("Miami", freezing.Places.Select(p => p.Place));
-        var hot = await _svc.ClimateAsync(12, [], 25, null, null, default);
+        var hot = await _climate.LookupAsync(12, [], 25, null, null, default);
         Assert.Contains("Miami", hot.Places.Select(p => p.Place)); Assert.DoesNotContain("Zermatt", hot.Places.Select(p => p.Place));
-        var drier = await _svc.ClimateAsync(7, [], 25, null, 30, default);
+        var drier = await _climate.LookupAsync(7, [], 25, null, 30, default);
         Assert.All(drier.Places, p => Assert.True(p.RainMm <= 30 && p.AvgHighC >= 25));
-        Assert.Equal(13, (await _svc.ClimateAsync(6, [], null, null, null, default)).Matched);
+        Assert.Equal(13, (await _climate.LookupAsync(6, [], null, null, null, default)).Matched);
     }
 
     [Fact]
     public async Task Climate_regions_expand_and_unknown_places_teach()
     {
-        Assert.Equal(new[] { "Juneau", "Ketchikan", "Glacier Bay" }.Order(), (await _svc.ClimateAsync(1, ["Alaska"], null, null, null, default)).Places.Select(p => p.Place).Order());
-        var e = await Assert.ThrowsAsync<RequestValueException>(() => _svc.ClimateAsync(1, ["Atlantis"], null, null, null, default));
+        Assert.Equal(new[] { "Juneau", "Ketchikan", "Glacier Bay" }.Order(), (await _climate.LookupAsync(1, ["Alaska"], null, null, null, default)).Places.Select(p => p.Place).Order());
+        var e = await Assert.ThrowsAsync<RequestValueException>(() => _climate.LookupAsync(1, ["Atlantis"], null, null, null, default));
         Assert.Equal(RequestErrors.UnknownLocation, e.Code); Assert.Contains("Towns with data:", e.Message);
-        await Assert.ThrowsAsync<RequestValueException>(() => _svc.ClimateAsync(1, [], double.NaN, null, null, default));
+        await Assert.ThrowsAsync<RequestValueException>(() => _climate.LookupAsync(1, [], double.NaN, null, null, default));
     }
 
     [Fact]
     public async Task The_answers_never_judge_a_number()
     {
-        var text = System.Text.Json.JsonSerializer.Serialize(await _svc.ClimateAsync(12, ["Zermatt"], null, null, null, default));
+        var text = System.Text.Json.JsonSerializer.Serialize(await _climate.LookupAsync(12, ["Zermatt"], null, null, null, default));
         foreach (var w in new[] { "cold", "warm", "hot", "mild", "chilly", "freezing", "pleasant", "ideal" }) Assert.DoesNotContain(w, text, StringComparison.OrdinalIgnoreCase);
     }
 

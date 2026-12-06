@@ -1,19 +1,9 @@
 #!/usr/bin/env python3
 """Data tests for the catalog in the platform DB: documents what the seeded offers are, especially the awkward ones.
 Reads a copy of platform.db (WAL-aware) from the running container. Exit 1 on any FAIL."""
-import os, sqlite3, subprocess, sys
+from lib import check, database, finish
 
-fails = 0
-def check(name, ok, detail=""):
-    global fails
-    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  ({str(detail)[:200]})"))
-    fails += 0 if ok else 1
-
-tmp = subprocess.check_output(["cmd.exe", "/c", "echo %TEMP%"], cwd="/mnt/c").decode().strip()
-for suffix in ("", "-wal", "-shm"):
-    subprocess.run(["docker.exe", "cp", f"mcptest-platform-1:/data/platform.db{suffix}", tmp + "\\catalog-test.db" + suffix], capture_output=True)
-wsl = subprocess.check_output(["wslpath", "-u", tmp + "\\catalog-test.db"]).decode().strip()
-db = sqlite3.connect(wsl)
+db = database("mcptest-platform-1", "/data/platform.db")
 offers = {r[0]: dict(name=r[1], dest=r[2], cat=r[3]) for r in db.execute("select Id, Name, Destination, Category from Offers")}
 comps, tags = {}, {}
 for oid, c in db.execute("select OfferId, ComponentType from OfferComponents"): comps.setdefault(oid, set()).add(c)
@@ -23,9 +13,6 @@ stops = {}
 for oid, loc in db.execute("select OfferId, Location from OfferLocations"): stops.setdefault(oid, set()).add(loc)
 places = dict(db.execute("select Name, Parent from Locations"))
 db.close()
-for suffix in ("", "-wal", "-shm"):
-    if os.path.exists(wsl + suffix): os.remove(wsl + suffix)
-
 check("14 offers seeded", len(offers) == 14, len(offers))
 check("every offer has at least one component", all(comps.get(o) for o in offers), [o for o in offers if not comps.get(o)])
 check("no orphaned components or tags (foreign keys hold)", not fk and set(comps) <= set(offers) and set(tags) <= set(offers), fk)
@@ -43,4 +30,4 @@ check("location tree: 30 places, 6 top-level regions, every parent exists", len(
 check("every offer stops somewhere, at real places", all(stops.get(o) and stops[o] <= set(places) for o in offers), [o for o in offers if not stops.get(o)])
 check("a cruise has several stops (cr-001 Juneau + Ketchikan); a resort has one", stops["cr-001"] == {"Juneau", "Ketchikan"} and stops["rs-001"] == {"Riviera Maya"}, (stops["cr-001"], stops["rs-001"]))
 check("Greece sits inside the Mediterranean inside Europe; Santorini inside Greece", places["Santorini"] == "Greece" and places["Greece"] == "Mediterranean" and places["Mediterranean"] == "Europe", (places["Santorini"], places["Greece"]))
-sys.exit(1 if fails else 0)
+finish()

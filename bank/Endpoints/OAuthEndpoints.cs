@@ -47,7 +47,7 @@ public static class OAuthEndpoints
                 .SetClaim(Claims.Name, user.UserName);
         identity.SetScopes(requested);
         identity.SetResources(await scopes.ListResourcesAsync(identity.GetScopes()).ToListAsync());   // -> "aud": travel-api
-        identity.SetDestinations(Destinations);
+        identity.SetDestinations(DestinationsFor);
 
         return Results.SignIn(new ClaimsPrincipal(identity), authenticationScheme: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
@@ -101,12 +101,10 @@ public static class OAuthEndpoints
     }
 
     /// <summary>Which token each claim may appear in. The access token gets only the subject; email/name go to the ID token only.</summary>
-    private static IEnumerable<string> Destinations(Claim claim) => claim.Type switch
+    private static IEnumerable<string> DestinationsFor(Claim claim) => claim.Type switch
     {
-        Claims.Subject => [Destinations_AccessToken, Destinations_IdentityToken],
-        Claims.Name or Claims.Email => [Destinations_IdentityToken],
-        _ => [Destinations_AccessToken],
+        Claims.Subject => [Destinations.AccessToken, Destinations.IdentityToken],
+        Claims.Name or Claims.Email => [Destinations.IdentityToken],
+        _ => [Destinations.AccessToken],
     };
-    private const string Destinations_AccessToken = OpenIddictConstants.Destinations.AccessToken;
-    private const string Destinations_IdentityToken = OpenIddictConstants.Destinations.IdentityToken;
 }

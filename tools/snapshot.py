@@ -5,7 +5,7 @@ import json, os, sys, datetime
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 OUT = os.path.abspath(os.path.join(ROOT, "..", "static", "mcptest-files.json"))
 SKIP_DIRS = {"bin", "obj", ".git", "node_modules", "__pycache__"}
-HIDE_TOP = {"tools", "CLAUDE.md", ".gitignore", "AI_LOG.md", "IDEAS.md"}   # plumbing: kept out of the public file browser
+HIDE_TOP = {"tools", "docs", "CLAUDE.md", ".gitignore", "AI_LOG.md", "POLISH_PLAN.md"}   # plumbing and design history: kept out of the public file browser
 SKIP_EXT = {".db", ".dll", ".exe", ".png", ".jpg", ".mp4", ".pdf", ".zip"}
 MAX = 100_000
 

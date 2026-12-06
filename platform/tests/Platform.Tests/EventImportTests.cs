@@ -1,3 +1,4 @@
+using Platform.Domain;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -204,5 +205,5 @@ public class EventImportTests : IAsyncLifetime
 
     [Fact]
     public async Task Event_kinds_in_the_database_and_in_the_harvest_schema_cannot_drift()
-        => Assert.Equal(11, await _db.Terms.CountAsync(t => t.Kind == "event"));   // the harvest enum is built from these rows (checked again when the job exists)
+        => Assert.Equal(11, await _db.Terms.CountAsync(t => t.Kind == TermKinds.Event));   // the harvest enum is built from these rows (checked again when the job exists)
 }

@@ -18,7 +18,7 @@ public static class AccountEndpoints
 
         return Page("Account", $"""
 <div class="card"><b>{Encode(user.Email)}</b><br>Checking balance: <b>$1,234.56</b> <span class="dim">(pretend)</span>
-<p class="dim">Your member id (becomes <code>sub</code> in tokens later):<br><code>{Encode(user.Id)}</code></p>{travel}</div>
+<p class="dim">Your member id (this is the <code>sub</code> in your tokens):<br><code>{Encode(user.Id)}</code></p>{travel}</div>
 <form method="post" action="/logout">{AntiforgeryField(c, af)}<button>Log out</button></form>
 """);
     }

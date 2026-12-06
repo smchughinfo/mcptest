@@ -1,45 +1,49 @@
+# A local copy of the travel platform, for running it yourself and for the test suites in tools/test_*.py.
+#   docker compose up -d --build      then      python3 tools/test_platform.py     (and the other tools/test_*.py)
+# It has four services: the pretend bank, the platform, and the two read-only upstream services the platform depends on.
+# There is no portal here (the chat needs OpenAI to reach the platform from the internet, so the chat runs in the cloud only).
+# Two things exist only in this local copy and are switched off in the cloud: a test token issuer for the platform, and a test client at the bank.
+# Ports: bank 5080, platform 5090 (MCP at /mcp), partner config 5100, member data 5110. The last two are published on 127.0.0.1 only.
 services:
   bank:
     build: ./bank
     ports: ["5080:8080"]
     environment:
-      # The public address the browser uses; written into every token as "iss". Change it if the desktop's LAN IP changes.
-      Bank__Issuer: ${BANK_ISSUER:-http://192.168.0.100:5080/}
-      Bank__KeyDir: /data/keys          # token signing key lives in the volume, never in the repo
+      # The issuer: the address written into every token as "iss". The browser and the platform must see exactly this string (trailing slash included).
+      Bank__Issuer: ${BANK_ISSUER:-http://localhost:5080/}
+      Bank__KeyDir: /data/keys          # the token signing key lives in the volume, never in the repo
     volumes: ["bank-data:/data"]
     restart: unless-stopped
   platform:
     build: ./platform
     ports: ["5090:8080"]
     environment:
-      Auth__DevKeyDir: /data/dev-keys   # dev only: throwaway signing key lives in the volume, never in the repo
       # Partner rules come from this service on the Docker network, read-only, looked up on every request (no cache).
       PartnerConfig__BaseUrl: http://partnerconfig:8080/
       # Member data: read-only, per request; if it is down the member only loses personalization.
       MemberData__BaseUrl: http://memberdata:8080/
-      Trace__Enabled: "true"            # developer X-ray: keep recent call traces in memory (POST /trace/take)
-      Events__Folder: /data/events      # local events: the weekly job's files (the cloud reads a private Blob container instead). Empty = no events loaded.
-      # Trusted issuer #1: the local test issuer. Exists only here; the cloud deployment trusts the bank alone.
+      Trace__Enabled: "true"            # keep recent call traces in memory for the X-ray (POST /trace/take)
+      Events__Folder: /data/events      # the weekly job's files (the cloud reads a private Blob container instead). Empty = no events loaded.
+      Auth__DevKeyDir: /data/dev-keys   # TEST ONLY: a throwaway signing key in the volume, so tools/ can mint tokens without the bank
+      # Trusted issuer 0, the test issuer: exists only in this local copy; the cloud deployment trusts the bank alone.
       Auth__Issuers__0__Issuer: https://dev-issuer.test
       Auth__Issuers__0__PartnerId: partner-dev
       Auth__Issuers__0__PublicKeyFile: /data/dev-keys/public.pem
-      # Trusted issuer #2: the bank. Issuer = the address browsers use (exactly as written in tokens, trailing slash included);
-      # JwksUrl = how THIS container reaches the bank's public keys on the Docker network. Partner comes from here, not from the token.
-      Auth__Issuers__1__Issuer: ${BANK_ISSUER:-http://192.168.0.100:5080/}
+      # Trusted issuer 1, the bank. Issuer = the address in its tokens; JwksUrl = how THIS container reaches the bank's public keys.
+      # The partner comes from this configuration, never from a claim in the token.
+      Auth__Issuers__1__Issuer: ${BANK_ISSUER:-http://localhost:5080/}
       Auth__Issuers__1__PartnerId: partner-demo-bank
       Auth__Issuers__1__JwksUrl: http://bank:8080/.well-known/jwks
     volumes: ["platform-data:/data"]
     restart: unless-stopped
   partnerconfig:
     build: ./partnerconfig
-    # Published on the desktop's loopback only: no firewall rule, not reachable from the LAN. The platform will reach it as partnerconfig:8080.
-    ports: ["127.0.0.1:5100:8080"]
+    ports: ["127.0.0.1:5100:8080"]      # the platform reaches it as partnerconfig:8080
     volumes: ["partnerconfig-data:/data"]
     restart: unless-stopped
   memberdata:
     build: ./memberdata
-    # Loopback only, like partner-config: no firewall rule. The platform will reach it as memberdata:8080.
-    ports: ["127.0.0.1:5110:8080"]
+    ports: ["127.0.0.1:5110:8080"]      # the platform reaches it as memberdata:8080
     volumes: ["memberdata-data:/data"]
     restart: unless-stopped
 volumes:

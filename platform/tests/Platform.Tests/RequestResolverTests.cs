@@ -29,8 +29,8 @@ public class RequestResolverTests : IAsyncLifetime
     public async Task Terms_resolve_to_our_canonical_words_with_their_kinds_ignoring_case()
     {
         var r = await Resolve(include: ["HOTEL", "all-inclusive"], avoid: [" Flight "]);
-        Assert.Equal([new CanonicalTerm("hotel", "component"), new CanonicalTerm("all-inclusive", "tag")], r.Include);
-        Assert.Equal([new CanonicalTerm("flight", "component")], r.Avoid);
+        Assert.Equal([new CanonicalTerm("hotel", TermKinds.Component), new CanonicalTerm("all-inclusive", TermKinds.Tag)], r.Include);
+        Assert.Equal([new CanonicalTerm("flight", TermKinds.Component)], r.Avoid);
     }
 
     [Fact]

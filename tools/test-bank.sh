@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Smoke tests for the bank app (run against the container on the desktop). Uses Windows curl.exe.
+# Smoke tests for the bank app (run against the local compose copy). CURL=curl.exe if the Linux curl cannot reach the containers.
 # Usage: tools/test-bank.sh [base-url]     Exit code 1 if any check fails.
 B=${1:-http://localhost:5080}; D=$(mktemp -d); cd "$D"; FAIL=0
-C(){ curl.exe -s -m 10 "$@"; }
+C(){ ${CURL:-curl} -s -m 10 "$@"; }
 tok(){ C -c $1 -b $1 $B$2 | grep -o 'name="[^"]*" value="[^"]*"' | head -1 | sed 's/name="\(.*\)" value="\(.*\)"/\1 \2/'; }
 check(){ if [ "$2" = "$3" ]; then echo "PASS $1"; else echo "FAIL $1 (got '$2', want '$3')"; FAIL=1; fi; }
 EMAIL="t$RANDOM@bank.test"

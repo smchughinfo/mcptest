@@ -1,7 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Text.Json;
-using System.Text.RegularExpressions;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -17,7 +15,7 @@ namespace Platform.Tools;
 /// Logs get words from our closed vocabulary, counts and timings. Never the model's free text, and never the events' text.
 /// </summary>
 [McpServerToolType]
-public partial class LocalKnowledgeTools(LocalKnowledgeService service, TimeProvider clock, ILogger<LocalKnowledgeTools> log)
+public class LocalKnowledgeTools(EventSearch events, ClimateLookup climate, TimeProvider clock, ILogger<LocalKnowledgeTools> log)
 {
     public const string EventsName = "search_local_events";
     public const string ClimateName = "get_climate";
@@ -33,8 +31,8 @@ public partial class LocalKnowledgeTools(LocalKnowledgeService service, TimeProv
         CancellationToken ct = default)
     {
         places ??= []; kinds ??= []; keywords ??= [];
-        CheckList(EventsName, "places", places); CheckList(EventsName, "kinds", kinds);
-        if (keywords.Length > LocalKnowledgeService.MaxKeywords) throw new McpException($"At most {LocalKnowledgeService.MaxKeywords} keywords.");
+        ToolInput.CheckList("places", places); ToolInput.CheckList("kinds", kinds);
+        if (keywords.Length > EventSearch.MaxKeywords) throw new McpException($"At most {EventSearch.MaxKeywords} keywords.");
         if (keywords.Any(k => k is null || k.Length > 80)) throw new McpException("Each keyword must be at most 80 characters.");
         if ((from?.Length ?? 0) > 20 || (to?.Length ?? 0) > 20) throw new McpException("from and to must be dates written YYYY-MM-DD.");
 
@@ -42,15 +40,15 @@ public partial class LocalKnowledgeTools(LocalKnowledgeService service, TimeProv
         var call = Guid.NewGuid().ToString("N")[..8];
         try
         {
-            var result = await service.SearchEventsAsync(new EventQuery(places, kinds, keywords, from, to), DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime), ct);
+            var result = await events.SearchAsync(new EventQuery(places, kinds, keywords, from, to), DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime), ct);
             log.LogInformation("events {Call} asked places={Places} kinds={Kinds} keywords={Keywords} from={From} to={To} matched={Matched} shown={Shown} searched={Searched} ms={Ms}",
                 call, Words(places), Words(kinds), keywords.Length, from ?? "-", to ?? "-", result.Matched, result.Shown, result.Coverage.SearchedPlaces.Count, watch.ElapsedMilliseconds);
-            return Reply(result, isError: false);
+            return ToolInput.Reply(result, isError: false);
         }
         catch (RequestValueException e)
         {
             log.LogInformation("events {Call} refused code={Code} ms={Ms}", call, e.Code, watch.ElapsedMilliseconds);
-            return Reply(new { error = new { code = e.Code, message = e.Message }, events = Array.Empty<FoundEvent>() }, isError: true);
+            return ToolInput.Reply(new { error = new { code = e.Code, message = e.Message }, events = Array.Empty<FoundEvent>() }, isError: true);
         }
     }
 
@@ -65,37 +63,23 @@ public partial class LocalKnowledgeTools(LocalKnowledgeService service, TimeProv
         CancellationToken ct = default)
     {
         places ??= [];
-        CheckList(ClimateName, "places", places);
+        ToolInput.CheckList("places", places);
         var watch = Stopwatch.StartNew();
         var call = Guid.NewGuid().ToString("N")[..8];
         try
         {
-            var result = await service.ClimateAsync(month, places, avgHighMinC, avgHighMaxC, maxRainMm, ct);
+            var result = await climate.LookupAsync(month, places, avgHighMinC, avgHighMaxC, maxRainMm, ct);
             log.LogInformation("climate {Call} asked month={Month} places={Places} limits={Limits} matched={Matched} ms={Ms}",
                 call, result.Month, Words(places), (avgHighMinC is null ? 0 : 1) + (avgHighMaxC is null ? 0 : 1) + (maxRainMm is null ? 0 : 1), result.Matched, watch.ElapsedMilliseconds);
-            return Reply(result, isError: false);
+            return ToolInput.Reply(result, isError: false);
         }
         catch (RequestValueException e)
         {
             log.LogInformation("climate {Call} refused code={Code} ms={Ms}", call, e.Code, watch.ElapsedMilliseconds);
-            return Reply(new { error = new { code = e.Code, message = e.Message }, places = Array.Empty<ClimateRow>() }, isError: true);
+            return ToolInput.Reply(new { error = new { code = e.Code, message = e.Message }, places = Array.Empty<ClimateRow>() }, isError: true);
         }
-    }
-
-    // Structural checks on untrusted input, as in get_recommendations. Vocabulary mistakes are handled in the service and TEACH.
-    private static void CheckList(string tool, string name, string[] list)
-    {
-        if (list.Length > 10) throw new McpException($"At most 10 values in {name}.");
-        if (list.Any(v => v is null || !ValuePattern().IsMatch(v))) throw new McpException($"Each value in {name} must be 1-40 letters, digits, spaces, '&', '-' or apostrophes.");
     }
 
     /// <summary>Only for closed-vocabulary words (places, kinds), which the structural check above has already limited to harmless characters.</summary>
     private static string Words(string[] items) => items.Length == 0 ? "-" : string.Join(",", items.Select(i => i.Replace(' ', '_')));
-
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    private static CallToolResult Reply(object body, bool isError) =>
-        new() { IsError = isError, Content = [new TextContentBlock { Text = JsonSerializer.Serialize(body, Json) }] };
-
-    [GeneratedRegex(@"^[A-Za-z0-9 &'\-]{1,40}$")]
-    private static partial Regex ValuePattern();
 }

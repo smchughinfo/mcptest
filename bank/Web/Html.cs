@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Antiforgery;
 
 namespace Bank.Web;
 
-/// <summary>Tiny HTML helpers. (Plain string templates for now; a proper view layer can come later.)</summary>
+/// <summary>Tiny HTML helpers: the bank's few pages are plain string templates, on purpose (nothing here needs a view engine).</summary>
 public static class Html
 {
     /// <summary>HTML-encode anything that came from a user or the database before putting it in a page.</summary>

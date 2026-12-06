@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Platform.Data;
+using Platform.Domain;
 using System.Text.Json;
 
 namespace Platform.Intake.Partner;
@@ -60,7 +61,7 @@ public class PartnerRulesLoader(IPartnerConfigSource source, PlatformDb db, ILog
                 $"partner {partnerId} has no translation for: {string.Join(", ", unmapped.Select(w => JsonSerializer.Serialize(w)))}");
 
         var banned = raw.ExcludedCategories.Select(w => byWord[w]).ToHashSet();
-        var unknownKind = banned.FirstOrDefault(t => t.Kind is not ("component" or "tag"));
+        var unknownKind = banned.FirstOrDefault(t => !TermKinds.IsOfferWord(t.Kind));
         if (unknownKind is not null) throw Invalid($"canonical term '{unknownKind.Term}' has kind '{unknownKind.Kind}', which the exclusion rules cannot apply");   // refuse, never skip
         return new PartnerRules(partnerId, raw.MaxRecommendations, banned, raw.Version!.Value);
     }

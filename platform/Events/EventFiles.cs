@@ -13,7 +13,7 @@ public record EventFile(string? Place, string? WeekStart, string? WeekEnd, strin
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 }
 
-/// <summary>Where the job's files live: a private Blob container in the cloud, a folder when developing. The platform only ever READS them.</summary>
+/// <summary>Where the job's files live: a private Blob container in the cloud, a folder in a local copy. The platform only ever READS them.</summary>
 public interface IEventFiles
 {
     IAsyncEnumerable<(string Name, string Json)> ReadAllAsync(CancellationToken ct);

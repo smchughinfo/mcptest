@@ -3,12 +3,13 @@
 Usage: python3 tools/deploy.py [bank] [platform] [portal]   (no names = all)
 Secrets are read from Azure at run time and never written into the repo. Every app scales 0..1: idle = off = free."""
 import json, os, secrets, subprocess, sys, tempfile, time
+from lib import DOCKER
 
 GROUP, ENV, OWNER = "seanmchugh-hub", "vibes-env", "smchughinfo"
 # Saved test cases: a private container. The portal signs in as itself and is allowed into this container only.
 STORAGE, CASES = "vibesapistorage", "travel-cases"
 CASES_URL = f"https://{STORAGE}.blob.core.windows.net/{CASES}"
-# Local events (the weekly search job's files): a private container written from the developer's machine by tools/refresh_events.sh.
+# Local events (the weekly search job's files): a private container written by tools/refresh_events.sh.
 # The platform signs in as itself and may only READ this one container.
 EVENTS = "travel-events"
 EVENTS_URL = f"https://{STORAGE}.blob.core.windows.net/{EVENTS}"
@@ -48,9 +49,9 @@ def main():
     for app in wanted:
         for n in images[app]:
             print("build + push", n, flush=True)
-            run("docker.exe", "build", "-q", "-t", ref(n), f"./{n}")
+            run(*DOCKER, "build", "-q", "-t", ref(n), f"./{n}")
             for attempt in (1, 2, 3):   # the registry sometimes refuses the first push of a new package
-                if subprocess.run(["docker.exe", "push", "-q", ref(n)], capture_output=True).returncode == 0: break
+                if subprocess.run([*DOCKER, "push", "-q", ref(n)], capture_output=True).returncode == 0: break
                 if attempt == 3: sys.exit(f"push failed: {n}")
                 time.sleep(10)
 

@@ -7,16 +7,16 @@ namespace Bank.Startup;
 
 public static class DatabaseSeeder
 {
-    // Alice has a fixed id so the platform's demo data can match it later.
+    // Alice and Bob have fixed ids so the platform's and the member-data service's demo data match them.
     public const string AliceId = "11111111-1111-1111-1111-111111111111";
     public const string BobId = "22222222-2222-2222-2222-222222222222";   // matches the member-data service
 
-    /// <summary>Creates the schema if needed and makes sure Alice exists.</summary>
+    /// <summary>Creates the schema if needed, the OAuth clients and scope, and the two demo members.</summary>
     public static async Task SeedDatabaseAsync(this WebApplication app)
     {
         using var scope = app.Services.CreateScope();
 
-        // Demo shortcut: create the schema directly instead of using migrations.
+        // No migrations in the demo: the schema is created if missing.
         scope.ServiceProvider.GetRequiredService<BankDb>().Database.EnsureCreated();
 
         await SeedOAuthAsync(scope.ServiceProvider, app.Configuration);
@@ -34,7 +34,7 @@ public static class DatabaseSeeder
             throw new Exception($"Seeding {email} failed: " + string.Join("; ", result.Errors.Select(e => e.Code)));
     }
 
-    /// <summary>The scope the platform requires, and a first-party test client (stands in for the portal until it exists).</summary>
+    /// <summary>The scope the platform requires, a test client for the no-AI test scripts, and the travel portal's client.</summary>
     private static async Task SeedOAuthAsync(IServiceProvider sp, IConfiguration config)
     {
         var scopes = sp.GetRequiredService<IOpenIddictScopeManager>();
@@ -47,12 +47,12 @@ public static class DatabaseSeeder
             });
 
         var apps = sp.GetRequiredService<IOpenIddictApplicationManager>();
-        // The test client is for local development only; the public deployment turns it off.
+        // The test client exists for the no-AI test scripts (Bank:TestClient); the cloud deployment turns it off.
         if (config.GetValue("Bank:TestClient", true) && await apps.FindByClientIdAsync("test-cli") is null)
             await apps.CreateAsync(new OpenIddictApplicationDescriptor
             {
                 ClientId = "test-cli",
-                DisplayName = "Test CLI (stand-in for the portal)",
+                DisplayName = "Test CLI (used by the test scripts)",
                 ClientType = ClientTypes.Public,       // no secret: PKCE is what protects the code exchange
                 ConsentType = ConsentTypes.Implicit,   // first-party: no consent screen
                 RedirectUris = { new Uri("http://127.0.0.1/callback") },

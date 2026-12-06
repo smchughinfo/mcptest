@@ -1,25 +1,14 @@
 #!/usr/bin/env python3
 """Tests for the member-data service (the read-only stand-in for the upstream member service).
-Uses curl.exe (Docker's ports aren't reachable from WSL). Exit 1 on any FAIL."""
-import json, re, subprocess, sys
+Exit 1 on any FAIL."""
+import re, sys
+from lib import check, finish, request
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5110"
 ALICE, BOB = "11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"
 DANA, CARL = "dddddddd-dddd-dddd-dddd-dddddddddddd", "cccccccc-cccc-cccc-cccc-cccccccccccc"
 TYPES = {"cruise", "city-break", "ski", "resort", "package"}
-fails = 0
-
-def req(method, path):
-    out = subprocess.run(["curl.exe", "-s", "-m", "10", "-X", method, "-w", "\n%{http_code}", BASE + path], capture_output=True).stdout.decode()
-    body, _, code = out.rpartition("\n")
-    try: data = json.loads(body)
-    except Exception: data = None
-    return int(code), data
-
-def check(name, ok, detail=""):
-    global fails
-    print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  ({str(detail)[:200]})"))
-    fails += 0 if ok else 1
+def req(method, path): return request(BASE, method, path)
 
 c, d = req("GET", "/health"); check("health", c == 200 and d == {"status": "ok"}, (c, d))
 
@@ -37,7 +26,7 @@ check("Bob: bank partner, tier Silver, 3 bookings", c == 200 and bob["partnerId"
 check("Alice and Bob really are different people with different histories", {b["destination"] for b in alice["bookings"]} != {b["destination"] for b in bob["bookings"]})
 
 c, dana = req("GET", f"/members/{DANA}")
-check("Dana: dev partner, Platinum, exactly 5 bookings", c == 200 and dana["partnerId"] == "partner-dev" and dana["tier"] == "Platinum" and len(dana["bookings"]) == 5, dana)
+check("Dana: test partner, Platinum, exactly 5 bookings", c == 200 and dana["partnerId"] == "partner-dev" and dana["tier"] == "Platinum" and len(dana["bookings"]) == 5, dana)
 c, carl = req("GET", f"/members/{CARL}")
 check("Carl: club partner, tier in the club's OWN word ('Elite'), no bookings yet (an empty list, not an error)", c == 200 and carl["partnerId"] == "partner-club" and carl["tier"] == "Elite" and carl["bookings"] == [], carl)
 
@@ -47,4 +36,4 @@ for bad in ("a" * 65, "bad%20id", "x_y", "..%2Fetc"):
 for m in ("POST", "PUT", "PATCH", "DELETE"):
     c, d = req(m, f"/members/{ALICE}"); check(f"read-only: {m} -> 405", c == 405, (c, d))
 c, again = req("GET", f"/members/{ALICE}"); check("data unchanged after the write attempts", again == alice, again)
-sys.exit(1 if fails else 0)
+finish()

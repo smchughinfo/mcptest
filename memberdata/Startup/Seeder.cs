@@ -5,7 +5,7 @@ namespace MemberData.Startup;
 
 public static class Seeder
 {
-    // The first two ids match the bank's fixed user ids, so the platform can look a member up by the token's "sub" (demo shortcut).
+    // The first two ids match the bank's fixed user ids, so the platform can look a member up by the token's "sub" (demo only).
     public const string AliceId = "11111111-1111-1111-1111-111111111111";
     public const string BobId = "22222222-2222-2222-2222-222222222222";
 
@@ -13,7 +13,7 @@ public static class Seeder
     {
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<MemberDataDb>();
-        db.Database.EnsureCreated();   // demo shortcut: no migrations
+        db.Database.EnsureCreated();   // no migrations in the demo: the schema is created if missing
         if (await db.Members.AnyAsync()) return;
 
         static BookingRow B(string destination, string start, string end, string type) =>
@@ -38,7 +38,7 @@ public static class Seeder
                 B("Hawaii", "2025-10-10", "2025-10-17", "package"),
                 B("Mexico", "2025-01-03", "2025-01-10", "resort"),
             ] },
-            // Dana (dev partner, Platinum): exactly five bookings.
+            // Dana (test partner, Platinum): exactly five bookings.
             new MemberRow { MemberId = "dddddddd-dddd-dddd-dddd-dddddddddddd", PartnerId = "partner-dev", Tier = "Platinum", Bookings =
             [
                 B("Norway",      "2026-06-20", "2026-06-28", "cruise"),

@@ -6,7 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 namespace Platform.Auth;
 
 /// <summary>
-/// Public signing keys per trusted issuer: a local PEM file (the dev issuer) or a JWKS URL (the bank).
+/// Public signing keys per trusted issuer: a local PEM file (the test issuer) or a JWKS URL (the bank).
 /// Remote key sets are fetched lazily, cached, and refreshed (rate-limited) when a token names a key we don't have,
 /// which is how the bank can rotate its signing key without us redeploying. If the bank is unreachable we keep
 /// using cached keys; with no cached keys we fail closed (no keys = no valid tokens).
@@ -20,7 +20,7 @@ public class IssuerKeys
     public IssuerKeys(IOptions<AuthOptions> options, ILogger<IssuerKeys> log)
     {
         _log = log;
-        var http = new HttpDocumentRetriever(new HttpClient { Timeout = TimeSpan.FromSeconds(5) }) { RequireHttps = false };   // demo: internal HTTP
+        var http = new HttpDocumentRetriever(new HttpClient { Timeout = TimeSpan.FromSeconds(5) }) { RequireHttps = false };   // the bank is reached over the internal network, without TLS
         foreach (var i in options.Value.Issuers)
         {
             if (i.PublicKeyFile is not null && File.Exists(i.PublicKeyFile))

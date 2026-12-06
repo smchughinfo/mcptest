@@ -1,6 +1,6 @@
 namespace Platform.Intake.Partner;
 
-/// <summary>One word of OUR vocabulary and what kind of thing it is ("component" or "tag").</summary>
+/// <summary>One word of OUR vocabulary and what kind of thing it is (a component or a tag, see TermKinds).</summary>
 public record CanonicalTerm(string Term, string Kind);
 
 /// <summary>A partner's rules after intake: our words only, already validated. Nothing downstream ever sees the partner's own words.</summary>

@@ -9,7 +9,7 @@ public record RecommendationRequest(IReadOnlyList<string> Include, IReadOnlyList
 /// <summary>Personalized = we used the member's tier and history. False means generic order (unknown member, or the member service was unavailable).</summary>
 public record RecommendationResult(string Partner, bool Personalized, IReadOnlyList<Recommendation> Recommendations);
 
-/// <summary>The platform's own record of a member, keyed by (issuer, subject) from the token.</summary>
+/// <summary>The platform's own record of a member, keyed by (issuer, subject) from the token: created empty the first time a valid member calls. Nothing reads it yet; it is where per-member platform state (saved preferences, say) would live.</summary>
 public class MemberProfile
 {
     public int Id { get; set; }

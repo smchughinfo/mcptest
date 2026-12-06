@@ -5,12 +5,12 @@ namespace PartnerConfig.Startup;
 
 public static class Seeder
 {
-    /// <summary>Creates the schema and seeds three example partners. (Demo shortcut: no migrations.)</summary>
+    /// <summary>Creates the schema and seeds three example partners. (No migrations in the demo.)</summary>
     public static async Task SeedAsync(this WebApplication app)
     {
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<PartnerConfigDb>();
-        db.Database.EnsureCreated();
+        db.Database.EnsureCreated();   // no migrations in the demo: the schema is created if missing
         if (await db.PartnerConfigs.AnyAsync()) return;
 
         var now = DateTime.UtcNow;
@@ -18,7 +18,7 @@ public static class Seeder
         db.PartnerConfigs.AddRange(
             // The partner behind the bank's tokens: shows 3 at most and never cruises.
             new PartnerConfigRow { PartnerId = "partner-demo-bank", MaxRecommendations = 3, Version = 1, UpdatedAt = now, Exclusions = [Ex("cruise")] },
-            // The partner behind the dev issuer: no cap, no exclusions.
+            // The partner behind the test issuer (local copy only): no cap, no exclusions.
             new PartnerConfigRow { PartnerId = "partner-dev", MaxRecommendations = null, Version = 1, UpdatedAt = now },
             // A third shape (no issuer yet): bigger cap, two exclusions, written in THEIR words (not ours): the platform
             // translates "cruises" and "all inclusive" into its own vocabulary using its partner translation rows.

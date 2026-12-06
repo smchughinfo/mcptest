@@ -1,3 +1,4 @@
+using Platform.Domain;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Platform.Data;
@@ -22,7 +23,7 @@ public class LocalKnowledgeSeedTests : IAsyncLifetime
     [Fact]
     public async Task Every_place_has_coordinates_and_twelve_months_and_nothing_else_has_climate()
     {
-        var places = await _db.Locations.Where(l => l.Kind == LocationSeeder.Place).ToListAsync();
+        var places = await _db.Locations.Where(l => l.Kind == LocationKinds.Place).ToListAsync();
         Assert.Equal(13, places.Count);
         foreach (var p in places)
         {
@@ -38,7 +39,7 @@ public class LocalKnowledgeSeedTests : IAsyncLifetime
     {
         var stops = await _db.OfferLocations.Select(o => o.Location).Distinct().ToListAsync();
         var kinds = await _db.Locations.ToDictionaryAsync(l => l.Name, l => l.Kind);
-        Assert.All(stops, s => Assert.Contains(kinds[s], new[] { LocationSeeder.Place, LocationSeeder.Country }));   // regions are never a stop
+        Assert.All(stops, s => Assert.Contains(kinds[s], new[] { LocationKinds.Place, LocationKinds.Country }));   // regions are never a stop
     }
 
     [Fact]
@@ -62,13 +63,13 @@ public class LocalKnowledgeSeedTests : IAsyncLifetime
     [Fact]
     public async Task Event_kinds_are_terms_of_their_own_kind_and_no_offer_uses_them()
     {
-        var kinds = await _db.Terms.Where(t => t.Kind == "event").Select(t => t.Term).ToListAsync();
+        var kinds = await _db.Terms.Where(t => t.Kind == TermKinds.Event).Select(t => t.Term).ToListAsync();
         Assert.Equal(11, kinds.Count);
         Assert.Contains("convention", kinds);
         var used = (await _db.OfferComponents.Select(c => c.ComponentType).ToListAsync()).Concat(await _db.OfferTags.Select(t => t.Tag).ToListAsync());
         Assert.Empty(used.Intersect(kinds));
         // every offer word is a component or tag term (an offer can never carry a tier or an event kind)
-        var allowed = (await _db.Terms.Where(t => t.Kind == "component" || t.Kind == "tag").Select(t => t.Term).ToListAsync()).ToHashSet();
+        var allowed = (await _db.Terms.Where(t => t.Kind == TermKinds.Component || t.Kind == TermKinds.Tag).Select(t => t.Term).ToListAsync()).ToHashSet();
         Assert.All(used, w => Assert.Contains(w, allowed));
     }
 

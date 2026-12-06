@@ -3,7 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Platform.Startup;
+using Platform.Domain;
 
 namespace Platform.Events.Harvest;
 
@@ -32,7 +32,7 @@ public class OpenAiEventSearcher(HttpClient http, HarvestOptions options) : IEve
 
     public static JsonObject Schema()
     {
-        var kinds = new JsonArray(VocabularySeeder.EventKinds.Select(k => (JsonNode)JsonValue.Create(k.Term)!).ToArray());
+        var kinds = new JsonArray(EventKinds.All.Select(k => (JsonNode)JsonValue.Create(k.Term)!).ToArray());
         JsonObject S(string type, string? description = null) { var o = new JsonObject { ["type"] = type }; if (description is not null) o["description"] = description; return o; }
         var item = new JsonObject
         {

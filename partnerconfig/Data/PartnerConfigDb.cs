@@ -6,7 +6,7 @@ namespace PartnerConfig.Data;
 public class PartnerConfigRow
 {
     public string PartnerId { get; set; } = "";
-    /// <summary>Most recommendations shown per session; null means unlimited.</summary>
+    /// <summary>Most recommendations shown per call; null means unlimited.</summary>
     public int? MaxRecommendations { get; set; }
     public int Version { get; set; }
     public DateTime UpdatedAt { get; set; }
