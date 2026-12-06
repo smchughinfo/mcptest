@@ -14,6 +14,8 @@ public class PlatformDb(DbContextOptions<PlatformDb> options) : DbContext(option
     public DbSet<Location> Locations => Set<Location>();
     public DbSet<OfferLocation> OfferLocations => Set<OfferLocation>();
     public DbSet<LocationClimate> Climate => Set<LocationClimate>();
+    public DbSet<LocalEvent> Events => Set<LocalEvent>();
+    public DbSet<EventRun> EventRuns => Set<EventRun>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -32,6 +34,10 @@ public class PlatformDb(DbContextOptions<PlatformDb> options) : DbContext(option
         b.Entity<OfferLocation>(e => { e.HasOne<Location>().WithMany().HasForeignKey(l => l.Location); e.HasIndex(l => new { l.OfferId, l.Location }).IsUnique(); });
 
         b.Entity<LocationClimate>(e => { e.ToTable("LocationClimate"); e.HasOne<Location>().WithMany().HasForeignKey(c => c.Location); e.HasIndex(c => new { c.Location, c.Month }).IsUnique(); });
+
+        // Local events: filled at start from the job's files (Events/EventImport.cs). Kind is a Terms row of kind "event", checked at import (not a foreign key: the import validates and drops, it never fails the whole load).
+        b.Entity<LocalEvent>(e => { e.ToTable("LocalEvents"); e.HasOne<Location>().WithMany().HasForeignKey(x => x.Location); e.HasIndex(x => new { x.Location, x.StartDate }); });
+        b.Entity<EventRun>(e => { e.ToTable("EventRuns"); e.HasOne<Location>().WithMany().HasForeignKey(x => x.Location); });
 
         // The canonical vocabulary: offers may only use words from it (foreign keys), and so may partner translations.
         b.Entity<VocabularyTerm>(e => { e.ToTable("Terms"); e.HasKey(t => t.Term); });

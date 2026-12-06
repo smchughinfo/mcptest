@@ -1,4 +1,5 @@
 using Platform.Auth;
+using Platform.Events;
 using Platform.Startup;
 using Platform.Tracing;
 
@@ -14,9 +15,11 @@ if (args.FirstOrDefault() == "mint-token")
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddPlatformServices();          // Startup/ServiceRegistration.cs
+builder.AddEventFiles();                // Events/EventStartup.cs
 
 var app = builder.Build();
 await app.SeedDatabaseAsync();          // Startup/DatabaseSeeder.cs
+await app.ImportEventsAsync();          // Events/EventStartup.cs (fails soft)
 
 app.WarmUpstreamsOnStart();             // Startup/WarmUp.cs
 

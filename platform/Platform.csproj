@@ -13,6 +13,8 @@
     <EmbeddedResource Include="Startup/climate-normals.json" LogicalName="climate-normals.json" />   <!-- generated once by tools/make_climate.py -->
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Azure.Identity" Version="1.*" />
+    <PackageReference Include="Azure.Storage.Blobs" Version="12.*" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.*" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.*" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
