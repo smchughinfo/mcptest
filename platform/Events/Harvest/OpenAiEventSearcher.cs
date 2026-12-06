@@ -25,6 +25,7 @@ public class OpenAiEventSearcher(HttpClient http, HarvestOptions options) : IEve
         var what = run.Focus is null ? "concerts, conventions, attractions, markets, festivals, sports, theatre and anything else a visitor might plan a trip around" : $"ONLY {run.Focus}";
         return $"See if you can find all the interesting things to do in {run.Place}, {run.Region} between {run.WeekStart:yyyy-MM-dd} and {run.WeekEnd:yyyy-MM-dd}. Include {what}. Don't miss even one. "
              + "Say plainly if a listing looks stale or unconfirmed. Write each detail as neutral facts about the event, with no advice and no second person. "
+             + "Whenever a page names performers, artists, bands, speakers, teams or genres, put those names in the detail; never write just \"live music\" when the page says more. "
              + "Return the result in the required JSON format; keep every detail you find.";
     }
 

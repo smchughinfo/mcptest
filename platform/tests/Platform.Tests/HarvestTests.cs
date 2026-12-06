@@ -149,7 +149,7 @@ public class HarvestTests : IDisposable
     [Fact]
     public async Task The_prompt_holds_only_a_place_its_region_two_dates_and_the_focus()
     {
-        Assert.Equal("See if you can find all the interesting things to do in Lisbon, Portugal between 2026-12-06 and 2026-12-12. Include concerts, conventions, attractions, markets, festivals, sports, theatre and anything else a visitor might plan a trip around. Don't miss even one. Say plainly if a listing looks stale or unconfirmed. Write each detail as neutral facts about the event, with no advice and no second person. Return the result in the required JSON format; keep every detail you find.",
+        Assert.Equal("See if you can find all the interesting things to do in Lisbon, Portugal between 2026-12-06 and 2026-12-12. Include concerts, conventions, attractions, markets, festivals, sports, theatre and anything else a visitor might plan a trip around. Don't miss even one. Say plainly if a listing looks stale or unconfirmed. Write each detail as neutral facts about the event, with no advice and no second person. Whenever a page names performers, artists, bands, speakers, teams or genres, put those names in the detail; never write just \"live music\" when the page says more. Return the result in the required JSON format; keep every detail you find.",
             OpenAiEventSearcher.BuildPrompt(Run));
         Assert.Contains("Include ONLY conventions and expos.", OpenAiEventSearcher.BuildPrompt(Run with { Focus = "conventions and expos" }));
         var handler = new Handler((_, _) => Json(Answer()));
