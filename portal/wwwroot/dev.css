@@ -32,3 +32,5 @@ ul.plain{list-style:none;padding-left:8px;margin:4px 0}ul.plain li{margin:3px 0;
 .case.gone{opacity:.65;border-style:dashed}
 .kids{margin-left:14px;border-left:3px solid #b8a48c;padding-left:8px}
 .badge{background:#a4452a;color:#fff;border-radius:4px;padding:1px 7px;font-size:.75rem}
+#sections label{margin-right:12px;cursor:pointer;white-space:nowrap}
+body.hide-trace .x-trace,body.hide-reasoning .x-reasoning,body.hide-call .x-call,body.hide-given .x-given,body.hide-usage .x-usage{display:none}

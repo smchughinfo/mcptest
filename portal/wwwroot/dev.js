@@ -21,10 +21,25 @@
   const fail = (e, parent) => add("div", e.message, "card err", parent || $("after"));
   const discard = () => !view.unsaved || confirm("This conversation has unsaved turns. Throw them away?");
 
+  // ---------- which sections show (remembered in this browser) ----------
+  const SECTIONS = { trace: "What the platform did", reasoning: "Model's reasoning", call: "Tool calls and results", given: "What the model was given", usage: "Tokens and cost" };
+  const hidden = new Set(JSON.parse(localStorage.getItem("devHidden") || "[]"));
+  for (const [key, label] of Object.entries(SECTIONS)) {
+    document.body.classList.toggle("hide-" + key, hidden.has(key));
+    const l = add("label", null, null, $("sections")), c = add("input", null, null, l);
+    c.type = "checkbox"; c.checked = !hidden.has(key);
+    c.onchange = () => {
+      c.checked ? hidden.delete(key) : hidden.add(key);
+      document.body.classList.toggle("hide-" + key, !c.checked);
+      localStorage.setItem("devHidden", JSON.stringify([...hidden]));
+    };
+    add("span", " " + label, null, l);
+  }
+
   // ---------- one turn ----------
   function trace(t, parent) {
     const box = fold("What the platform did (" + t.durationMs + " ms)", parent);
-    box.open = true;
+    box.open = true; box.classList.add("x-trace");
     const name = id => t.pipeline?.names?.[id] || id;
     const line = (text, cls) => add("div", text, cls, box);
     line("Caller: " + t.partnerId + ", member " + t.member + (!t.pipeline ? "" : t.personalized ? ", personalized" + (t.tier ? " (" + t.tier + ")" : "") : ", not personalized"), "dim");
@@ -76,21 +91,22 @@
     for (const s of turn.steps) {
       if (s.kind === "reply") { add("div", s.text, "card", box); continue; }
       const step = add("div", null, "step " + s.kind, box);
-      if (s.kind === "reasoning") { add("h3", "Model's reasoning summary", null, step); add("div", s.text.replaceAll("**", ""), null, step); continue; }
-      add("h3", "Tool call: " + s.call.name, null, step);
-      add("div", "Asked: " + s.call.arguments, null, step);
-      if (s.call.error) add("div", "The tool returned an error; the model was told what went wrong (below).", "bad", step);
+      if (s.kind === "reasoning") { step.classList.add("x-reasoning"); add("h3", "Model's reasoning summary", null, step); add("div", s.text.replaceAll("**", ""), null, step); continue; }
+      add("h3", "Tool call: " + s.call.name, "x-call", step);
+      add("div", "Asked: " + s.call.arguments, "x-call", step);
+      if (s.call.error) add("div", "The tool returned an error; the model was told what went wrong (below).", "bad x-call", step);
       if (s.trace) trace(s.trace, step); else add("div", "No platform trace matched this call.", "dim", step);
-      add("pre", pretty(s.call.result ?? s.call.error), null, fold("What the model got back", step));
+      const got = fold("What the model got back", step); got.classList.add("x-call");
+      add("pre", pretty(s.call.result ?? s.call.error), null, got);
       if (live) rerun(s.call, step);
     }
     if (!turn.steps.some(s => s.kind === "tool")) add("div", "No search was made for this answer.", "dim", box);
     for (const t of turn.otherTraces) trace(t, add("div", "A platform call that could not be matched to a tool call:", "step tool", box));
 
-    const u = turn.usage, foot = add("div", null, "meta dim", box);
+    const u = turn.usage, foot = add("div", null, "meta dim x-usage", box);
     pill("model", turn.model, foot);
     add("span", (turn.ms / 1000).toFixed(1) + " s · " + u.input + " in (" + u.cached + " cached) · " + u.output + " out (" + u.reasoning + " reasoning) · about $" + Number(turn.costUsd).toFixed(5), null, foot);
-    const given = fold("What the model was given", box); given.className = "dim";
+    const given = fold("What the model was given", box); given.className = "dim x-given";
     add("div", turn.pastTurnsSent + " earlier turn(s), searches and results included, plus this message. " + turn.settings, null, given);
     add("pre", turn.instructions, null, given);
     if (turn.toolDefinitions) add("pre", JSON.stringify(turn.toolDefinitions, null, 2), null, given);
