@@ -29,6 +29,7 @@ public static class ServiceRegistration
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<CallerAccessor>();
         builder.Services.AddScoped<IRecommendationService, RecommendationService>();
+        builder.Services.AddScoped<LocalKnowledgeService>();
 
         // Partner-config intake: the upstream is reached only through IPartnerConfigSource (read-only) and looked up on every request.
         builder.Services.Configure<PartnerConfigOptions>(builder.Configuration.GetSection("PartnerConfig"));
@@ -59,24 +60,26 @@ public static class ServiceRegistration
         builder.Services.AddMcpServer()
             .WithHttpTransport(o => o.Stateless = true)    // no sessions: every request carries its own token and stands alone
             .WithTools<RecommendationTools>()
+            .WithTools<LocalKnowledgeTools>()
             // When the model asks what tools exist, fill the current vocabulary and regions into the description (Intake/Request/ModelVocabulary.cs).
             .WithRequestFilters(filters => filters.AddListToolsFilter(next => async (request, ct) =>
             {
                 var result = await next(request, ct);
                 var db = request.Services!.GetRequiredService<PlatformDb>();
-                // Every tool is named here on purpose. A new one must be given a case: we refuse rather than guess how to treat it.
-                for (var i = 0; i < result.Tools.Count; i++)
-                {
-                    var tool = result.Tools[i];
-                    result.Tools[i] = tool.Name switch
-                    {
-                        RecommendationTools.Name => await ModelVocabulary.FillAsync(tool, db, ct),
-                        _ => throw new InvalidOperationException($"Unknown tool '{tool.Name}': add it to the tool-list switch."),
-                    };
-                }
+                // Every tool is named in FillTool on purpose (see there).
+                for (var i = 0; i < result.Tools.Count; i++) result.Tools[i] = await FillTool(result.Tools[i], db, ct);
                 return result;
             }));
     }
+
+    /// <summary>Every tool is named here on purpose. A new one must be given a case: we refuse rather than guess how to treat it.</summary>
+    public static async Task<ModelContextProtocol.Protocol.Tool> FillTool(ModelContextProtocol.Protocol.Tool tool, PlatformDb db, CancellationToken ct) => tool.Name switch
+    {
+        RecommendationTools.Name => await ModelVocabulary.FillAsync(tool, db, ct),
+        LocalKnowledgeTools.EventsName => await ModelVocabulary.FillAsync(tool, db, ct),
+        LocalKnowledgeTools.ClimateName => await ModelVocabulary.FillAsync(tool, db, ct),
+        _ => throw new InvalidOperationException($"Unknown tool '{tool.Name}': add it to the tool-list switch."),
+    };
 
     private static void AddDatabase(WebApplicationBuilder builder)
     {

@@ -41,6 +41,30 @@ def check(name, ok, detail=""):
 
 good = mint()
 
+# ---- fixture events: three tools need data the real weekly job would write. Today-relative dates, written into the container's events folder, then a restart (events load at start) ----
+import datetime, tempfile, time
+def load_fixture_events():
+    today = datetime.date.today(); d = lambda n: (today + datetime.timedelta(days=n)).isoformat()
+    def item(title, kind, start, end, detail, venue="Fixture Hall"):
+        return {"title": title, "kind": kind, "startDate": d(start), "endDate": d(end), "schedule": "19:30", "venue": venue, "detail": detail, "sourceUrl": "https://example.org/" + title.replace(" ", "-"), "confidence": "high"}
+    files = {"lisbon-w1.json": {"place": "Lisbon", "weekStart": d(0), "weekEnd": d(7), "focus": None, "model": "fixture", "retrievedAt": datetime.datetime.utcnow().isoformat() + "Z", "coverageNotes": "fixture", "events": [
+                item("Hannah Montana Tribute", "concert", 2, 2, "Songs from Bangerz and Hannah Montana, and Miley Cyrus hits."),
+                item("Lisbon Tech Expo", "convention", 3, 5, "A trade show for software companies."),
+                item("Christmas Market", "market", -5, 20, "Daily market with food stalls.")]},
+             "zermatt-w1.json": {"place": "Zermatt", "weekStart": d(0), "weekEnd": d(7), "focus": None, "model": "fixture", "retrievedAt": datetime.datetime.utcnow().isoformat() + "Z", "coverageNotes": "fixture", "events": [
+                item("Matterhorn Ski Opening", "sports", 1, 3, "Opening weekend with races.")]}}
+    tmp = tempfile.mkdtemp(dir="/mnt/c/Users/Public"); subprocess.run(["docker.exe", "exec", CONTAINER, "sh", "-c", "mkdir -p /data/events && rm -f /data/events/*.json"], capture_output=True)
+    for name, doc in files.items():
+        path = os.path.join(tmp, name); open(path, "w").write(json.dumps(doc))
+        subprocess.run(["docker.exe", "cp", subprocess.check_output(["wslpath", "-w", path]).decode().strip(), f"{CONTAINER}:/data/events/{name}"], capture_output=True)
+        os.remove(path)
+    os.rmdir(tmp)
+    subprocess.run(["docker.exe", "restart", CONTAINER], capture_output=True)
+    for _ in range(40):
+        if subprocess.run(["curl.exe", "-s", "-m", "3", BASE + "/health"], capture_output=True).stdout.decode() == '{"status":"ok"}': return
+        time.sleep(1)
+load_fixture_events()
+
 # ---- health + auth gate ----
 health = subprocess.run(["curl.exe", "-s", "-m", "10", BASE + "/health"], capture_output=True).stdout.decode()
 check("health", health == '{"status":"ok"}', health)
@@ -61,9 +85,12 @@ check("wrong scope -> 403", rpc("tools/list", token=mint(scope="something:else")
 # ---- the tool surface ----
 code, data = rpc("tools/list", token=good)
 tools = data["result"]["tools"] if data else []
-check("exactly one tool: get_recommendations", [t["name"] for t in tools] == ["get_recommendations"], str([t["name"] for t in tools]))
-props = {k.lower() for t in tools for k in t["inputSchema"].get("properties", {})}
-check("no memberId/bankId/partner arguments", not ({"memberid", "bankid", "partnerid", "partner", "member", "bank"} & props), str(props))
+check("exactly three tools: get_recommendations, search_local_events, get_climate", sorted(t["name"] for t in tools) == ["get_climate", "get_recommendations", "search_local_events"], str([t["name"] for t in tools]))
+all_props = {k.lower() for t in tools for k in t["inputSchema"].get("properties", {})}
+check("no tool has memberId/bankId/partner arguments", not ({"memberid", "bankid", "partnerid", "partner", "member", "bank"} & all_props), str(all_props))
+recs = next(t for t in tools if t["name"] == "get_recommendations")
+props = {k.lower() for k in recs["inputSchema"].get("properties", {})}
+check("every tool is read-only", all(t.get("annotations", {}).get("readOnlyHint") is True for t in tools), [t.get("annotations") for t in tools])
 
 # ---- behavior ----
 c, r, _ = call({}, good)
@@ -99,9 +126,44 @@ check("a near miss gets a 'did you mean'", e and "Did you mean: Santorini?" in e
 c, r, raw = call({"include": ["beach"]}, good); e = err(raw)
 check("unknown filter value -> an error that lists every valid value with its meaning", e and e["code"] == "UNKNOWN_FILTER_VALUE" and "cruise (a sea or river voyage)" in e["message"] and "hotel (accommodation)" in e["message"], e)
 check("...and the teaching error carries no recommendations", json.loads(raw["content"][0]["text"])["recommendations"] == [])
-desc = tools[0]["description"] + " " + " ".join(p.get("description", "") for p in tools[0]["inputSchema"]["properties"].values())
+desc = recs["description"] + " " + " ".join(p.get("description", "") for p in recs["inputSchema"]["properties"].values())
 check("the tool description shows the model the vocabulary (terms and regions)", "cruise (a sea or river voyage)" in desc and "Alaska, Asia, Caribbean, Europe, Mexico, USA" in desc, desc[:200])
 check("the arguments are exactly include, avoid, locations, maxPricePerPerson", props == {"include", "avoid", "locations", "maxpriceperperson"}, props)
+
+# ---- the two local-knowledge tools (events from the fixture files above; climate from the committed numbers) ----
+def tool(name, args, token=good):
+    code, data = rpc("tools/call", {"name": name, "arguments": args}, token)
+    if code != 200 or not data or "result" not in data: return code, None, data
+    res = data["result"]; return code, json.loads(res["content"][0]["text"]), res
+today = datetime.date.today()
+c, r, raw = tool("search_local_events", {})
+check("events: no arguments -> everything running, with coverage and the not-exhaustive note", c == 200 and r["matched"] == 4 and r["coverage"]["searchedPlaces"] == ["Lisbon", "Zermatt"] and "not exhaustive" in r["coverage"]["note"] and r["coverage"]["refreshedAt"], str(r)[:300])
+c, r, raw = tool("search_local_events", {"keywords": ["miley cyrus", "bangerz"], "places": ["Europe"]})
+check("events: keywords are any-of and a region expands to its towns", [e["title"] for e in r["events"]] == ["Hannah Montana Tribute"], str(r)[:300])
+c, r, raw = tool("search_local_events", {"kinds": ["convention"], "places": ["Lisbon"]})
+check("events: kinds narrow", [e["title"] for e in r["events"]] == ["Lisbon Tech Expo"], str(r)[:300])
+c, r, raw = tool("search_local_events", {"kinds": ["expo"]})
+check("events: an unknown kind teaches the valid ones", raw["isError"] and "convention (trade shows, expos" in json.loads(raw["content"][0]["text"])["error"]["message"], str(raw)[:300])
+c, r, raw = tool("search_local_events", {"places": ["Lisbonn"]})
+check("events: an unknown place teaches (did you mean, towns with data)", raw["isError"] and "Did you mean: Lisbon" in json.loads(raw["content"][0]["text"])["error"]["message"], str(raw)[:300])
+c, r, raw = tool("search_local_events", {"from": "next tuesday"})
+check("events: a bad date teaches the format", raw["isError"] and "YYYY-MM-DD" in json.loads(raw["content"][0]["text"])["error"]["message"], str(raw)[:300])
+c, r, raw = tool("search_local_events", {"keywords": ["\" OR 1=1 --", "title:*"]})
+check("events: search syntax typed as a keyword is only words", c == 200 and not raw.get("isError"), str(raw)[:300])
+ev = next(t for t in tools if t["name"] == "search_local_events")
+evdesc = ev["description"] + " " + " ".join(p.get("description", "") for p in ev["inputSchema"]["properties"].values())
+check("events: the description shows the kinds and the towns with data, and says it is not exhaustive", "convention (trade shows, expos" in evdesc and "Lisbon, Zermatt" in evdesc and "NOT exhaustive" in evdesc and "{" not in evdesc, evdesc[:300])
+c, r, raw = tool("get_climate", {})
+check("climate: a missing month teaches", raw["isError"] and json.loads(raw["content"][0]["text"])["error"]["code"] == "MONTH_REQUIRED", str(raw)[:300])
+c, r, raw = tool("get_climate", {"month": 12, "places": ["Zermatt", "Miami"]})
+rows = {p["place"]: p for p in r["places"]} if r else {}
+check("climate: numbers for named places (Zermatt's December high is below 5, Miami's above 20)", rows.get("Zermatt", {}).get("avgHighC", 99) < 5 and rows.get("Miami", {}).get("avgHighC", 0) > 20 and "Open-Meteo" in r["source"], str(r)[:300])
+c, r, raw = tool("get_climate", {"month": 12, "avgHighMaxC": 5})
+check("climate: numeric limits find places (December highs of at most 5)", r and {p["place"] for p in r["places"]} >= {"Zermatt"} and "Miami" not in {p["place"] for p in r["places"]}, str(r)[:300])
+cl = next(t for t in tools if t["name"] == "get_climate")
+check("climate: the description says the month is required and no weather labels appear in arguments", "REQUIRED" in cl["description"] and not any(w in " ".join(cl["inputSchema"]["properties"]).lower() for w in ("cold", "warm", "hot")), cl["description"][:200])
+c, r, raw = tool("search_local_events", {}, mint(scope="something:else"))
+check("the new tools need the same scope (wrong scope -> 403)", c == 403, c)
 
 # ---- untrusted input ----
 for name, args in [("11 include values", {"include": ["hotel"] * 11}), ("a value with markup", {"avoid": ["<script>"]}),
@@ -148,5 +210,6 @@ check("trace: not in the tool's reply", set(reply) == {"partner", "personalized"
 # ---- logs ----
 logs = subprocess.run(["docker.exe", "logs", CONTAINER], capture_output=True).stdout.decode() + subprocess.run(["docker.exe", "logs", CONTAINER], capture_output=True).stderr.decode()
 check("no tokens in logs", "eyJ" not in logs and good[-20:] not in logs)
+check("logs: the new tools log words and counts, not the model's keywords or the event text", "events " in logs and "keywords=2" in logs and "Bangerz" not in logs and "miley" not in logs.lower() and "Hannah Montana Tribute" not in logs and "climate " in logs and "month=12" in logs)
 check("logs show partner + member ref, not the raw subject", "partner=partner-dev" in logs and "11111111-1111" not in logs.split("get_recommendations")[-1])
 sys.exit(1 if fails else 0)
