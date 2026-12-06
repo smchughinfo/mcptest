@@ -229,7 +229,7 @@
     lock(true);
     const pending = add("div", null, null, $("after"));
     add("div", message, "card me", pending);
-    add("div", "Thinking… (the first answer can take a while if things were asleep)", "dim", pending);
+    add("div", "Thinking… (the first answer can take up to two minutes if things were asleep)", "dim", pending);
     let problem = null;
     try { await api("chat", { member, message, model: model() }); view = await api("conversation?member=" + member); }
     catch (e) { problem = e; }

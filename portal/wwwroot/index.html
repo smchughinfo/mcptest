@@ -77,7 +77,7 @@ fetch("/me").then(r => r.json()).then(me => {
 
 async function send(message) {
   add("div", message, "card me");
-  const wait = add("div", "Thinking… (the first answer can take a while if things were asleep)", "dim");
+  const wait = add("div", "Thinking… (the first answer can take up to two minutes if things were asleep)", "dim");
   $("ask").querySelector("button").disabled = true;
   try {
     const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message }) });
