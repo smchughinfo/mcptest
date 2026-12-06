@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Generates the four inline-SVG diagrams for the /mcptest Diagrams tab and writes them into static/mcptest.html
+"""Generates the inline-SVG diagrams for the /mcptest Diagrams tab and writes them into static/mcptest.html
 (between the '<div id="diagrams" hidden>' block and '<div id="files" hidden>'). Edit coordinates/text here, run
-`python3 tools/diagrams.py`, then publish. Styles for the SVG classes live in the page's CSS (all scoped to .dg)."""
+`python3 tools/diagrams.py` (then tools/check_diagrams.py), then publish. Styles for the SVG classes live in the page's CSS (all scoped to .dg)."""
 import html, os
 BLUE, GREEN, ORANGE, RED = "#6aa9ff", "#4caf70", "#e0a04a", "#e07a7a"
 def esc(s): return html.escape(s, quote=False)
@@ -32,7 +32,7 @@ COL = {"o": ("lo", ORANGE), "g": ("lg", GREEN), "b": ("lb", BLUE), "r": ("lr", R
 
 # ============ 1. OAuth code + PKCE sequence ============
 d1 = Svg("p1", 900, 100, "Sequence of the OAuth authorization code flow with PKCE between browser, client app, bank and platform API, in four explained steps")
-lanes = [("Browser", "the user", 110), ("Client app", "test CLI now, portal later", 330), ("Bank", "OpenIddict server", 570), ("Platform API", "MCP + token check", 790)]
+lanes = [("Browser", "the user", 110), ("Client app", "the portal (or a test client)", 330), ("Bank", "OpenIddict server", 570), ("Platform API", "MCP + token check", 790)]
 X = {n: x for n, _, x in lanes}
 cur = [66]          # running y position
 body = Svg("p1", 900, 100, "")    # shapes are collected here (same marker ids as d1), then placed after the lifelines
@@ -85,7 +85,7 @@ banner(4, "Receive the tokens",
 arrow("4a", "Bank", "Client app", "200: three tokens", ["access token: JWT, 10 min, aud = travel-api", "ID token (who logged in) · refresh token (1 day)"], "g")
 banner(None, "After the four steps: use the access token",
        ["The client calls the platform with it. The platform does not call the bank: it checks the signature against the bank's",
-        "public key, fetched earlier and cached (see the system map)."], "b")
+        "public key, fetched earlier and cached (see the cloud map)."], "b")
 arrow("5a", "Client app", "Platform API", "POST /mcp", ["Authorization: Bearer <access token>", "sent as a header, never in a URL"], "b")
 note("Platform API", ["checks signature, iss, aud, exp, scope", "partner from our config · member = (iss, sub)"], 300, left=590)
 arrow("5b", "Platform API", "Client app", "recommendations", ["JSON result for this member, under this partner's rules"], "b", True)
@@ -109,10 +109,10 @@ rows = [("Session cookie", "HttpOnly · ends with the browser", "cookie header",
         ("Refresh token", "opaque · 1 day", "refresh grant", "r", "✗ 401", "not meant for the API"),
         ("ID token (JWT)", "5 min · aud = the client app", "who logged in", "r", "✗ 401", "aud is the client's"),
         ("Access token (JWT)", "10 min · aud = travel-api", "Bearer header", "g", "✓ accepted", "bank-signed, right aud"),
-        ("Dev token (JWT)", "10 min · test helper only", "Bearer header", "g", "✓ accepted", "dev issuer only")]
+        ("Test token (JWT)", "10 min · test helper only", "Bearer header", "g", "✓ accepted", "local copy only")]
 y0, pitch = 40, 64
 d2.rect(20, y0, 130, 4 * pitch + 48, "ba"); d2.text(85, y0 + 130, "Bank", "h", "middle"); d2.text(85, y0 + 148, "OpenIddict +", "dm s", "middle"); d2.text(85, y0 + 163, "Identity", "dm s", "middle")
-d2.rect(20, y0 + 5 * pitch, 130, 48, "bo"); d2.text(85, y0 + 5 * pitch + 21, "mint-token", "h", "middle"); d2.text(85, y0 + 5 * pitch + 38, "in the platform", "dm s", "middle")
+d2.rect(20, y0 + 5 * pitch, 130, 48, "bo"); d2.text(85, y0 + 5 * pitch + 21, "mint-token", "h", "middle"); d2.text(85, y0 + 5 * pitch + 38, "local copy only", "dm s", "middle")
 d2.rect(520, y0, 170, 2 * pitch + 48, "b");           d2.text(605, y0 + 82, "Bank", "h", "middle");         d2.text(605, y0 + 100, "pages + token endpoint", "dm s", "middle")
 d2.rect(520, y0 + 3 * pitch, 170, 48, "b");           d2.text(605, y0 + 3 * pitch + 21, "Client app", "h", "middle"); d2.text(605, y0 + 3 * pitch + 38, "portal / test CLI", "dm s", "middle")
 d2.rect(520, y0 + 4 * pitch, 170, pitch + 48, "ba");   d2.text(605, y0 + 4 * pitch + 55, "Platform API", "h", "middle"); d2.text(605, y0 + 4 * pitch + 73, "/mcp", "dm s", "middle")
@@ -126,7 +126,7 @@ for i, (name, sub, via, v, vt, vd) in enumerate(rows):
     d2.rect(715, y, 165, 48, cls); d2.text(727, y + 21, vt, "h"); d2.text(727, y + 38, vd, "dm s")
 
 # ============ 3. A request through the platform ============
-d3 = Svg("p3", 900, 800, "Pipeline a request to the platform's /mcp endpoint passes through, with the points where it is rejected or fails closed")
+d3 = Svg("p3", 900, 890, "Pipeline a request to the platform's /mcp endpoint passes through, with the points where it is rejected or fails closed")
 def stage(y, n, title, detail, file, h=62):
     d3.rect(20, y, 520, h, "b"); d3.badge(44, y + 31, n)
     d3.text(66, y + 27, title, "h"); d3.text(66, y + 46, detail, "dm s")
@@ -134,7 +134,7 @@ def stage(y, n, title, detail, file, h=62):
 d3.rect(20, 14, 520, 40, "ba"); d3.text(40, 38, "POST /mcp  ·  Authorization: Bearer <access token>", "h")
 stage(84, 1, "Validate the token (JwtBearer)", "signature · issuer · audience · expiry · RS256 only", "ServiceRegistration.cs")
 stage(176, 2, "Check the scope (authorization policy)", "scope claim contains recommendations:read", "ServiceRegistration.cs")
-stage(268, 3, "The tool receives the call (stateless MCP)", "known words only (an unknown one is an error that lists the valid ones)", "RecommendationTools.cs · RequestResolver.cs")
+stage(268, 3, "The tool receives the call (stateless MCP)", "known words only (RequestResolver: an unknown one teaches)", "RecommendationTools.cs")
 stage(360, 4, "Work out who is calling", "(iss, sub) from the token · partner looked up in OUR config", "CallerAccessor.cs")
 stage(452, 5, "Load the partner's rules", "fetched every request · checked · every banned word translated", "PartnerRulesLoader.cs")
 stage(544, 6, "Look up the member (by the token's sub)", "refuse a member of another partner · else tier + recent bookings", "MemberContextLoader.cs")
@@ -156,13 +156,14 @@ d3.text(620, 158, "keys: the bank's public keys, cached", "dm s"); d3.text(620, 
 d3.text(620, 384, "partner = our config's entry for iss,", "dm s"); d3.text(620, 398, "never a claim written inside the token.", "dm s")
 d3.text(620, 526, "Fail closed: no recommendations, never a guess.", "dm s")
 d3.text(620, 620, "Member service down or member unknown: carry", "dm s"); d3.text(620, 634, "on, just not personalized (fail soft).", "dm s")
+d3.rect(20, 790, 860, 82, "b ds"); d3.text(34, 814, "The two local-knowledge tools", "h"); d3.text(34, 834, "search_local_events and get_climate go through stages 1 to 3 only: the same token, the same scope, the same checking of words.", "dm s"); d3.text(34, 850, "They skip stages 4 to 7. Places are not offers, so there are no partner rules and no member data; there is nothing to fail closed on.", "dm s"); d3.text(34, 866, "A mistake still teaches. An empty answer means \"not in what we have\", and every events answer says which places and dates it covers.", "dm s")
 d3.text(620, 716, "logs hold the partner, a short hash of the member,", "dm s"); d3.text(620, 730, "and the shown, banned and capped counts:", "dm s"); d3.text(620, 744, "never the token, never a travel history.", "dm s")
 
 # ============ 4. System map ============
 d4 = Svg("p4", 1060, 650, "Containers, ports, volumes and network paths of the bank, platform and partner-config services, and how the file viewer relates")
-d4.rect(10, 132, 140, 92, "b"); d4.text(80, 160, "Browser / client", "h", "middle"); d4.text(80, 180, "your laptop over the", "dm s", "middle"); d4.text(80, 195, "VPN, or test scripts", "dm s", "middle")
-d4.rect(210, 14, 830, 500, "b"); d4.text(226, 36, "Windows desktop · 192.168.0.100", "h")
-d4.text(226, 54, "firewall: only the home LAN and VPN subnets may connect to :5080 and :5090", "dm s")
+d4.rect(10, 132, 140, 92, "b"); d4.text(80, 160, "Browser / client", "h", "middle"); d4.text(80, 180, "a browser, or the", "dm s", "middle"); d4.text(80, 195, "tools/test_*.py scripts", "dm s", "middle")
+d4.rect(210, 14, 830, 500, "b"); d4.text(226, 36, "Your machine · docker compose up -d --build", "h")
+d4.text(226, 54, "the bank and platform answer on localhost :5080 and :5090; the other two only on 127.0.0.1", "dm s")
 d4.rect(240, 70, 790, 434, "b ds"); d4.text(256, 90, "Docker network (mcptest_default)", "dm s")
 def box(x, cls, name, l2, l3):
     d4.rect(x, 120, 164, 84, cls); c = x + 82
@@ -172,10 +173,10 @@ def vol(x, name, files):
     d4.text(c, 294, name, "h", "middle"); d4.text(c, 312, files, "dm s", "middle"); d4.text(c, 328, "SQLite, WAL mode", "dm s", "middle")
     d4.line([(c, 204), (c, 270)], "life")
 box(256, "bg", "bank", "Identity + OpenIddict", "host :5080 → :8080")
-box(568, "ba", "platform", "MCP tool + JWT checks", "host :5090 → :8080")
+box(568, "ba", "platform", "3 MCP tools + JWT checks", "host :5090 → :8080")
 box(856, "b", "partner-config", "read-only rules API", "loopback :5100 → :8080")
 vol(256, "bank-data", "volume: bank.db, keys/")
-vol(568, "platform-data", "volume: platform.db, dev-keys/")
+vol(568, "platform-data", "volume: platform.db, events/")
 vol(856, "partnerconfig-data", "volume: partnerconfig.db")
 d4.line([(150, 150), (252, 150)], "lg", "g"); d4.text(201, 130, "login, authorize,", "s", "middle"); d4.text(201, 143, "token: HTTP", "s", "middle")
 d4.line([(150, 205), (232, 205), (232, 238), (650, 238), (650, 208)], "lb", "b"); d4.text(440, 232, "POST /mcp  +  Authorization: Bearer <access token>", "", "middle")
@@ -183,8 +184,8 @@ d4.line([(564, 162), (424, 162)], "lb ds", "b")
 d4.text(494, 142, "GET /.well-known/jwks", "s", "middle"); d4.text(494, 180, "via bank:8080", "dm s", "middle"); d4.text(494, 193, "public keys, cached", "dm s", "middle")
 d4.line([(732, 162), (852, 162)], "lb ds", "b")
 d4.text(792, 142, "GET /partners/{id}", "s", "middle"); d4.text(792, 180, "read-only; down =", "dm s", "middle"); d4.text(792, 193, "no recommendations", "dm s", "middle")
-d4.rect(20, 540, 440, 74, "b ds"); d4.text(34, 562, "Two names for the bank", "h")
-d4.text(34, 581, "Browsers use http://192.168.0.100:5080/. That exact string is", "dm s"); d4.text(34, 596, "the \"iss\" in every token. The platform reaches the same bank", "dm s"); d4.text(34, 611, "as bank:8080, only to fetch keys. The two never get mixed up.", "dm s")
+d4.rect(20, 540, 440, 74, "b ds"); d4.text(34, 562, "Two addresses for the bank", "h")
+d4.text(34, 581, "Browsers use http://localhost:5080/. That exact string is", "dm s"); d4.text(34, 596, "the \"iss\" in every token. The platform reaches the same bank", "dm s"); d4.text(34, 611, "as bank:8080, only to fetch keys. They are never mixed up.", "dm s")
 d4.rect(640, 558, 400, 56, "b ds"); d4.text(655, 580, "vibes.seanmchugh.dev/mcptest", "h"); d4.text(655, 598, "static snapshot, not part of the runtime", "dm s")
 d4.line([(820, 514), (820, 558)], "l ds", "a"); d4.text(808, 540, "publish.sh: file and DB copies", "dm s", "end")
 # member-data: a container and its volume in one box, below the platform, reached by a dashed arrow around the platform's volume
@@ -232,10 +233,8 @@ d5.text(670, 396, "Their words, translated into ours,", "dm s"); d5.text(670, 41
 d5.text(670, 470, "OfferLocations for cr-001 (a cruise)", "dm s")
 for i, t in enumerate(("Juneau", "Ketchikan")): d5.rect(670, 478 + 26 * i, 220, 22, "b", 5); d5.text(682, 478 + 26 * i + 15, "cr-001 · " + t, "s")
 d5.text(670, 548, "Both sit inside Alaska, so asking for", "dm s"); d5.text(670, 563, "Alaska finds it. A stop inside Greece", "dm s"); d5.text(670, 578, "counts for Greece, the Mediterranean", "dm s"); d5.text(670, 593, "and Europe.", "dm s")
-d5.rect(20, 842, 430, 84, "b ds"); d5.text(34, 864, "Not in this database", "h")
+d5.rect(20, 842, 870, 84, "b ds"); d5.text(34, 864, "Not in this database", "h")
 d5.text(34, 883, "Partner rules live in the partner-config service and member", "dm s"); d5.text(34, 898, "data (tier, last 5 bookings) in the member-data service, both", "dm s"); d5.text(34, 913, "in the partners' own words; PartnerTermMaps translates them.", "dm s")
-d5.rect(470, 842, 420, 84, "b ds"); d5.text(484, 864, "Not built yet (outside this database)", "h")
-d5.text(484, 883, "The READMEs and the video.", "dm s")
 d5.text(20, 962, "Local knowledge (places, not offers; no member data)", "h")
 d5.text(20, 980, "Locations also carries Kind (region | country | place), Latitude and Longitude; only places get numbers and events. Terms has a fourth kind, event.", "dm s")
 entity(20, 996, 270, "LocationClimate", "numbers, never labels", [("PK", "Id", ""), ("FK", "Location", "→ Locations (a place)"), ("", "Month", "1-12"), ("", "AvgHighC / AvgLowC", "degrees C"), ("", "RainMm", "per month"), ("", "RainyDays", "days with 1 mm+")])
@@ -245,7 +244,7 @@ d5.text(310, 1268, "Plus a full-text index over Title, Venue and Detail (SQLite 
 
 # ============ 6. Partner config intake and normalization ============
 d6 = Svg("p6", 900, 500, "Flow of a partner's rules from the partner-config service in their own words, through checking and translation via PartnerTermMaps and Terms, to canonical rules or a fail-closed error")
-d6.text(20, 22, "1 · Upstream: their words", "h"); d6.text(310, 22, "2 · Platform intake (built)", "h"); d6.text(620, 22, "Our tables (built)", "h")
+d6.text(20, 22, "1 · Upstream: their words", "h"); d6.text(310, 22, "2 · Platform intake", "h"); d6.text(620, 22, "Our tables", "h")
 # --- column A: what the partner-config service holds
 d6.rect(20, 40, 260, 260, "b"); d6.rect(20, 40, 260, 28, "ba"); d6.text(30, 59, "partner-config service", "h"); d6.text(270, 59, "GET only", "dm s", "end")
 d6.text(32, 88, "PartnerConfigs", "dm s")
@@ -272,14 +271,14 @@ d6.rect(310, 324, 127, 128, "bg"); d6.text(318, 344, "Canonical rules", "h"); d6
 for i, t in enumerate(("cap: 5", "banned terms:", "· cruise (component)", "· all-inclusive (tag)")): d6.text(318, 380 + 16 * i, t, "s")
 d6.rect(443, 324, 127, 128, "br"); d6.text(451, 344, "Fail closed", "h")
 for i, t in enumerate(("rules are refused:", "no recommendations,", "a stable error code.", "A word is never", "skipped silently.")): d6.text(451, 364 + 16 * i, t, "s")
-# --- column C: our tables (built)
+# --- column C: our tables
 d6.rect(620, 170, 260, 102, "b"); d6.rect(620, 170, 260, 28, "ba"); d6.text(630, 189, "PartnerTermMaps", "h"); d6.text(870, 189, "their word → ours", "dm s", "end")
 for i, (t, dim) in enumerate((("club · cruises → cruise", False), ("club · all inclusive → all-inclusive", False), ("bank · cruise → cruise", True))): d6.text(632, 170 + 28 + 22 * i + 15, t, "dm s" if dim else "s")
 d6.rect(620, 308, 260, 102, "b"); d6.rect(620, 308, 260, 28, "ba"); d6.text(630, 327, "Terms", "h"); d6.text(870, 327, "our vocabulary", "dm s", "end")
 for i, (t, dim) in enumerate((("cruise · component", False), ("all-inclusive · tag", False), ("+ 7 more (incl. 3 tiers)", True))): d6.text(632, 308 + 28 + 22 * i + 15, t, "dm s" if dim else "s")
 d6.line([(570, 246), (616, 246)], "l", "a"); d6.text(593, 238, "look up", "dm s", "middle")
 d6.line([(750, 272), (750, 304)], "l", "a"); d6.text(742, 292, "must exist in (foreign key)", "dm s", "end")
-d6.text(20, 480, "Then (built): the rules drop every offer containing a banned term (components and tags, never the label), cap the list last, and re-check it.", "dm s")
+d6.text(20, 480, "Then: the rules drop every offer containing a banned term (components and tags, never the label), cap the list last, and re-check it.", "dm s")
 
 # ============ 7. Decision flow: every branch of one request ============
 d7 = Svg("p7", 900, 944, "Decision flow of get_recommendations: each question, what happens when the answer is no, and the error code returned")
@@ -354,14 +353,14 @@ code(620, "the order is the design", ["allowed = all.Where(o => !IsBanned(o, par
 d8.line([(152, 752), (152, 848), (176, 848)], "l"); d8.line([(152, 792), (176, 792)], "l", "a"); d8.line([(160, 848), (176, 848)], "l", "a")
 klass(180, 766, 250, "OfferExclusions", "Decisions/", "is anything inside it banned?", "bo", None, 58)
 klass(180, 830, 250, "OfferRanking", "Decisions/", "order only; never adds an offer", "b", None, 58)
-code(758, "judged by contents, never by the label", ['"component" => offer.Components.Contains(t.Term),', '"tag"       => offer.Tags.Contains(t.Term),'], 430, 792)
+code(758, "judged by contents, never by the label", ['TermKinds.Component => offer.Components.Contains(t.Term),', 'TermKinds.Tag       => offer.Tags.Contains(t.Term),'], 430, 792)
 d8.rect(30, 894, 400, 40, "bg"); d8.text(230, 919, "RecommendationTools sends the reply", "h", "middle")
 d8.text(456, 906, "Orange = a decision that matters. Any refusal along the way is", "dm s")
 d8.text(456, 922, "caught by the tool: stable error code, no recommendations.", "dm s")
 d8.text(30, 954, "Lines on the right are abridged from the real code.", "dm s")
 
 # ============ 9. Cloud architecture: what runs where, and why ============
-d9 = Svg("p9", 900, 1010, "Cloud architecture: a static landing page wakes three scale-to-zero container apps (bank, platform, portal); the portal calls OpenAI, which calls the platform's MCP endpoint; the reasons for each choice are listed below")
+d9 = Svg("p9", 900, 1030, "Cloud architecture: a static landing page wakes three scale-to-zero container apps (bank, platform, portal); the portal calls OpenAI, which calls the platform's MCP endpoint; the reasons for each choice are listed below")
 def box9(x, y, w, h, title, lines, cls="b"):
     d9.rect(x, y, w, h, cls); d9.text(x + 12, y + 20, title, "h")
     for i, t in enumerate(lines): d9.text(x + 12, y + 39 + 16 * i, t, "dm s")
@@ -375,7 +374,7 @@ d9.line([(190, 90), (190, 122), (360, 122), (360, 168)], "l", "a"); d9.text(275,
 box9(40, 172, 230, 112, "travel-bank", ["sign-in + token issuer", "C# · Identity · OpenIddict", "SQLite, 0.25 vCPU"])
 box9(335, 172, 230, 112, "travel-portal", ["member chat page", "keeps tokens on the server", "spending limits, 0.25 vCPU"])
 box9(40, 340, 825, 146, "travel-platform  (the product)", [], "ba")
-box9(56, 372, 250, 98, "platform", ["/mcp: one tool, rules in code", "the only part with an address", "0.3 vCPU"])
+box9(56, 372, 250, 98, "platform", ["/mcp: three read-only tools", "the only part with an address", "0.3 vCPU"])
 box9(380, 372, 220, 98, "partnerconfig", ["sidecar: localhost only", "mock partner rules", "0.1 vCPU"])
 box9(628, 372, 220, 98, "memberdata", ["sidecar: localhost only", "mock member history", "0.1 vCPU"])
 d9.line([(310, 410), (376, 410)], "l", "a"); d9.line([(310, 450), (340, 450), (340, 478), (738, 478), (738, 472)], "l", "a")
@@ -386,8 +385,9 @@ d9.line([(747, 286), (747, 312), (200, 312), (200, 368)], "lo", "o"); d9.text(47
 d9.line([(150, 340), (150, 288)], "lg ds", "g"); d9.text(160, 332, "fetches public keys", "dm s")
 box9(20, 520, 420, 56, "GitHub container registry (free, private)", ["images built and pushed by tools/deploy.py"])
 box9(460, 520, 420, 56, "Azure secrets", ["OpenAI key, portal client secret: never in the repo"])
-box9(20, 584, 860, 56, "Blob storage: saved test cases (private)", ["written only when Save is pressed; the portal signs in as itself and can reach this one container only"])
-d9.text(20, 676, "Why it is built this way", "h")
+box9(20, 584, 420, 72, "Blob storage: saved test cases (private)", ["written only when Save is pressed; the portal signs in", "as itself and can reach this one container only"])
+box9(460, 584, 420, 72, "Blob storage: local events (private)", ["files from the events job, run by hand (tools/refresh_events.sh);", "the platform reads them when it wakes, read-only"])
+d9.text(20, 692, "Why it is built this way", "h")
 why = [
  ("Costs nothing idle", "Apps scale to zero; the static page is free. Hosting stays inside Azure's monthly free grant. Model calls are the one paid part."),
  ("Same pattern as vibes", "Static page in front, containers behind, a loading screen to cover the cold start. Already proven on the other apps."),
@@ -398,7 +398,7 @@ why = [
  ("30 minutes, not 5", "Sign-ins live in memory. A short nap would sign a visitor out while they read. Longer awake = more of the free grant used."),
  ("Demo, not proposal", "This hosting and OpenAI stand in for the partner's concierge. They are not part of the proposed production design."),
 ]
-y = 690
+y = 706
 for title, text in why:
     words, lines = text.split(), [""]
     for w in words:
@@ -416,7 +416,7 @@ def tile(x, y, w, h, title, lines, cls="b"):
     d10.rect(x, y, w, h, cls); d10.text(x + 12, y + 22, title, "h")
     for i, t in enumerate(lines): d10.text(x + 12, y + 42 + 16 * i, t, "dm s")
 d10.text(20, 20, "Weekly job (on demand here, scheduled in production)", "h")
-tile(20, 32, 260, 92, "tools/refresh_events.sh", ["runs on the developer's machine", "key read from Azure at run time", "production: a weekly scheduled job"])
+tile(20, 32, 260, 92, "tools/refresh_events.sh", ["runs from the machine you are on", "key read from Azure at run time", "production: a weekly scheduled job"])
 tile(320, 32, 260, 92, "refresh-events (platform app)", ["one search per town x week x pass", "the prompt holds only town + dates", "spend limit, retries, skips failures"])
 tile(620, 32, 260, 92, "OpenAI web search", ["mini model, strict JSON answer", "kind chosen from OUR event list", "never complete: ~1 in 4 per pass"], "bo")
 d10.line([(284, 78), (316, 78)], "l", "a"); d10.line([(584, 78), (616, 78)], "lo", "o")
@@ -443,16 +443,22 @@ d10.rect(620, 520, 260, 104, "br"); d10.text(632, 542, "Honest limits", "h")
 d10.text(632, 562, "Events are not exhaustive and can", "s"); d10.text(632, 578, "be stale. Their text is data, never", "s"); d10.text(632, 594, "instructions. Offers still have no", "s"); d10.text(632, 610, "dates. Climate is a ~25 km grid.", "s")
 
 figs = [
- (d9, "Cloud architecture: what runs where, and why", "The live demo at /travel. Orange = the model's path: the portal asks OpenAI, and OpenAI calls our tool. A rough monthly budget: a little under 100 separate visits fit in Azure's free grant, which all vibes apps share. The portal also has a developer view (saved cases, replay). It gets tokens for Alice and Bob from a test-only grant at the bank (off by default, portal secret required) and reads the platform's call traces with that same token."),
- (d7, "Decision flow: every branch of one request", "The whole of get_recommendations as questions. Each 'no' shows what the caller gets back."),
- (d8, "Code walkthrough: where a request goes", "Read down the left for the order of calls (indented = called by the box above). The right side shows only the lines where a decision is made."),
- (d1, "OAuth code + PKCE: the four steps", "Steps 1 to 4 are the four steps from the walkthrough; 1a, 1b, … label each arrow. Orange arrows pass through the browser, so the code and the hashed challenge are useless on their own; the secret half (V) travels only on the green server-to-server call."),
- (d2, "Which token is which", "Each token has one creator and one reader. The platform accepts only a bank-signed access token (and the dev token, in tests). The ID token is addressed to the client, the refresh token is opaque, and the cookies never leave the bank. Test environment only: the developer view gets an ordinary access token for Alice or Bob without a password, through a custom grant that only the portal may use."),
- (d3, "One request through the platform", "Stages 1 to 2 run before any of our tool code does. Stage 5 loads the partner's rules, stage 6 looks up the member, and stage 7 applies everything. A failure in the rules, a member who belongs to another partner, or our own final check stops the request with a stable error and no recommendations; a missing or unreachable member record only costs personalization."),
- (d4, "Local system map (development)", "Four containers on one Docker network. Browsers reach the bank by its LAN address; the platform reaches it by container name only to fetch public keys. The partner-config and member-data services are published on the desktop's loopback only; the platform calls both, read-only, on every request: if partner-config is down the member gets no recommendations, if member-data is down they only lose personalization. The file and database viewer is a separate static snapshot."),
- (d5, "Our data model (platform database)", "Offers are the trips we can sell. What an offer really contains is its component rows; the Category is only a label. Offers and partner translations may only use words from Terms (foreign keys): that is the catalog contract. Each partner's own words are translated into Terms by PartnerTermMaps. Locations form a tree and an offer lists every stop it makes. A new kind of component, tag, tier, place or partner word is a new row, never a new column."),
- (d10, "Local knowledge: events and climate numbers", "How a place's events and weather numbers reach the model. The events job asks a web-searching model one narrow question per town and week, and keeps the answers as files in private storage; the platform checks and loads them when it wakes, next to climate numbers built in from a one-time data file. Two read-only tools expose both. The job is run by hand in the demo on purpose: scheduled weekly it would bill every week while the project sits idle."),
- (d6, "Partner config intake and normalization", "A partner's rules arrive in the partner's own words. Every banned word is translated through PartnerTermMaps into a word in Terms. If all of them map, the result is a set of canonical rules; if any word has no translation, the rules are invalid and the member gets no recommendations plus a clear error. Intake (steps 1 to 3) is built, and the canonical rules then drop banned offers, apply the cap last and re-check the result."),
+ # 1. what runs where
+ (d9, "1. What runs where, and why", "The live demo at /travel. Orange = the model's path: the portal asks OpenAI, and OpenAI calls our tools. A little under 100 separate visits a month fit in Azure's free grant, which all vibes apps share. The portal also has a developer view (saved cases, replay); it gets tokens for Alice and Bob from a test-only grant at the bank (portal secret required) and reads the platform's call traces with that same token. The local events files sit in private storage and are loaded by the platform when it wakes."),
+ # 2. who signs in
+ (d1, "2. Signing in: OAuth code + PKCE, the four steps", "Steps 1 to 4 are the four steps from the walkthrough; 1a, 1b, … label each arrow. Orange arrows pass through the browser, so the code and the hashed challenge are useless on their own; the secret half (V) travels only on the green server-to-server call."),
+ (d2, "3. Which token is which", "Each token has one creator and one reader. The platform accepts only a bank-signed access token (and, in the local copy only, a test token). The ID token is addressed to the client, the refresh token is opaque, and the cookies never leave the bank. The developer view gets an ordinary access token for Alice or Bob without a password, through a custom grant that only the portal may use."),
+ # 3. one call through the platform
+ (d3, "4. One request through the platform", "Stages 1 to 2 run before any of our tool code does. Stage 5 loads the partner's rules, stage 6 looks up the member, and stage 7 applies everything. A failure in the rules, a member who belongs to another partner, or our own final check stops the request with a stable error and no recommendations; a missing or unreachable member record only costs personalization. The two local-knowledge tools share stages 1 to 3 and stop there."),
+ (d7, "5. Decision flow: every branch of get_recommendations", "The whole of get_recommendations as questions. Each 'no' shows what the caller gets back."),
+ # 4. where it lives in the code
+ (d8, "6. Code walkthrough: where a request goes", "Read down the left for the order of calls (indented = called by the box above). The right side shows only the lines where a decision is made."),
+ # 5. the data
+ (d5, "7. Our data model (platform database)", "Offers are the trips we can sell. What an offer really contains is its component rows; the Category is only a label. Offers and partner translations may only use words from Terms (foreign keys): that is the catalog contract. Each partner's own words are translated into Terms by PartnerTermMaps. Locations form a tree and an offer lists every stop it makes. A new kind of component, tag, tier, place or partner word is a new row, never a new column."),
+ (d6, "8. Partner config intake and normalization", "A partner's rules arrive in the partner's own words. Every banned word is translated through PartnerTermMaps into a word in Terms. If all of them map, the result is a set of canonical rules; if any word has no translation, the rules are invalid and the member gets no recommendations plus a clear error. The canonical rules then drop banned offers, apply the cap last and re-check the result."),
+ (d10, "9. Local knowledge: events and climate numbers", "How a place's events and weather numbers reach the model. The events job asks a web-searching model one narrow question per town and week, and keeps the answers as files in private storage; the platform checks and loads them when it wakes, next to climate numbers built in from a one-time data file. Two read-only tools expose both. The job is run by hand in the demo on purpose: scheduled weekly it would bill every week while the project sits idle."),
+ # 6. the local copy
+ (d4, "10. Running it yourself: the local copy", "Four containers on one Docker network (the portal and the chat are cloud-only). Browsers reach the bank by the address written into every token; the platform reaches it by container name only to fetch public keys. The partner-config and member-data services are published on the loopback only; the platform calls both, read-only, on every request: if partner-config is down the member gets no recommendations, if member-data is down they only lose personalization. The file and database viewer is a separate static snapshot."),
 ]
 out = '<div id="diagrams" hidden>\n'
 for svg, title, cap in figs:

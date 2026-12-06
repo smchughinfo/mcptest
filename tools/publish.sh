@@ -4,6 +4,9 @@
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 MSG="${1:-mcptest update}"
+# the Diagrams tab is generated from tools/diagrams.py; regenerate it, and refuse to publish a diagram that names something that no longer exists
+python3 "$REPO/mcptest/tools/diagrams.py" >/dev/null
+python3 "$REPO/mcptest/tools/check_diagrams.py" | tail -1 || { python3 "$REPO/mcptest/tools/check_diagrams.py"; exit 1; }
 python3 "$REPO/mcptest/tools/snapshot.py"
 python3 "$REPO/mcptest/tools/dbsnapshot.py" || echo "(keeping previous BankDB snapshot)"
 cd "$REPO"
