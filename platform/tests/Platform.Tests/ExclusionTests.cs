@@ -74,7 +74,7 @@ public class ExclusionTests : IAsyncLifetime
     [Fact]
     public async Task A_partner_with_no_cap_and_no_bans_sees_everything_cheapest_first()
     {
-        var shown = await Shown("partner-dev", null, []);
+        var shown = await Shown("partner-test", null, []);
         Assert.Equal(14, shown.Count);
         Assert.Equal("ct-001", shown[0]);   // 640, the cheapest offer in the catalog
     }
@@ -83,7 +83,7 @@ public class ExclusionTests : IAsyncLifetime
 
     [Fact]
     public async Task A_partner_with_no_bans_sees_the_whole_catalog()
-        => Assert.Equal(14, (await Ids("partner-dev", null, [])).Count);
+        => Assert.Equal(14, (await Ids("partner-test", null, [])).Count);
 
     [Fact]
     public async Task Banning_cruise_removes_every_offer_that_contains_one_and_nothing_else()

@@ -22,7 +22,7 @@ public static class ServiceRegistration
     {
         var auth = builder.Configuration.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions();
         builder.Services.Configure<AuthOptions>(builder.Configuration.GetSection("Auth"));
-        if (auth.DevKeyDir is not null) DevKeys.EnsureKeys(auth.DevKeyDir);   // before IssuerKeys loads the public key
+        if (auth.TestKeyDir is not null) TestKeys.EnsureKeys(auth.TestKeyDir);   // before IssuerKeys loads the public key
 
         AddDatabase(builder);
         AddTokenValidation(builder.Services, auth);

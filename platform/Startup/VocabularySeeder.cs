@@ -25,7 +25,7 @@ public static class VocabularySeeder
         db.Terms.AddRange(wanted.Where(t => !have.Contains(t.Term)));
         await db.SaveChangesAsync();
 
-        // Each partner's contract: what their words mean in ours. partner-dev (the test partner) bans nothing, so it has no ban words.
+        // Each partner's contract: what their words mean in ours. partner-test (the test partner) bans nothing, so it has no ban words.
         PartnerTermMap M(string partner, string theirs, string ours) => new() { PartnerId = partner, PartnerTerm = theirs, CanonicalTerm = ours };
         var maps = new[]
         {
@@ -33,7 +33,7 @@ public static class VocabularySeeder
             M("partner-club", "cruises", "cruise"), M("partner-club", "all inclusive", "all-inclusive"),
             // loyalty tiers, in each partner's own words (the club calls them Member / Elite / Premier)
             M("partner-demo-bank", "Silver", "silver"), M("partner-demo-bank", "Gold", "gold"), M("partner-demo-bank", "Platinum", "platinum"),
-            M("partner-dev", "Silver", "silver"), M("partner-dev", "Gold", "gold"), M("partner-dev", "Platinum", "platinum"),
+            M("partner-test", "Silver", "silver"), M("partner-test", "Gold", "gold"), M("partner-test", "Platinum", "platinum"),
             M("partner-club", "Member", "silver"), M("partner-club", "Elite", "gold"), M("partner-club", "Premier", "platinum"),
         };
         var haveMaps = (await db.PartnerTermMaps.Select(m => new { m.PartnerId, m.PartnerTerm }).ToListAsync()).Select(m => (m.PartnerId, m.PartnerTerm)).ToHashSet();

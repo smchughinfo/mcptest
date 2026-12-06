@@ -78,7 +78,7 @@ check("every tool is read-only", all(t.get("annotations", {}).get("readOnlyHint"
 
 # ---- behavior ----
 c, r, _ = call({}, good)
-check("no args -> the whole catalog (14), partner from issuer, personalized (Dana is a known member)", c == 200 and r and len(r["recommendations"]) == 14 and r["partner"] == "partner-dev" and r["personalized"] is True, str(r))
+check("no args -> the whole catalog (14), partner from issuer, personalized (Dana is a known member)", c == 200 and r and len(r["recommendations"]) == 14 and r["partner"] == "partner-test" and r["personalized"] is True, str(r))
 def err(raw):
     try: return json.loads(raw["content"][0]["text"])["error"]
     except Exception: return None
@@ -155,7 +155,7 @@ for name, args in [("11 include values", {"include": ["hotel"] * 11}), ("a value
     c, r, raw = call(args, good)
     check(f"rejects {name}", r is None and raw is not None and raw.get("isError") is True, str(raw)[:120])
 c, r, raw = call({"memberId": "someone-else", "bankId": "other-bank"}, good)
-check("extra memberId/bankId arguments can't change identity", (r is None) or r["partner"] == "partner-dev", str(r))
+check("extra memberId/bankId arguments can't change identity", (r is None) or r["partner"] == "partner-test", str(r))
 
 # ---- identity comes from the token only ----
 new_sub = str(uuid.uuid4())
@@ -163,7 +163,7 @@ c, r, _ = call({}, mint(sub=new_sub))
 check("new valid member can call", c == 200 and r is not None, str(r))
 db = database(CONTAINER, "/data/platform.db")
 n = db.execute("select count(*) from MemberProfiles where Subject=?", (new_sub,)).fetchone()[0]
-alice = db.execute("select count(*) from MemberProfiles where Issuer='https://dev-issuer.test' and Subject='11111111-1111-1111-1111-111111111111'").fetchone()[0]   # also preloaded under the bank issuer (see test_oauth.py)
+alice = db.execute("select count(*) from MemberProfiles where Issuer='https://test-issuer.test' and Subject='11111111-1111-1111-1111-111111111111'").fetchone()[0]   # also preloaded under the bank issuer (see test_oauth.py)
 db.close()
 check("new member got an empty profile; Alice is preloaded (test issuer)", n == 1 and alice == 1, f"new={n} alice={alice}")
 
@@ -189,5 +189,5 @@ restore_events()   # leave the local copy as it was: its database is what the pu
 output = logs(CONTAINER)
 check("no tokens in logs", "eyJ" not in output and good[-20:] not in output)
 check("logs: the new tools log words and counts, not the model's keywords or the event text", "events " in output and "keywords=2" in output and "Bangerz" not in output and "miley" not in output.lower() and "Hannah Montana Tribute" not in output and "climate " in output and "month=12" in output)
-check("logs show partner + member ref, not the raw subject", "partner=partner-dev" in output and "11111111-1111" not in output.split("get_recommendations")[-1])
+check("logs show partner + member ref, not the raw subject", "partner=partner-test" in output and "11111111-1111" not in output.split("get_recommendations")[-1])
 finish()

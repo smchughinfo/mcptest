@@ -30,8 +30,8 @@ c, err, p = call(tok)
 check("config service back: recovers on the very next request (nothing cached)", c == 200 and not err and p and len(p["recommendations"]) == 14, (c, err, p))
 
 text = logs("mcptest-platform-1")
-check("platform log has the refusal (code + partner) for on-call", "code=PARTNER_RULES_UNAVAILABLE" in text and "partner=partner-dev" in text)
-check("platform log has the loaded-rules line with the config version", "partner rules loaded partner=partner-dev version=1" in text)
+check("platform log has the refusal (code + partner) for on-call", "code=PARTNER_RULES_UNAVAILABLE" in text and "partner=partner-test" in text)
+check("platform log has the loaded-rules line with the config version", "partner rules loaded partner=partner-test version=1" in text)
 check("no tokens in the platform log", "eyJ" not in text and tok[-20:] not in text)
 
 # ======================= member data =======================
@@ -53,7 +53,7 @@ finally:
     up(MEMBERDATA)
 c, err, p = call(dana); check("member service back: personalized again on the very next request", c == 200 and not err and p["personalized"] is True, (c, err, p))
 text = logs("mcptest-platform-1")
-check("log: the wrong-partner refusal is recorded with both partners, for on-call", "member REFUSED partner=partner-dev" in text and "partner-demo-bank" in text)
-check("log: member-service-down is recorded as a reason, not an error", "member data not used partner=partner-dev reason=" in text)
+check("log: the wrong-partner refusal is recorded with both partners, for on-call", "member REFUSED partner=partner-test" in text and "partner-demo-bank" in text)
+check("log: member-service-down is recorded as a reason, not an error", "member data not used partner=partner-test reason=" in text)
 check("log: no travel history in the platform log (no destinations from member bookings)", not any(w in line for line in text.splitlines() if not (" xray " in line and " asked include=" in line) for w in ("Norway", "Switzerland", "Bahamas", "Greece")))   # "asked" lines are the caller's own filter words, not history
 finish()

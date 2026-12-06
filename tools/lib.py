@@ -40,7 +40,7 @@ def up(url, tries=40):
     return False
 
 def mint(container, **kv):
-    """A signed test token from the platform's own test helper (local copy only: it needs Auth:DevKeyDir)."""
+    """A signed test token from the platform's own test helper (local copy only: it needs Auth:TestKeyDir)."""
     return docker("exec", container, "dotnet", "Platform.dll", "mint-token", *[f"{k}={v}" for k, v in kv.items()]).stdout.decode().strip()
 
 def logs(*containers):

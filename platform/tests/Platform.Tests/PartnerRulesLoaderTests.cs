@@ -60,7 +60,7 @@ public class PartnerRulesLoaderTests : IAsyncLifetime
     [Fact]
     public async Task No_cap_and_no_bans_is_valid()
     {
-        var rules = await Loader(Raw("partner-dev", null)).LoadAsync("partner-dev", default);
+        var rules = await Loader(Raw("partner-test", null)).LoadAsync("partner-test", default);
         Assert.Null(rules.MaxRecommendations);
         Assert.Empty(rules.BannedTerms);
     }

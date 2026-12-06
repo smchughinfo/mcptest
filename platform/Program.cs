@@ -6,11 +6,11 @@ using Platform.Tracing;
 // Platform API: the product. MCP over HTTP with three read-only tools (offers, local events, climate numbers), a valid bank token required
 // on every call, and the partner's rules enforced in code (no LLM in the core).
 
-// Test helper: `dotnet Platform.dll mint-token sub=... scope=...` prints a locally signed test token. Only works where Auth:DevKeyDir is set (see Auth/DevKeys.cs).
+// Test helper: `dotnet Platform.dll mint-token sub=... scope=...` prints a locally signed test token. Only works where Auth:TestKeyDir is set (see Auth/TestKeys.cs).
 if (args.FirstOrDefault() == "mint-token")
 {
     var cfg = new ConfigurationBuilder().AddJsonFile("appsettings.json").AddEnvironmentVariables().Build();
-    return DevKeys.RunCli(args.Skip(1).ToArray(), cfg.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions());
+    return TestKeys.RunCli(args.Skip(1).ToArray(), cfg.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions());
 }
 
 // The weekly events job: `dotnet Platform.dll refresh-events [options]` (see Events/Harvest/HarvestCli.cs). In the demo it is run by hand (tools/refresh_events.sh); in production it would be a scheduled job.

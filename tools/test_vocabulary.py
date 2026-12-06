@@ -24,7 +24,7 @@ check("every translation points at a real vocabulary word; no duplicate partner 
       all(ct in terms for m in maps.values() for ct in m.values()) and dups == 0 and not fk, (dups, fk))
 
 # the precondition for failing closed later: nothing a partner bans is untranslatable
-for pid in ("partner-demo-bank", "partner-dev", "partner-club"):
+for pid in ("partner-demo-bank", "partner-test", "partner-club"):
     words = partner(pid)["excludedCategories"]
     missing = [w for w in words if w not in maps.get(pid, {})]
     check(f"{pid}: every banned word ({words}) has a translation", not missing, missing)

@@ -26,7 +26,7 @@ check("Bob: bank partner, tier Silver, 3 bookings", c == 200 and bob["partnerId"
 check("Alice and Bob really are different people with different histories", {b["destination"] for b in alice["bookings"]} != {b["destination"] for b in bob["bookings"]})
 
 c, dana = req("GET", f"/members/{DANA}")
-check("Dana: test partner, Platinum, exactly 5 bookings", c == 200 and dana["partnerId"] == "partner-dev" and dana["tier"] == "Platinum" and len(dana["bookings"]) == 5, dana)
+check("Dana: test partner, Platinum, exactly 5 bookings", c == 200 and dana["partnerId"] == "partner-test" and dana["tier"] == "Platinum" and len(dana["bookings"]) == 5, dana)
 c, carl = req("GET", f"/members/{CARL}")
 check("Carl: club partner, tier in the club's OWN word ('Elite'), no bookings yet (an empty list, not an error)", c == 200 and carl["partnerId"] == "partner-club" and carl["tier"] == "Elite" and carl["bookings"] == [], carl)
 

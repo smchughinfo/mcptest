@@ -39,7 +39,7 @@ public static class Seeder
                 B("Mexico", "2025-01-03", "2025-01-10", "resort"),
             ] },
             // Dana (test partner, Platinum): exactly five bookings.
-            new MemberRow { MemberId = "dddddddd-dddd-dddd-dddd-dddddddddddd", PartnerId = "partner-dev", Tier = "Platinum", Bookings =
+            new MemberRow { MemberId = "dddddddd-dddd-dddd-dddd-dddddddddddd", PartnerId = "partner-test", Tier = "Platinum", Bookings =
             [
                 B("Norway",      "2026-06-20", "2026-06-28", "cruise"),
                 B("Switzerland", "2026-01-10", "2026-01-17", "ski"),

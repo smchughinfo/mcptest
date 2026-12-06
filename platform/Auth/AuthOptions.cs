@@ -8,7 +8,7 @@ public class AuthOptions
     public List<TrustedIssuer> Issuers { get; set; } = [];
 
     /// <summary>Test only: if set, the app creates a throwaway RSA key pair here and allows minting test tokens.</summary>
-    public string? DevKeyDir { get; set; }
+    public string? TestKeyDir { get; set; }
 }
 
 /// <summary>A token issuer we trust. The partner comes from THIS config, never from a claim in the token.</summary>

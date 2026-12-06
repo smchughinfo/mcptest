@@ -19,7 +19,7 @@ public static class Seeder
             // The partner behind the bank's tokens: shows 3 at most and never cruises.
             new PartnerConfigRow { PartnerId = "partner-demo-bank", MaxRecommendations = 3, Version = 1, UpdatedAt = now, Exclusions = [Ex("cruise")] },
             // The partner behind the test issuer (local copy only): no cap, no exclusions.
-            new PartnerConfigRow { PartnerId = "partner-dev", MaxRecommendations = null, Version = 1, UpdatedAt = now },
+            new PartnerConfigRow { PartnerId = "partner-test", MaxRecommendations = null, Version = 1, UpdatedAt = now },
             // A third shape (no issuer yet): bigger cap, two exclusions, written in THEIR words (not ours): the platform
             // translates "cruises" and "all inclusive" into its own vocabulary using its partner translation rows.
             new PartnerConfigRow { PartnerId = "partner-club", MaxRecommendations = 5, Version = 1, UpdatedAt = now, Exclusions = [Ex("cruises"), Ex("all inclusive")] });

@@ -27,7 +27,7 @@ public class IssuerKeys
             {
                 var rsa = RSA.Create();
                 rsa.ImportFromPem(File.ReadAllText(i.PublicKeyFile));
-                _fileKeys[i.Issuer] = new RsaSecurityKey(rsa) { KeyId = "dev-1" };
+                _fileKeys[i.Issuer] = new RsaSecurityKey(rsa) { KeyId = "test-1" };
             }
             else if (i.JwksUrl is not null)
                 _remote[i.Issuer] = new ConfigurationManager<JsonWebKeySet>(i.JwksUrl, new JwksRetriever(), http);

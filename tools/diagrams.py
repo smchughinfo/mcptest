@@ -248,7 +248,7 @@ d6.text(20, 22, "1 · Upstream: their words", "h"); d6.text(310, 22, "2 · Platf
 # --- column A: what the partner-config service holds
 d6.rect(20, 40, 260, 260, "b"); d6.rect(20, 40, 260, 28, "ba"); d6.text(30, 59, "partner-config service", "h"); d6.text(270, 59, "GET only", "dm s", "end")
 d6.text(32, 88, "PartnerConfigs", "dm s")
-for i, (t, hot) in enumerate((("partner-demo-bank · cap 3", False), ("partner-club · cap 5", True), ("partner-dev · no cap", False))):
+for i, (t, hot) in enumerate((("partner-demo-bank · cap 3", False), ("partner-club · cap 5", True), ("partner-test · no cap", False))):
     d6.rect(30, 94 + 24 * i, 240, 22, "ba" if hot else "b", 5); d6.text(40, 94 + 24 * i + 15, t, "s")
 d6.text(32, 182, "PartnerExclusions (their words)", "dm s")
 for i, (t, hot) in enumerate((("partner-demo-bank · cruise", False), ("partner-club · cruises", True), ("partner-club · all inclusive", True))):

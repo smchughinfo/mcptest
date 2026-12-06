@@ -56,7 +56,7 @@ public class MemberContextTests : IAsyncLifetime
     public async Task The_member_id_asked_for_is_the_subject_from_the_token_and_nothing_else()
     {
         string? asked = null;
-        await Loader(new FakeMembers((id, _) => { asked = id; return Task.FromResult<RawMember?>(Member(id, "partner-dev", "Platinum")); })).LoadAsync(Caller("partner-dev", "dddddddd-1"), default);
+        await Loader(new FakeMembers((id, _) => { asked = id; return Task.FromResult<RawMember?>(Member(id, "partner-test", "Platinum")); })).LoadAsync(Caller("partner-test", "dddddddd-1"), default);
         Assert.Equal("dddddddd-1", asked);
     }
 
@@ -80,7 +80,7 @@ public class MemberContextTests : IAsyncLifetime
     public async Task At_most_five_bookings_are_ever_used()
     {
         var many = Enumerable.Range(0, 9).Select(i => ($"Place{i}", "resort")).ToArray();
-        var ctx = await Loader(new FakeMembers((id, _) => Task.FromResult<RawMember?>(Member(id, "partner-dev", "Gold", many)))).LoadAsync(Caller("partner-dev"), default);
+        var ctx = await Loader(new FakeMembers((id, _) => Task.FromResult<RawMember?>(Member(id, "partner-test", "Gold", many)))).LoadAsync(Caller("partner-test"), default);
         Assert.Equal(5, ctx!.Recent.Count);
     }
 
@@ -89,9 +89,9 @@ public class MemberContextTests : IAsyncLifetime
     public async Task A_member_record_from_another_partner_is_refused_and_the_message_says_nothing_about_either_partner()
     {
         var ex = await Assert.ThrowsAsync<PartnerRulesException>(() =>
-            Loader(new FakeMembers((id, _) => Task.FromResult<RawMember?>(Member(id, "partner-demo-bank", "Gold")))).LoadAsync(Caller("partner-dev"), default));
+            Loader(new FakeMembers((id, _) => Task.FromResult<RawMember?>(Member(id, "partner-demo-bank", "Gold")))).LoadAsync(Caller("partner-test"), default));
         Assert.Equal(PartnerRulesErrors.MemberPartnerMismatch, ex.Code);
-        Assert.Contains("partner-dev", ex.Detail);
+        Assert.Contains("partner-test", ex.Detail);
         Assert.Contains("partner-demo-bank", ex.Detail);
         Assert.DoesNotContain("partner", ex.Message.Replace("the partner", ""));   // the public message names neither partner
     }
@@ -99,32 +99,32 @@ public class MemberContextTests : IAsyncLifetime
     // ---------- fail SOFT: personalization is lost, nothing else ----------
     [Fact]
     public async Task An_unknown_member_is_treated_as_new_and_gets_generic_recommendations()
-        => Assert.Null(await Loader(new FakeMembers((_, _) => Task.FromResult<RawMember?>(null))).LoadAsync(Caller("partner-dev"), default));
+        => Assert.Null(await Loader(new FakeMembers((_, _) => Task.FromResult<RawMember?>(null))).LoadAsync(Caller("partner-test"), default));
 
     [Fact]
     public async Task The_member_service_being_down_costs_only_personalization()
-        => Assert.Null(await Loader(new FakeMembers((_, _) => throw new MemberSourceUnavailableException("refused"))).LoadAsync(Caller("partner-dev"), default));
+        => Assert.Null(await Loader(new FakeMembers((_, _) => throw new MemberSourceUnavailableException("refused"))).LoadAsync(Caller("partner-test"), default));
 
     [Fact]
     public async Task A_garbled_member_answer_is_not_used()
-        => Assert.Null(await Loader(new FakeMembers((_, _) => throw new MemberSourceMalformedException("not json"))).LoadAsync(Caller("partner-dev"), default));
+        => Assert.Null(await Loader(new FakeMembers((_, _) => throw new MemberSourceMalformedException("not json"))).LoadAsync(Caller("partner-test"), default));
 
     [Fact]
     public async Task A_slow_member_service_times_out_without_failing_the_request()
     {
-        var slow = new FakeMembers(async (_, ct) => { await Task.Delay(TimeSpan.FromSeconds(10), ct); return Member("m-1", "partner-dev", "Gold"); });
-        Assert.Null(await Loader(slow, timeoutMs: 100).LoadAsync(Caller("partner-dev"), default));
+        var slow = new FakeMembers(async (_, ct) => { await Task.Delay(TimeSpan.FromSeconds(10), ct); return Member("m-1", "partner-test", "Gold"); });
+        Assert.Null(await Loader(slow, timeoutMs: 100).LoadAsync(Caller("partner-test"), default));
     }
 
     [Fact]
     public async Task An_answer_about_a_different_member_is_not_used()
-        => Assert.Null(await Loader(new FakeMembers((_, _) => Task.FromResult<RawMember?>(Member("someone-else", "partner-dev", "Gold", ("Alaska", "cruise"))))).LoadAsync(Caller("partner-dev", "m-1"), default));
+        => Assert.Null(await Loader(new FakeMembers((_, _) => Task.FromResult<RawMember?>(Member("someone-else", "partner-test", "Gold", ("Alaska", "cruise"))))).LoadAsync(Caller("partner-test", "m-1"), default));
 
     [Fact]
     public async Task A_subject_that_is_not_a_plain_id_is_never_sent_upstream()
     {
-        var source = new FakeMembers((id, _) => Task.FromResult<RawMember?>(Member(id, "partner-dev", "Gold")));
-        Assert.Null(await Loader(source).LoadAsync(Caller("partner-dev", "../../etc?x=1"), default));
+        var source = new FakeMembers((id, _) => Task.FromResult<RawMember?>(Member(id, "partner-test", "Gold")));
+        Assert.Null(await Loader(source).LoadAsync(Caller("partner-test", "../../etc?x=1"), default));
         Assert.Equal(0, source.Calls);
     }
 
@@ -132,7 +132,7 @@ public class MemberContextTests : IAsyncLifetime
     public async Task A_caller_who_cancels_is_not_reported_as_a_member_service_problem()
     {
         using var cts = new CancellationTokenSource(); cts.Cancel();
-        var slow = new FakeMembers(async (_, ct) => { await Task.Delay(TimeSpan.FromSeconds(10), ct); return Member("m-1", "partner-dev", "Gold"); });
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Loader(slow).LoadAsync(Caller("partner-dev"), cts.Token));
+        var slow = new FakeMembers(async (_, ct) => { await Task.Delay(TimeSpan.FromSeconds(10), ct); return Member("m-1", "partner-test", "Gold"); });
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Loader(slow).LoadAsync(Caller("partner-test"), cts.Token));
     }
 }
