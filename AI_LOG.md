@@ -176,3 +176,10 @@ Session: roughly 2026-12-01 to 2026-12-03. Tooling: Claude Code driving a Window
 - **Came back:** The AI agreed, and said the existing drift test only compared against seed data, so a live database change would have gone unnoticed. The description is now filled from the tables when the model lists tools, and all unknown places are named at once.
 - **What changed:** The human pictured a new endpoint for locations; the AI explained none was needed. Along the way it found that test builds had been nesting inside themselves in the platform folder, and fixed the project file.
 - **Checked:** Unit tests including a newly added region appearing; local live suite; cloud test.
+
+## 29. Dev view fixes, then designing local knowledge for the model
+- **Asked:** Add per-section toggles to the developer view; then, after a case where the model searched every region for "someplace cold", work out how the model can find out about weather and events.
+- **Came back:** The toggles (kept in the browser). Two display bugs found and fixed: a slow page load could redraw the old conversation after "New conversation" (reproduced with a delayed request), and the browser could run a stale script because the portal sent no cache header. For the design, the human rejected season and weather tags, proposed numbers per month plus a weekly search job of our own, kind tags and keyword search, and a conversational rather than step-by-step use of the tools; the AI pointed out the platform database is temporary, that one search finds only about a quarter of what exists, and that a weekly schedule would bill while the project sits idle.
+- **What changed:** Portal static files now revalidate each time. A pilot ran real web-search calls (about $3.8 by estimate): costs, quality and recall are in EVENTS_PLAN.md with a sample in tools/. No product code for the new feature yet.
+- **Checked:** The delayed-request reproduction before and after the fix; a headless-browser check of the toggles; the pilot's outputs compared by event counts, sources, window checks and overlap between runs. Costs are estimated from token counts and an assumed price per search, not from billing.
+
