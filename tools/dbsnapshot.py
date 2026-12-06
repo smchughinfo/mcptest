@@ -26,8 +26,7 @@ SOURCES = {
         },
         mask={"AspNetUsers": ["PasswordHash"], "OpenIddictApplications": ["ClientSecret"]}),      # shown only as "present" / null, never the value
     "platform": dict(container="mcptest-platform-1", db="/data/platform.db", out="mcptest-platformdb.json",
-        show={"MemberProfiles": ["Id", "Issuer", "Subject", "CreatedAt"],
-              "Offers": ["Id", "Name", "Destination", "Category", "PricePerPerson", "Nights"],      # the catalog is demo data, safe to publish
+        show={"Offers": ["Id", "Name", "Destination", "Category", "PricePerPerson", "Nights"],      # the catalog is demo data, safe to publish
               "OfferComponents": ["Id", "OfferId", "ComponentType"], "OfferTags": ["Id", "OfferId", "Tag"],
               "Terms": ["Term", "Kind", "Description"], "Locations": ["Name", "Parent", "Kind", "Latitude", "Longitude"],
               "LocationClimate": ["Id", "Location", "Month", "AvgHighC", "AvgLowC", "RainMm", "RainyDays"],   # numbers from the committed climate file

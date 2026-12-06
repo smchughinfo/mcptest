@@ -193,8 +193,8 @@ d4.rect(568, 390, 164, 96, "b"); d4.text(650, 414, "member-data", "h", "middle")
 d4.line([(568, 190), (557, 190), (557, 430), (566, 430)], "lb ds", "b"); d4.text(539, 300, "GET /members/{id}", "s", "end"); d4.text(539, 314, "read-only; down = not", "dm s", "end"); d4.text(539, 328, "personalized", "dm s", "end")
 
 # ============ 5. Our data model ============
-d5 = Svg("p5", 900, 1300, "Entity diagram of the platform database: offers with components and tags, the canonical vocabulary, partner translations and member profiles, plus a worked example")
-d5.rect(20, 10, 630, 812, "b ds"); d5.text(34, 30, "platform database (platform.db)", "dm s")
+d5 = Svg("p5", 900, 1110, "Entity diagram of the platform database: offers with components and tags, the canonical vocabulary, partner translations and places, plus a worked example")
+d5.rect(20, 10, 630, 622, "b ds"); d5.text(34, 30, "platform database (platform.db)", "dm s")
 def entity(x, y, w, title, sub, cols, cls="b"):
     h = 28 + 22 * len(cols) + 8
     d5.rect(x, y, w, h, cls); d5.rect(x, y, w, 28, "ba")
@@ -207,18 +207,16 @@ entity(40, 48, 250, "Offers", "one row per trip", [("PK", "Id", "cr-001"), ("", 
 entity(380, 48, 240, "OfferComponents", "ingredients", [("PK", "Id", ""), ("FK", "OfferId", "→ Offers"), ("FK", "ComponentType", "→ Terms")])
 entity(380, 190, 240, "OfferTags", "sticky notes", [("PK", "Id", ""), ("FK", "OfferId", "→ Offers"), ("FK", "Tag", "→ Terms")])
 entity(380, 330, 240, "Terms", "our vocabulary", [("PK", "Term", "cruise"), ("", "Kind", "component | tag | tier | event"), ("", "Description", "")])
-entity(40, 250, 250, "MemberProfiles", "who we've seen", [("PK", "Id", ""), ("", "Issuer", "bank's address"), ("", "Subject", "bank's user id"), ("", "CreatedAt", "")])
-entity(40, 440, 250, "PartnerTermMaps", "their word → ours", [("PK", "Id", ""), ("", "PartnerId", ""), ("", "PartnerTerm", "their word"), ("FK", "CanonicalTerm", "→ Terms")])
-entity(40, 596, 250, "OfferLocations", "an offer's stops", [("PK", "Id", ""), ("FK", "OfferId", "→ Offers"), ("FK", "Location", "→ Locations")])
-entity(40, 724, 250, "Locations", "the place tree", [("PK", "Name", "Santorini"), ("FK", "Parent", "→ Locations (itself)")])
-d5.line([(40, 90), (27, 90), (27, 637), (40, 637)], "l"); d5.text(30, 84, "1", "s h"); d5.text(30, 588, "many", "dm s")      # Offers -> OfferLocations, down the left edge
-d5.line([(165, 698), (165, 724)], "l"); d5.text(171, 714, "many → 1", "dm s")                                                 # OfferLocations.Location -> Locations.Name
+entity(40, 250, 250, "PartnerTermMaps", "their word → ours", [("PK", "Id", ""), ("", "PartnerId", ""), ("", "PartnerTerm", "their word"), ("FK", "CanonicalTerm", "→ Terms")])
+entity(40, 406, 250, "OfferLocations", "an offer's stops", [("PK", "Id", ""), ("FK", "OfferId", "→ Offers"), ("FK", "Location", "→ Locations")])
+entity(40, 534, 250, "Locations", "the place tree", [("PK", "Name", "Santorini"), ("FK", "Parent", "→ Locations (itself)")])
+d5.line([(40, 90), (27, 90), (27, 447), (40, 447)], "l"); d5.text(30, 84, "1", "s h"); d5.text(30, 398, "many", "dm s")      # Offers -> OfferLocations, down the left edge
+d5.line([(165, 508), (165, 534)], "l"); d5.text(171, 524, "many → 1", "dm s")                                                 # OfferLocations.Location -> Locations.Name
 d5.line([(290, 87), (330, 87), (330, 109), (380, 109)], "l"); d5.line([(290, 196), (345, 196), (345, 251), (380, 251)], "l")
 d5.text(296, 82, "1", "s h"); d5.text(296, 191, "1", "s h"); d5.text(351, 104, "many", "dm s"); d5.text(351, 246, "many", "dm s")
 d5.line([(620, 131), (633, 131), (633, 369), (620, 369)], "l"); d5.line([(620, 273), (633, 273)], "l")
 d5.text(622, 126, "many", "dm s"); d5.text(623, 267, "many", "dm s"); d5.text(624, 364, "1", "s h")
-d5.line([(290, 545), (335, 545), (335, 369), (380, 369)], "l"); d5.text(296, 540, "many", "dm s"); d5.text(351, 364, "1", "s h")
-d5.text(40, 392, "created on a person's first call;", "dm s"); d5.text(40, 407, "not linked to offers. Unique on", "dm s"); d5.text(40, 422, "(Issuer, Subject).", "dm s")
+d5.line([(290, 355), (335, 355), (335, 369), (380, 369)], "l"); d5.text(296, 350, "many", "dm s"); d5.text(351, 364, "1", "s h")
 d5.text(670, 30, "Worked example: pk-001", "h")
 d5.rect(670, 48, 220, 84, "b"); d5.text(682, 68, "Offers", "dm s h")
 d5.text(682, 86, "pk-001 · Bahamas Cruise & Stay", "s"); d5.text(682, 103, "Bahamas · label: package", "s"); d5.text(682, 120, "1299 per person · 9 nights", "s")
@@ -233,14 +231,14 @@ d5.text(670, 396, "Their words, translated into ours,", "dm s"); d5.text(670, 41
 d5.text(670, 470, "OfferLocations for cr-001 (a cruise)", "dm s")
 for i, t in enumerate(("Juneau", "Ketchikan")): d5.rect(670, 478 + 26 * i, 220, 22, "b", 5); d5.text(682, 478 + 26 * i + 15, "cr-001 · " + t, "s")
 d5.text(670, 548, "Both sit inside Alaska, so asking for", "dm s"); d5.text(670, 563, "Alaska finds it. A stop inside Greece", "dm s"); d5.text(670, 578, "counts for Greece, the Mediterranean", "dm s"); d5.text(670, 593, "and Europe.", "dm s")
-d5.rect(20, 842, 870, 84, "b ds"); d5.text(34, 864, "Not in this database", "h")
-d5.text(34, 883, "Partner rules live in the partner-config service and member", "dm s"); d5.text(34, 898, "data (tier, last 5 bookings) in the member-data service, both", "dm s"); d5.text(34, 913, "in the partners' own words; PartnerTermMaps translates them.", "dm s")
-d5.text(20, 962, "Local knowledge (places, not offers; no member data)", "h")
-d5.text(20, 980, "Locations also carries Kind (region | country | place), Latitude and Longitude; only places get numbers and events. Terms has a fourth kind, event.", "dm s")
-entity(20, 996, 270, "LocationClimate", "numbers, never labels", [("PK", "Id", ""), ("FK", "Location", "→ Locations (a place)"), ("", "Month", "1-12"), ("", "AvgHighC / AvgLowC", "degrees C"), ("", "RainMm", "per month"), ("", "RainyDays", "days with 1 mm+")])
-entity(310, 996, 290, "LocalEvents", "from the weekly job", [("PK", "Id", ""), ("FK", "Location", "→ Locations (a place)"), ("", "Kind", "an event term"), ("", "Title, Venue, Detail", "third-party text"), ("", "StartDate, EndDate", ""), ("", "Schedule", ""), ("", "SourceUrl", "https only"), ("", "Confidence, RetrievedAt", "")])
-entity(620, 996, 270, "EventRuns", "what was searched", [("PK", "Id", ""), ("FK", "Location", "→ Locations (a place)"), ("", "WeekStart, WeekEnd", "the window"), ("", "Focus", "empty = broad"), ("", "RetrievedAt, Imported", "")])
-d5.text(310, 1268, "Plus a full-text index over Title, Venue and Detail (SQLite FTS5).", "dm s"); d5.text(310, 1284, "Events are replaced as a whole on every start; the database is temporary.", "dm s")
+d5.rect(20, 652, 870, 84, "b ds"); d5.text(34, 674, "Not in this database", "h")
+d5.text(34, 693, "Partner rules live in the partner-config service and member", "dm s"); d5.text(34, 708, "data (tier, last 5 bookings) in the member-data service, both", "dm s"); d5.text(34, 723, "in the partners' own words; PartnerTermMaps translates them.", "dm s")
+d5.text(20, 772, "Local knowledge (places, not offers; no member data)", "h")
+d5.text(20, 790, "Locations also carries Kind (region | country | place), Latitude and Longitude; only places get numbers and events. Terms has a fourth kind, event.", "dm s")
+entity(20, 806, 270, "LocationClimate", "numbers, never labels", [("PK", "Id", ""), ("FK", "Location", "→ Locations (a place)"), ("", "Month", "1-12"), ("", "AvgHighC / AvgLowC", "degrees C"), ("", "RainMm", "per month"), ("", "RainyDays", "days with 1 mm+")])
+entity(310, 806, 290, "LocalEvents", "from the weekly job", [("PK", "Id", ""), ("FK", "Location", "→ Locations (a place)"), ("", "Kind", "an event term"), ("", "Title, Venue, Detail", "third-party text"), ("", "StartDate, EndDate", ""), ("", "Schedule", ""), ("", "SourceUrl", "https only"), ("", "Confidence, RetrievedAt", "")])
+entity(620, 806, 270, "EventRuns", "what was searched", [("PK", "Id", ""), ("FK", "Location", "→ Locations (a place)"), ("", "WeekStart, WeekEnd", "the window"), ("", "Focus", "empty = broad"), ("", "RetrievedAt, Imported", "")])
+d5.text(310, 1078, "Plus a full-text index over Title, Venue and Detail (SQLite FTS5).", "dm s"); d5.text(310, 1094, "Events are replaced as a whole on every start; the database is temporary.", "dm s")
 
 # ============ 6. Partner config intake and normalization ============
 d6 = Svg("p6", 900, 500, "Flow of a partner's rules from the partner-config service in their own words, through checking and translation via PartnerTermMaps and Terms, to canonical rules or a fail-closed error")

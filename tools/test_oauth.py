@@ -174,11 +174,6 @@ s, t4 = redeem(c4, v4)
 _, cl4 = jwt_parts(t4["access_token"]); new_sub = cl4["sub"]
 c, d = mcp(t4["access_token"])
 check("a new bank customer's token works at the platform", c == 200 and tool_payload(d) and tool_payload(d)["partner"] == "partner-demo-bank", c)
-db = database("mcptest-platform-1", "/data/platform.db")
-n = db.execute("select count(*) from MemberProfiles where Issuer=? and Subject=?", (ISSUER, new_sub)).fetchone()[0]
-a = db.execute("select count(*) from MemberProfiles where Issuer=? and Subject=?", (ISSUER, ALICE[2])).fetchone()[0]
-db.close()
-check("platform made an empty profile for the new customer, keyed by (bank issuer, sub); Alice is preloaded", n == 1 and a == 1, (n, a))
 
 # ======================= consistency and logs =======================
 s, _, body = curl(BANK + "/.well-known/openid-configuration")

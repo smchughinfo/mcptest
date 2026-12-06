@@ -25,8 +25,6 @@ public class RecommendationService(PlatformDb db, ILogger<RecommendationService>
 {
     public async Task<RecommendationResult> GetAsync(CallerIdentity caller, ResolvedRequest request, PartnerRules rules, MemberContext? member, CancellationToken ct, RequestTrace? trace = null)
     {
-        await EnsureProfileAsync(caller, ct);
-
         // At this catalog size we load everything and let the pipeline decide; at scale the cheap filters would move into the query.
         var catalog = await db.Offers.AsNoTracking().Include(o => o.Components).Include(o => o.Tags).Include(o => o.Locations).ToListAsync(ct);
         PipelineResult outcome;
@@ -43,15 +41,6 @@ public class RecommendationService(PlatformDb db, ILogger<RecommendationService>
         log.LogInformation("get_recommendations partner={Partner} member={Member} results={Count} banned={Banned} capped={Capped} personalized={Personalized}", caller.PartnerId, MemberRef(caller), outcome.Offers.Count, outcome.Banned, outcome.Capped, member is not null);
         return new RecommendationResult(caller.PartnerId, Personalized: member is not null,
             outcome.Offers.Select(o => new Recommendation(o.Id, o.Name, o.Destination, o.Category, o.PricePerPerson, o.Nights, o.Locations.Select(l => l.Location).OrderBy(x => x, StringComparer.Ordinal).ToList())).ToList());
-    }
-
-    /// <summary>A valid member we haven't seen before gets an empty profile the first time they call.</summary>
-    private async Task EnsureProfileAsync(CallerIdentity c, CancellationToken ct)
-    {
-        if (await db.MemberProfiles.AnyAsync(m => m.Issuer == c.Issuer && m.Subject == c.Subject, ct)) return;
-        db.MemberProfiles.Add(new MemberProfile { Issuer = c.Issuer, Subject = c.Subject, CreatedAt = DateTime.UtcNow });
-        try { await db.SaveChangesAsync(ct); }
-        catch (DbUpdateException) { /* created concurrently by another request: fine */ }
     }
 
     public static string MemberRef(CallerIdentity c) =>

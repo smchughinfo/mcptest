@@ -5,7 +5,6 @@ namespace Platform.Data;
 
 public class PlatformDb(DbContextOptions<PlatformDb> options) : DbContext(options)
 {
-    public DbSet<MemberProfile> MemberProfiles => Set<MemberProfile>();
     public DbSet<Offer> Offers => Set<Offer>();
     public DbSet<OfferComponent> OfferComponents => Set<OfferComponent>();
     public DbSet<OfferTag> OfferTags => Set<OfferTag>();
@@ -19,7 +18,6 @@ public class PlatformDb(DbContextOptions<PlatformDb> options) : DbContext(option
 
     protected override void OnModelCreating(ModelBuilder b)
     {
-        b.Entity<MemberProfile>().HasIndex(m => new { m.Issuer, m.Subject }).IsUnique();
         b.Entity<Offer>(e =>
         {
             e.HasKey(o => o.Id);

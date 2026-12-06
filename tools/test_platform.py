@@ -161,11 +161,6 @@ check("extra memberId/bankId arguments can't change identity", (r is None) or r[
 new_sub = str(uuid.uuid4())
 c, r, _ = call({}, mint(sub=new_sub))
 check("new valid member can call", c == 200 and r is not None, str(r))
-db = database(CONTAINER, "/data/platform.db")
-n = db.execute("select count(*) from MemberProfiles where Subject=?", (new_sub,)).fetchone()[0]
-alice = db.execute("select count(*) from MemberProfiles where Issuer='https://test-issuer.test' and Subject='11111111-1111-1111-1111-111111111111'").fetchone()[0]   # also preloaded under the bank issuer (see test_oauth.py)
-db.close()
-check("new member got an empty profile; Alice is preloaded (test issuer)", n == 1 and alice == 1, f"new={n} alice={alice}")
 
 # ---- the developer trace: yours only, handed out once, and never part of the tool's reply ----
 def take(token=None):
