@@ -207,11 +207,14 @@
     }
   }
 
+  // Every action that changes what is on screen takes a new number. A slow answer that is no longer the latest is dropped,
+  // so an old conversation cannot come back after "New conversation".
+  let latest = 0;
   async function load() {
-    const shown = member;
+    const shown = member, mine = ++latest;
     try {
       const [v, list] = await Promise.all([api("conversation?member=" + shown), api("cases").catch(e => { fail(e); return []; })]);
-      if (shown !== member) return;
+      if (shown !== member || mine !== latest) return;
       view = v; cases = list; fillFinder(); paint();
     } catch (e) { fail(e, $("banner")); }
   }
@@ -238,13 +241,13 @@
     if (busy) return false;
     const losing = view.unsaved && keep < view.turns.length;
     if (!quiet && losing && !confirm("Go back? The turns after this point are not saved and will be lost.")) return false;
+    latest++;
     try { view = await api("rewind", { member, keep }); paint(); return true; }
     catch (e) { fail(e); return false; }
   }
 
   async function replayStep(number, turn) {
-    original = { index: number - 1, turn };
-    if (await rewind(number - 1)) send(turn.message);
+    if (await rewind(number - 1)) { original = { index: number - 1, turn }; send(turn.message); }
   }
 
   async function startReplay(caseId) {
@@ -349,6 +352,7 @@
   $("fresh").onclick = async () => {
     if (!discard()) return;
     original = null; $("title").value = ""; $("description").value = "";
+    latest++;
     try { view = await api("clear", { member }); paint(); } catch (e) { fail(e); }
   };
   $("save").addEventListener("submit", async e => {
