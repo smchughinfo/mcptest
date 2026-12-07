@@ -5,6 +5,7 @@
 import html, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from system_design_fig import Figure as SystemDesign
+from code_flow_fig import Figure as CodeFlow
 BLUE, GREEN, ORANGE, RED = "#6aa9ff", "#4caf70", "#e0a04a", "#e07a7a"
 def esc(s): return html.escape(s, quote=False)
 
@@ -461,6 +462,8 @@ figs = [
  (d4, "10. Running it yourself: the local copy", "Four containers on one Docker network (the portal and the chat are cloud-only). Browsers reach the bank by the address written into every token; the platform reaches it by container name only to fetch public keys. The partner-config and member-data services are published on the loopback only; the platform calls both, read-only, on every request: if partner-config is down the member gets no recommendations, if member-data is down they only lose personalization. The file and database viewer is a separate static snapshot."),
  # 7. the system design, as drawn for the video
  (SystemDesign(), "11. System design: the product and its scaffolding", "The platform is the product: its /mcp endpoint, its database and the local-events files. Everything around it stands in for a system that already exists: the bank, the portal, OpenAI and the two mock services. The same drawing is used in the video, first with only the product lit. Every database here is SQLite on temporary disk, which is a demo choice."),
+ # 8. the caller's identity through the code
+ (CodeFlow(), "12. From the token to the partner: the caller's identity in code", "Real code, abridged, in the order it runs. Steps 1 to 3 run once at startup: the list of trusted banks is read from config, CallerAccessor is registered, and token checking is switched on. Steps 4 to 6 run on every request: the tool asks CallerAccessor who is calling, CallerAccessor reads iss from the checked token and looks it up in our own list to get the partner, and the member loader uses that partner for its safety check. A wide picture: scroll sideways on a small screen. Every code line is checked against the source when this page is published."),
 ]
 out = '<div id="diagrams" hidden>\n'
 for svg, title, cap in figs:

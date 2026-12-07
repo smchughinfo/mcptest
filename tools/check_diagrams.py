@@ -23,14 +23,14 @@ files = list(repo_files())
 basenames = {os.path.basename(f) for f in files}
 corpus = ""
 for f in files:
-    if os.path.basename(f) in ("diagrams.py", "check_diagrams.py", "system_design_fig.py") or os.path.splitext(f)[1] not in TEXT_EXT or os.path.getsize(f) > 400_000: continue
+    if os.path.basename(f) in ("diagrams.py", "check_diagrams.py", "system_design_fig.py", "code_flow_fig.py") or os.path.splitext(f)[1] not in TEXT_EXT or os.path.getsize(f) > 400_000: continue
     if os.sep + "docs" + os.sep in f or f.endswith("POLISH_PLAN.md") or f.endswith("AI_LOG.md"): continue   # history is not the code
     try: corpus += open(f, encoding="utf-8").read() + "\n"
     except UnicodeDecodeError: pass
 words = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", corpus))
 
 texts = []
-for name in ("diagrams.py", "system_design_fig.py"):    # every file that draws a figure
+for name in ("diagrams.py", "system_design_fig.py", "code_flow_fig.py"):    # every file that draws a figure
     tree = ast.parse(open(os.path.join(ROOT, "tools", name), encoding="utf-8").read())
     texts += [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and len(n.value) > 2]
 
@@ -45,6 +45,10 @@ for t in texts:
         if m not in words: need("error code", m, t)
     for m in re.findall(r"\b[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]*)+\b", t):
         if m not in OUTSIDE and m not in words: need("name", m, t)
+
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from code_flow_fig import verify          # the code snippets in the code-flow picture must be real lines of the source
+for problem in verify(): missing[("code line", problem)] = ""
 
 for (kind, name), where in sorted(missing.items()):
     print(f"MISSING {kind}: {name}   (in: {where!r})")
