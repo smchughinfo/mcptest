@@ -6,6 +6,7 @@ import html, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from system_design_fig import Figure as SystemDesign
 from code_flow_fig import Figure as CodeFlow
+from login_flow_fig import Figure as LoginFlow
 BLUE, GREEN, ORANGE, RED = "#6aa9ff", "#4caf70", "#e0a04a", "#e07a7a"
 def esc(s): return html.escape(s, quote=False)
 
@@ -464,6 +465,8 @@ figs = [
  (SystemDesign(), "11. System design: the product and its scaffolding", "The platform is the product: its /mcp endpoint, its database and the local-events files. Everything around it stands in for a system that already exists: the bank, the portal, OpenAI and the two mock services. The same drawing is used in the video, first with only the product lit. Every database here is SQLite on temporary disk, which is a demo choice."),
  # 8. the caller's identity through the code
  (CodeFlow(), "12. From the token to the partner: the caller's identity in code", "Real code, abridged, in the order it runs. Steps 1 to 3 run once at startup: the list of trusted banks is read from config, CallerAccessor is registered, and token checking is switched on. Steps 4 to 6 run on every request: the tool asks CallerAccessor who is calling, CallerAccessor reads iss from the checked token and looks it up in our own list to get the partner, and the member loader uses that partner for its safety check. A wide picture: scroll sideways on a small screen. Every code line is checked against the source when this page is published."),
+ # 9. signing in, in code
+ (LoginFlow(), "13. Logging in: the concierge portal and the bank, in code", "Real code, abridged, as the portal (top row) and the bank (bottom row) take turns. Boxes 1 and 2 are setup and must agree: the same client, the same redirect address, PKCE on both sides. Then box 3 sends the browser to the bank, box 4 checks the password and issues a one-time code, box 5 swaps the code for tokens, and box 6 keeps those tokens on the server and gives the browser only a cookie. ASP.NET's sign-in handler does the portal's protocol work; OpenIddict does the bank's. A wide picture: scroll sideways on a small screen. Every code line is checked against the source when this page is published."),
 ]
 out = '<div id="diagrams" hidden>\n'
 for svg, title, cap in figs:

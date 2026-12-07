@@ -60,14 +60,14 @@ def esc(s): return html.escape(s, quote=False)
 
 def clean(line): return line[2:] if line.startswith(">>") else line
 
-def verify():
+def verify(boxes=None, base=PLATFORM):
     """Returns a list of problems: every code line must be real code (whitespace aside), so the picture cannot drift from the source."""
     problems = []
     squash = lambda s: re.sub(r"\s+", "", s)
-    for b in BOXES:
+    for b in (BOXES if boxes is None else boxes):
         text = ""
         for src in b["sources"]:
-            with open(os.path.join(PLATFORM, src), encoding="utf-8") as f: text += squash(f.read())
+            with open(os.path.join(base, src), encoding="utf-8") as f: text += squash(f.read())
         for line in b["code"]:
             line = clean(line)
             if line.strip() == "…": continue
@@ -90,8 +90,9 @@ def tokens(line):
             rest = line[m.end():]
             if t in KEYWORDS: c = KEYWORD
             elif t in CONTROLS: c = CONTROL
+            elif prev == ".": c = METHOD if rest.startswith(("(", "<")) else VARIABLE
             elif t in TYPES: c = TYPE
-            elif rest.startswith("(") or rest.startswith("<") and prev != ".": c = METHOD
+            elif rest.startswith(("(", "<")): c = METHOD
             else: c = VARIABLE
         else: c = PLAIN
         if not t.isspace(): prev = t
@@ -105,7 +106,7 @@ def code_line(x, y, raw, hl):
 
 def box(b):
     x, y, w, h = b["x"], b["y"], b["w"], b["h"]
-    chip, chip_c = ("SETUP", BLUE) if b["phase"] == "setup" else ("EVERY REQUEST", GOLD)
+    chip, chip_c = b.get("chip") or (("SETUP", BLUE) if b["phase"] == "setup" else ("EVERY REQUEST", GOLD))
     s = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{PANEL}" stroke="{EDGE}" stroke-width="2"/>',
          f'<path d="M{x},{y + 12} a12,12 0 0 1 12,-12 H{x + w - 12} a12,12 0 0 1 12,12 V{y + 36} H{x} Z" fill="{TAB}"/>',
          f'<rect x="{x}" y="{y + 34}" width="{w}" height="3" fill="{chip_c}"/>',
