@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fails when a diagram names something that no longer exists, so the Diagrams tab cannot drift from the code.
-Reads every piece of text in tools/diagrams.py and looks for three kinds of names:
+Reads every piece of text in tools/diagrams.py and tools/system_design_fig.py and looks for three kinds of names:
   * file names (RecommendationTools.cs, publish.sh): the file must exist somewhere in the repo;
   * error codes (UNKNOWN_LOCATION): the code must appear in the source;
   * code names (RecommendationPipeline, PartnerTermMaps, IsBanned): the word must appear in the source or the database tables.
@@ -11,7 +11,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SKIP_DIRS = {"bin", "obj", ".git", "node_modules", "__pycache__"}
 TEXT_EXT = {".cs", ".csproj", ".py", ".js", ".sh", ".yml", ".json", ".html", ".css", ".md", ".txt"}
 OUTSIDE = {"OpenAI", "OpenIddict", "GitHub", "JavaScript", "SQLite", "WAL", "PKCE", "JWT", "JwtBearer", "RS256", "HttpOnly", "JSON", "HTTPS", "HTTP", "OAuth", "OpenID", "ASP", "NET", "MCP", "Docker", "Azure",
-           "Blob", "Static", "Web", "App", "Container", "Apps", "Bearer", "Identity", "Tools", "Intake", "Decisions", "Services", "Browser", "Platform", "Portal", "Bank", "Offers", "Terms", "Locations", "PrimaryKey"}
+           "DejaVu", "Blob", "Static", "Web", "App", "Container", "Apps", "Bearer", "Identity", "Tools", "Intake", "Decisions", "Services", "Browser", "Platform", "Portal", "Bank", "Offers", "Terms", "Locations", "PrimaryKey"}
 
 def repo_files():
     for d, dirs, names in os.walk(ROOT):
@@ -23,14 +23,16 @@ files = list(repo_files())
 basenames = {os.path.basename(f) for f in files}
 corpus = ""
 for f in files:
-    if os.path.basename(f) in ("diagrams.py", "check_diagrams.py") or os.path.splitext(f)[1] not in TEXT_EXT or os.path.getsize(f) > 400_000: continue
+    if os.path.basename(f) in ("diagrams.py", "check_diagrams.py", "system_design_fig.py") or os.path.splitext(f)[1] not in TEXT_EXT or os.path.getsize(f) > 400_000: continue
     if os.sep + "docs" + os.sep in f or f.endswith("POLISH_PLAN.md") or f.endswith("AI_LOG.md"): continue   # history is not the code
     try: corpus += open(f, encoding="utf-8").read() + "\n"
     except UnicodeDecodeError: pass
 words = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", corpus))
 
-tree = ast.parse(open(os.path.join(ROOT, "tools", "diagrams.py"), encoding="utf-8").read())
-texts = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and len(n.value) > 2]
+texts = []
+for name in ("diagrams.py", "system_design_fig.py"):    # every file that draws a figure
+    tree = ast.parse(open(os.path.join(ROOT, "tools", name), encoding="utf-8").read())
+    texts += [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and len(n.value) > 2]
 
 missing = {}
 def need(kind, name, text):

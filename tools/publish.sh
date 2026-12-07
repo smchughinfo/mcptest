@@ -18,8 +18,8 @@ trap 'git worktree remove --force "$W" 2>/dev/null || true' EXIT
 [ -f "$REPO/mcptest/CLAUDE.md" ] || { echo "mcptest/ looks wrong; not publishing"; exit 1; }
 rm -rf "${W:?}/mcptest"
 mkdir -p "$W/mcptest"
-# copy only our own paths (excludes build output and databases)
-(cd mcptest && tar --exclude=bin --exclude=obj --exclude='*.db' --exclude='*.db-*' -cf - .) | (cd "$W/mcptest" && tar -xf -)
+# copy only our own paths (excludes build output and databases); the video folder (raw recordings) is never published
+(cd mcptest && tar --exclude=./video --exclude=bin --exclude=obj --exclude='*.db' --exclude='*.db-*' -cf - .) | (cd "$W/mcptest" && tar -xf -)
 cp static/mcptest.html static/mcptest-files.json "$W/static/"
 cp static/travel.html "$W/static/"
 # add our /travel route to the shared route file as it is on origin (never copy this checkout's version over it)

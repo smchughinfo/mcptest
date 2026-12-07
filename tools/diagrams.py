@@ -2,7 +2,9 @@
 """Generates the inline-SVG diagrams for the /mcptest Diagrams tab and writes them into static/mcptest.html
 (between the '<div id="diagrams" hidden>' block and '<div id="files" hidden>'). Edit coordinates/text here, run
 `python3 tools/diagrams.py` (then tools/check_diagrams.py), then publish. Styles for the SVG classes live in the page's CSS (all scoped to .dg)."""
-import html, os
+import html, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from system_design_fig import Figure as SystemDesign
 BLUE, GREEN, ORANGE, RED = "#6aa9ff", "#4caf70", "#e0a04a", "#e07a7a"
 def esc(s): return html.escape(s, quote=False)
 
@@ -457,6 +459,8 @@ figs = [
  (d10, "9. Local knowledge: events and climate numbers", "How a place's events and weather numbers reach the model. The events job asks a web-searching model one narrow question per town and week, and keeps the answers as files in private storage; the platform checks and loads them when it wakes, next to climate numbers built in from a one-time data file. Two read-only tools expose both. The job is run by hand in the demo on purpose: scheduled weekly it would bill every week while the project sits idle."),
  # 6. the local copy
  (d4, "10. Running it yourself: the local copy", "Four containers on one Docker network (the portal and the chat are cloud-only). Browsers reach the bank by the address written into every token; the platform reaches it by container name only to fetch public keys. The partner-config and member-data services are published on the loopback only; the platform calls both, read-only, on every request: if partner-config is down the member gets no recommendations, if member-data is down they only lose personalization. The file and database viewer is a separate static snapshot."),
+ # 7. the system design, as drawn for the video
+ (SystemDesign(), "11. System design: the product and its scaffolding", "The platform is the product: its /mcp endpoint, its database and the local-events files. Everything around it stands in for a system that already exists: the bank, the portal, OpenAI and the two mock services. The same drawing is used in the video, first with only the product lit. Every database here is SQLite on temporary disk, which is a demo choice."),
 ]
 out = '<div id="diagrams" hidden>\n'
 for svg, title, cap in figs:
