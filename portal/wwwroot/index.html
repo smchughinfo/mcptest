@@ -42,7 +42,7 @@ bob@bank.test / bob-demo-pass1</div>
       <button id="fresh">New conversation</button>
     </div>
     <div class="who"><label class="dim" for="model">Model</label><select id="model"></select><span id="modelpill"></span>
-      <label class="dim" id="dumblabel" title="Dumb mode: the model is NOT given the climate or local-events tools (or told they exist). It can only look up bookable trips, so you can see what the concierge does without that extra information."><input type="checkbox" id="dumb"> Dumb mode</label><span id="dumbnote" class="dim" hidden>no climate or event data for the model</span></div>
+      <label class="dim" id="eventslabel" title="Use event data: when ticked (the default) the model can look up local events and typical weather numbers. Untick it to take both away: the model is then NOT given those tools (or told they exist) and can only look up bookable trips, so you can see what the concierge does without that extra information."><input type="checkbox" id="events" checked> Use event data</label><span id="eventsnote" class="dim" hidden>event data off: the model has no climate or event tools</span></div>
     <div id="sections" class="who dim"><span>Show:</span></div>
     <div id="banner"></div>
     <div id="timeline"></div>

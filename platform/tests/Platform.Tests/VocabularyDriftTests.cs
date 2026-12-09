@@ -33,7 +33,7 @@ public class VocabularyDriftTests : IAsyncLifetime
         var shown = (await ModelVocabulary.FillAsync(Placeholders(), _db, default)).Description!;
         foreach (var t in await _db.Terms.Where(t => t.Kind == TermKinds.Component || t.Kind == TermKinds.Tag).ToListAsync())
             Assert.Contains($"{t.Term} ({t.Description.ToLowerInvariant()})", shown);
-        Assert.EndsWith("Regions: Alaska, Asia, Caribbean, Europe, Mexico, USA.", shown);
+        Assert.EndsWith("Regions: Alaska, Asia, Canada, Caribbean, Europe, Mexico, USA.", shown);
         Assert.DoesNotContain("{", shown);
     }
 

@@ -17,6 +17,7 @@ public static class LocationSeeder
         ("Caribbean", null, Region), ("Bahamas", "Caribbean", Country), ("Nassau", "Bahamas", Place), ("Jamaica", "Caribbean", Place),
         ("Mexico", null, Region), ("Riviera Maya", "Mexico", Place), ("Cozumel", "Mexico", Place),
         ("USA", null, Region), ("Florida", "USA", Region), ("Miami", "Florida", Place), ("Hawaii", "USA", Region), ("Maui", "Hawaii", Place),
+        ("Canada", null, Region), ("Ontario", "Canada", Region), ("Niagara Falls", "Ontario", Place),
         ("Asia", null, Region), ("Japan", "Asia", Country),
     ];
 

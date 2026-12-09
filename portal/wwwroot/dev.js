@@ -231,7 +231,7 @@
     add("div", message, "card me", pending);
     add("div", "Thinking… (the first answer can take up to two minutes if things were asleep)", "dim", pending);
     let problem = null;
-    try { await api("chat", { member, message, model: model(), dumb: $("dumb").checked }); view = await api("conversation?member=" + member); }
+    try { await api("chat", { member, message, model: model(), useEventData: $("events").checked }); view = await api("conversation?member=" + member); }
     catch (e) { problem = e; }
     lock(false);
     paint();
@@ -349,7 +349,7 @@
     load();
   });
   $("model").onchange = paint;
-  $("dumb").onchange = () => { $("dumbnote").hidden = !$("dumb").checked; };
+  $("events").onchange = () => { $("eventsnote").hidden = $("events").checked; };
   $("find").oninput = e => { const hit = cases.find(c => e.target.value.endsWith(" · " + c.id)); if (hit) { e.target.value = ""; open(hit.id); } };
   $("filter").oninput = paintTree;
   $("showgone").onchange = paintTree;

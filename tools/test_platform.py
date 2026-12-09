@@ -78,7 +78,7 @@ check("every tool is read-only", all(t.get("annotations", {}).get("readOnlyHint"
 
 # ---- behavior ----
 c, r, _ = call({}, good)
-check("no args -> the whole catalog (14), partner from issuer, personalized (Dana is a known member)", c == 200 and r and len(r["recommendations"]) == 14 and r["partner"] == "partner-test" and r["personalized"] is True, str(r))
+check("no args -> the whole catalog (15), partner from issuer, personalized (Dana is a known member)", c == 200 and r and len(r["recommendations"]) == 15 and r["partner"] == "partner-test" and r["personalized"] is True, str(r))
 def err(raw):
     try: return json.loads(raw["content"][0]["text"])["error"]
     except Exception: return None
@@ -94,24 +94,24 @@ check("max price narrows", r and r["recommendations"] and all(x["pricePerPerson"
 c, r, _ = call({"locations": ["Caribbean"], "maxPricePerPerson": 800}, good)
 check("two preferences intersect", ids(r) == {"cr-004"}, str(r))
 c, r, _ = call({"avoid": ["cruise"]}, good)
-check("avoid: out if the offer contains it (the member's own ban)", ids(r) == {"rs-001", "sk-001", "ct-001", "pk-002"}, sorted(ids(r)))
+check("avoid: out if the offer contains it (the member's own ban)", ids(r) == {"rs-001", "sk-001", "ct-001", "ct-002", "pk-002"}, sorted(ids(r)))
 c, r, _ = call({"avoid": ["flight"]}, good)
-check("avoid flight removes every offer that includes a flight (5 of 14)", len(ids(r)) == 9 and ids(r).isdisjoint({"pk-001", "rs-001", "sk-001", "ct-001", "pk-002"}), sorted(ids(r)))
+check("avoid flight removes every offer that includes a flight (6 of 15)", len(ids(r)) == 9 and ids(r).isdisjoint({"pk-001", "rs-001", "sk-001", "ct-001", "ct-002", "pk-002"}), sorted(ids(r)))
 c, r, _ = call({"include": ["hotel", "activity"]}, good)
-check("include: must contain ALL of them", ids(r) == {"sk-001"}, sorted(ids(r)))
+check("include: must contain ALL of them", ids(r) == {"sk-001", "ct-002"}, sorted(ids(r)))
 c, r, _ = call({"include": ["all-inclusive"]}, good)
 check("a tag works like a component", ids(r) == {"rs-001"}, sorted(ids(r)))
 
 # ---- a mistake TEACHES (the model can retry), it does not vanish into an empty list ----
 c, r, raw = call({"locations": ["Nowhere"]}, good); e = err(raw)
-check("unknown location -> an error with a stable code listing the regions that would work", raw.get("isError") is True and e and e["code"] == "UNKNOWN_LOCATION" and "Alaska, Asia, Caribbean, Europe, Mexico, USA" in e["message"], e)
+check("unknown location -> an error with a stable code listing the regions that would work", raw.get("isError") is True and e and e["code"] == "UNKNOWN_LOCATION" and "Alaska, Asia, Canada, Caribbean, Europe, Mexico, USA" in e["message"], e)
 c, r, raw = call({"locations": ["Santorini island"]}, good); e = err(raw)
 check("a near miss gets a 'did you mean'", e and "Did you mean: Santorini?" in e["message"], e)
 c, r, raw = call({"include": ["beach"]}, good); e = err(raw)
 check("unknown filter value -> an error that lists every valid value with its meaning", e and e["code"] == "UNKNOWN_FILTER_VALUE" and "cruise (a sea or river voyage)" in e["message"] and "hotel (accommodation)" in e["message"], e)
 check("...and the teaching error carries no recommendations", json.loads(raw["content"][0]["text"])["recommendations"] == [])
 desc = recs["description"] + " " + " ".join(p.get("description", "") for p in recs["inputSchema"]["properties"].values())
-check("the tool description shows the model the vocabulary (terms and regions)", "cruise (a sea or river voyage)" in desc and "Alaska, Asia, Caribbean, Europe, Mexico, USA" in desc, desc[:200])
+check("the tool description shows the model the vocabulary (terms and regions)", "cruise (a sea or river voyage)" in desc and "Alaska, Asia, Canada, Caribbean, Europe, Mexico, USA" in desc, desc[:200])
 check("the arguments are exactly include, avoid, locations, maxPricePerPerson", props == {"include", "avoid", "locations", "maxpriceperperson"}, props)
 
 # ---- the two local-knowledge tools (events from the fixture files above; climate from the committed numbers) ----

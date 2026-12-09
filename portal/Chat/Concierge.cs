@@ -30,7 +30,7 @@ public class Concierge(HttpClient http, IOptions<PortalOptions> options, ILogger
     /// <summary>A loop guard, not a cost control: a real conversation may look things up several times. OpenAI treats it as a limit, not an exact count.</summary>
     private const int MaxToolCalls = 12, MaxOutputTokens = 1500;
 
-    // The instructions in parts, so dumb mode can leave out the weather and events parts without a second copy of the rest.
+    // The instructions in parts, so turning event data off can leave out the weather and events parts without a second copy of the rest.
     private const string Role = "You are the travel concierge on a bank's member website. ";
     private const string ToolsFull =
         "You have three tools and may use them in any order, as often as the " +
@@ -55,12 +55,12 @@ public class Concierge(HttpClient http, IOptions<PortalOptions> options, ILogger
     private const string Instructions = Role + ToolsFull + Offers + Local + Common;
     private const string InstructionsOffersOnly = Role + ToolsOffersOnly + Offers + Common;
 
-    /// <summary>The tools the model may call. Dumb mode (developer view) keeps only the offers tool: no climate numbers and no local events.</summary>
-    public static string[] ToolsFor(bool dumb) => dumb ? ["get_recommendations"] : Tools;
-    public static string InstructionsFor(bool dumb) => dumb ? InstructionsOffersOnly : Instructions;
+    /// <summary>The tools the model may call. With "use event data" off (developer view) it keeps only the offers tool: no climate numbers and no local events.</summary>
+    public static string[] ToolsFor(bool useEventData) => useEventData ? Tools : ["get_recommendations"];
+    public static string InstructionsFor(bool useEventData) => useEventData ? Instructions : InstructionsOffersOnly;
 
     /// <param name="withSummary">Ask the model to summarize its reasoning. Developer view only: live mode never asks it to explain itself.</param>
-    public async Task<ConciergeRun> AskAsync(IReadOnlyList<object> input, string accessToken, bool withSummary, CancellationToken ct, string? model = null, bool dumb = false)
+    public async Task<ConciergeRun> AskAsync(IReadOnlyList<object> input, string accessToken, bool withSummary, CancellationToken ct, string? model = null, bool useEventData = true)
     {
         var o = options.Value;
         model ??= o.Model;
@@ -75,12 +75,12 @@ public class Concierge(HttpClient http, IOptions<PortalOptions> options, ILogger
         var tool = new
         {
             type = "mcp", server_label = "travel", server_url = new Uri(new Uri(o.PlatformUrl), "mcp").ToString(),
-            authorization = accessToken, require_approval = "never", allowed_tools = ToolsFor(dumb),
+            authorization = accessToken, require_approval = "never", allowed_tools = ToolsFor(useEventData),
         };
         var run = await SendAsync(new
         {
             model,
-            instructions = InstructionsFor(dumb),
+            instructions = InstructionsFor(useEventData),
             input,
             store = false,                    // OpenAI does not keep the conversation
             max_output_tokens = MaxOutputTokens,
@@ -90,9 +90,9 @@ public class Concierge(HttpClient http, IOptions<PortalOptions> options, ILogger
         }, ct);
         return run with
         {
-            Instructions = InstructionsFor(dumb),
+            Instructions = InstructionsFor(useEventData),
             Settings = "reasoning effort low" + (withSummary ? " with summary" : "") + $", at most {MaxOutputTokens} output tokens and {MaxToolCalls} tool calls, store=false"
-                + (dumb ? ", DUMB MODE: no climate or event tools" : ""),
+                + (useEventData ? "" : ", EVENT DATA OFF: no climate or event tools"),
         };
     }
 

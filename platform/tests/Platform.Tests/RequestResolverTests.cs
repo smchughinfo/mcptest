@@ -78,7 +78,7 @@ public class RequestResolverTests : IAsyncLifetime
     {
         var ex = await Assert.ThrowsAsync<RequestValueException>(() => Resolve(locations: ["Greek islands"]));
         Assert.Equal(RequestErrors.UnknownLocation, ex.Code);
-        Assert.Contains("Alaska, Asia, Caribbean, Europe, Mexico, USA", ex.Message);
+        Assert.Contains("Alaska, Asia, Canada, Caribbean, Europe, Mexico, USA", ex.Message);
         Assert.DoesNotContain("Did you mean", ex.Message);   // nothing close enough to suggest
     }
 

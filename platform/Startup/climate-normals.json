@@ -53,6 +53,10 @@
   "Maui": {
    "latitude": 20.89,
    "longitude": -156.47
+  },
+  "Niagara Falls": {
+   "latitude": 43.09,
+   "longitude": -79.08
   }
  },
  "months": [
@@ -1303,6 +1307,102 @@
    "avgLowC": 21.0,
    "rainMm": 65,
    "rainyDays": 9
+  },
+  {
+   "place": "Niagara Falls",
+   "month": 1,
+   "avgHighC": 0.7,
+   "avgLowC": -6.3,
+   "rainMm": 75,
+   "rainyDays": 12
+  },
+  {
+   "place": "Niagara Falls",
+   "month": 2,
+   "avgHighC": 1.8,
+   "avgLowC": -6.6,
+   "rainMm": 73,
+   "rainyDays": 11
+  },
+  {
+   "place": "Niagara Falls",
+   "month": 3,
+   "avgHighC": 6.3,
+   "avgLowC": -2.5,
+   "rainMm": 74,
+   "rainyDays": 12
+  },
+  {
+   "place": "Niagara Falls",
+   "month": 4,
+   "avgHighC": 12.2,
+   "avgLowC": 2.6,
+   "rainMm": 102,
+   "rainyDays": 13
+  },
+  {
+   "place": "Niagara Falls",
+   "month": 5,
+   "avgHighC": 19.5,
+   "avgLowC": 9.4,
+   "rainMm": 76,
+   "rainyDays": 11
+  },
+  {
+   "place": "Niagara Falls",
+   "month": 6,
+   "avgHighC": 24.2,
+   "avgLowC": 15.0,
+   "rainMm": 95,
+   "rainyDays": 11
+  },
+  {
+   "place": "Niagara Falls",
+   "month": 7,
+   "avgHighC": 27.0,
+   "avgLowC": 18.4,
+   "rainMm": 88,
+   "rainyDays": 12
+  },
+  {
+   "place": "Niagara Falls",
+   "month": 8,
+   "avgHighC": 26.0,
+   "avgLowC": 18.1,
+   "rainMm": 90,
+   "rainyDays": 13
+  },
+  {
+   "place": "Niagara Falls",
+   "month": 9,
+   "avgHighC": 22.9,
+   "avgLowC": 15.0,
+   "rainMm": 78,
+   "rainyDays": 10
+  },
+  {
+   "place": "Niagara Falls",
+   "month": 10,
+   "avgHighC": 16.0,
+   "avgLowC": 8.9,
+   "rainMm": 95,
+   "rainyDays": 13
+  },
+  {
+   "place": "Niagara Falls",
+   "month": 11,
+   "avgHighC": 8.8,
+   "avgLowC": 2.2,
+   "rainMm": 72,
+   "rainyDays": 11
+  },
+  {
+   "place": "Niagara Falls",
+   "month": 12,
+   "avgHighC": 4.0,
+   "avgLowC": -1.9,
+   "rainMm": 80,
+   "rainyDays": 14
   }
  ]
 }

@@ -24,7 +24,7 @@ public class LocalKnowledgeSeedTests : IAsyncLifetime
     public async Task Every_place_has_coordinates_and_twelve_months_and_nothing_else_has_climate()
     {
         var places = await _db.Locations.Where(l => l.Kind == LocationKinds.Place).ToListAsync();
-        Assert.Equal(13, places.Count);
+        Assert.Equal(14, places.Count);
         foreach (var p in places)
         {
             Assert.NotNull(p.Latitude); Assert.NotNull(p.Longitude);

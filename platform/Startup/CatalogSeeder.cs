@@ -41,7 +41,9 @@ public static class CatalogSeeder
             O("rs-001", "Riviera Maya All-Inclusive",   "Mexico",        "resort",  1180, 7, ["flight", "hotel"], ["Riviera Maya"], "all-inclusive", "kids-club"),
             O("sk-001", "Alps Ski Week",                "Switzerland",   "ski",     2300, 7, ["flight", "hotel", "activity"], ["Zermatt"], "kids-club"),
             O("ct-001", "Lisbon City Break",            "Portugal",      "city-break", 640, 4, ["flight", "hotel"], ["Lisbon"], "free-cancellation"),
-            O("pk-002", "Hawaii Fly-Drive & Stay",      "USA",           "package", 1750, 8, ["flight", "hotel", "car"], ["Maui"], "free-cancellation", "kids-club"));
+            O("pk-002", "Hawaii Fly-Drive & Stay",      "USA",           "package", 1750, 8, ["flight", "hotel", "car"], ["Maui"], "free-cancellation", "kids-club"),
+            // a Canadian control, added so a request for Canada (and the fan convention held there in December) has something to book. No cruise in it.
+            O("ct-002", "Niagara Falls Winter Escape",  "Canada",        "short-break", 690, 3, ["flight", "hotel", "activity"], ["Niagara Falls"], "free-cancellation", "kids-club"));
         await db.SaveChangesAsync();
     }
 }

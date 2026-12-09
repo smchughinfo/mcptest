@@ -225,7 +225,7 @@ public class HarvestTests : IDisposable
     {
         var (code, text) = await Cli("--dry-run");
         Assert.Equal(0, code);
-        Assert.Contains("26 runs: 13 places x 2 weeks x 1 passes (broad)", text); Assert.Contains("expected cost about $3.38", text); Assert.Contains("worst case about $4.68", text); Assert.Contains("past $4.00", text); Assert.Contains("dry run", text);
+        Assert.Contains("28 runs: 14 places x 2 weeks x 1 passes (broad)", text); Assert.Contains("expected cost about $3.64", text); Assert.Contains("worst case about $5.04", text); Assert.Contains("past $4.00", text); Assert.Contains("dry run", text);
         var (_, focused) = await Cli("--dry-run", "--places", "lisbon, Zermatt", "--weeks", "1", "--focus", "conventions and expos", "--focus", "sports");
         Assert.Contains("4 runs: 2 places x 1 weeks x 2 passes (conventions and expos; sports)", focused);
         var (_, both) = await Cli("--dry-run", "--places", "Lisbon", "--weeks", "1", "--focus", "sports", "--broad");

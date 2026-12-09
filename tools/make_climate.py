@@ -17,6 +17,7 @@ PLACES = {
     "Juneau": (58.30, -134.42), "Ketchikan": (55.34, -131.64), "Glacier Bay": (58.45, -135.88),
     "Nassau": (25.05, -77.35), "Jamaica": (18.47, -77.92),            # Jamaica is an island stop: Montego Bay
     "Riviera Maya": (20.63, -87.07), "Cozumel": (20.42, -86.92), "Miami": (25.76, -80.19), "Maui": (20.89, -156.47),
+    "Niagara Falls": (43.09, -79.08),                                   # Niagara Falls, Ontario
 }
 
 def fetch(lat, lon):
