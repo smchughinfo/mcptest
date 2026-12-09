@@ -18,6 +18,7 @@ PLACES = {
     "Nassau": (25.05, -77.35), "Jamaica": (18.47, -77.92),            # Jamaica is an island stop: Montego Bay
     "Riviera Maya": (20.63, -87.07), "Cozumel": (20.42, -86.92), "Miami": (25.76, -80.19), "Maui": (20.89, -156.47),
     "Niagara Falls": (43.09, -79.08),                                   # Niagara Falls, Ontario
+    "Banff": (51.18, -115.57), "Vancouver": (49.28, -123.12), "Quebec City": (46.81, -71.21),
 }
 
 def fetch(lat, lon):

@@ -78,7 +78,7 @@ check("every tool is read-only", all(t.get("annotations", {}).get("readOnlyHint"
 
 # ---- behavior ----
 c, r, _ = call({}, good)
-check("no args -> the whole catalog (15), partner from issuer, personalized (Dana is a known member)", c == 200 and r and len(r["recommendations"]) == 15 and r["partner"] == "partner-test" and r["personalized"] is True, str(r))
+check("no args -> the whole catalog (18), partner from issuer, personalized (Dana is a known member)", c == 200 and r and len(r["recommendations"]) == 18 and r["partner"] == "partner-test" and r["personalized"] is True, str(r))
 def err(raw):
     try: return json.loads(raw["content"][0]["text"])["error"]
     except Exception: return None
@@ -94,11 +94,11 @@ check("max price narrows", r and r["recommendations"] and all(x["pricePerPerson"
 c, r, _ = call({"locations": ["Caribbean"], "maxPricePerPerson": 800}, good)
 check("two preferences intersect", ids(r) == {"cr-004"}, str(r))
 c, r, _ = call({"avoid": ["cruise"]}, good)
-check("avoid: out if the offer contains it (the member's own ban)", ids(r) == {"rs-001", "sk-001", "ct-001", "ct-002", "pk-002"}, sorted(ids(r)))
+check("avoid: out if the offer contains it (the member's own ban)", ids(r) == {"rs-001", "sk-001", "ct-001", "ct-002", "ct-003", "ct-004", "tr-001", "pk-002"}, sorted(ids(r)))
 c, r, _ = call({"avoid": ["flight"]}, good)
-check("avoid flight removes every offer that includes a flight (6 of 15)", len(ids(r)) == 9 and ids(r).isdisjoint({"pk-001", "rs-001", "sk-001", "ct-001", "ct-002", "pk-002"}), sorted(ids(r)))
+check("avoid flight removes every offer that includes a flight (9 of 18)", len(ids(r)) == 9 and ids(r).isdisjoint({"pk-001", "rs-001", "sk-001", "ct-001", "ct-002", "ct-003", "ct-004", "tr-001", "pk-002"}), sorted(ids(r)))
 c, r, _ = call({"include": ["hotel", "activity"]}, good)
-check("include: must contain ALL of them", ids(r) == {"sk-001", "ct-002"}, sorted(ids(r)))
+check("include: must contain ALL of them", ids(r) == {"sk-001", "ct-002", "tr-001"}, sorted(ids(r)))
 c, r, _ = call({"include": ["all-inclusive"]}, good)
 check("a tag works like a component", ids(r) == {"rs-001"}, sorted(ids(r)))
 

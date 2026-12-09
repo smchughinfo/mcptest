@@ -42,8 +42,12 @@ public static class CatalogSeeder
             O("sk-001", "Alps Ski Week",                "Switzerland",   "ski",     2300, 7, ["flight", "hotel", "activity"], ["Zermatt"], "kids-club"),
             O("ct-001", "Lisbon City Break",            "Portugal",      "city-break", 640, 4, ["flight", "hotel"], ["Lisbon"], "free-cancellation"),
             O("pk-002", "Hawaii Fly-Drive & Stay",      "USA",           "package", 1750, 8, ["flight", "hotel", "car"], ["Maui"], "free-cancellation", "kids-club"),
-            // a Canadian control, added so a request for Canada (and the fan convention held there in December) has something to book. No cruise in it.
-            O("ct-002", "Niagara Falls Winter Escape",  "Canada",        "short-break", 690, 3, ["flight", "hotel", "activity"], ["Niagara Falls"], "free-cancellation", "kids-club"));
+            // Canadian controls, so that a request for Canada has a real choice: Niagara Falls (the town with local event data, including a fan convention in
+            // December) must not be the only thing to offer there. The labels are ones no demo member has booked, so none of these changes a generic search. No cruises.
+            O("ct-002", "Niagara Falls Winter Escape",  "Canada",        "short-break", 690, 3, ["flight", "hotel", "activity"], ["Niagara Falls"], "free-cancellation", "kids-club"),
+            O("ct-003", "Quebec Winter Carnival Weekend", "Canada",      "short-break", 620, 3, ["flight", "hotel"], ["Quebec City"], "free-cancellation"),
+            O("ct-004", "Pacific Coast Getaway",        "Canada",        "short-break", 780, 4, ["flight", "hotel"], ["Vancouver"], "kids-club"),
+            O("tr-001", "Canadian Rockies by Rail",     "Canada",        "tour",       1480, 7, ["flight", "hotel", "activity"], ["Banff", "Vancouver"], "free-cancellation"));
         await db.SaveChangesAsync();
     }
 }

@@ -65,29 +65,29 @@ public class ExclusionTests : IAsyncLifetime
 
     [Fact]
     public async Task The_banks_partner_bans_cruises_and_caps_at_three_so_gets_the_three_cheapest_cruise_free_offers()
-        => Assert.Equal(new[] { "ct-001", "ct-002", "rs-001" }, await Shown("partner-demo-bank", 3, ["cruise"]));   // 640, 690, 1180
+        => Assert.Equal(new[] { "ct-003", "ct-001", "ct-002" }, await Shown("partner-demo-bank", 3, ["cruise"]));   // 620, 640, 690
 
     [Fact]
-    public async Task The_clubs_cap_of_five_is_not_reached_so_all_four_remaining_offers_show_cheapest_first()
-        => Assert.Equal(new[] { "ct-001", "ct-002", "pk-002", "sk-001" }, await Shown("partner-club", 5, ["cruises", "all inclusive"]));
+    public async Task The_clubs_cap_of_five_applies_after_its_bans_so_the_five_cheapest_remaining_offers_show()
+        => Assert.Equal(new[] { "ct-003", "ct-001", "ct-002", "ct-004", "tr-001" }, await Shown("partner-club", 5, ["cruises", "all inclusive"]));
 
     [Fact]
     public async Task A_partner_with_no_cap_and_no_bans_sees_everything_cheapest_first()
     {
         var shown = await Shown("partner-test", null, []);
-        Assert.Equal(15, shown.Count);
-        Assert.Equal("ct-001", shown[0]);   // 640, the cheapest offer in the catalog
+        Assert.Equal(18, shown.Count);
+        Assert.Equal("ct-003", shown[0]);   // 620, the cheapest offer in the catalog
     }
 
     private static readonly string[] CruiseBearing = ["cr-001", "cr-002", "cr-003", "cr-004", "cr-005", "cr-006", "cr-007", "cr-008", "pk-001", "rs-003"];
 
     [Fact]
     public async Task A_partner_with_no_bans_sees_the_whole_catalog()
-        => Assert.Equal(15, (await Ids("partner-test", null, [])).Count);
+        => Assert.Equal(18, (await Ids("partner-test", null, [])).Count);
 
     [Fact]
     public async Task Banning_cruise_removes_every_offer_that_contains_one_and_nothing_else()
-        => Assert.Equal(new[] { "ct-001", "ct-002", "pk-002", "rs-001", "sk-001" }, await Ids("partner-demo-bank", null, ["cruise"]));   // no cap here: this test is only about the bans
+        => Assert.Equal(new[] { "ct-001", "ct-002", "ct-003", "ct-004", "pk-002", "rs-001", "sk-001", "tr-001" }, await Ids("partner-demo-bank", null, ["cruise"]));   // no cap here: this test is only about the bans
 
     [Theory]
     [InlineData("cr-007", "label variant 'river-cruise'")]
@@ -110,7 +110,7 @@ public class ExclusionTests : IAsyncLifetime
 
     [Fact]
     public async Task A_banned_tag_removes_offers_that_carry_it_in_addition_to_the_cruise_ban()
-        => Assert.Equal(new[] { "ct-001", "ct-002", "pk-002", "sk-001" }, await Ids("partner-club", 5, ["cruises", "all inclusive"]));
+        => Assert.Equal(new[] { "ct-001", "ct-002", "ct-003", "ct-004", "pk-002", "sk-001", "tr-001" }, await Ids("partner-club", null, ["cruises", "all inclusive"]));   // no cap here, so the tag ban is the only thing that removes rs-001
 
     [Fact]
     public async Task A_preference_can_only_narrow_so_it_cannot_bring_a_banned_offer_back()
@@ -122,7 +122,7 @@ public class ExclusionTests : IAsyncLifetime
 
     [Fact]
     public async Task A_preference_for_a_price_still_applies_after_exclusions()
-        => Assert.Equal(new[] { "ct-001", "ct-002" }, await Ids("partner-demo-bank", null, ["cruise"], maxPrice: 1000));
+        => Assert.Equal(new[] { "ct-001", "ct-002", "ct-003", "ct-004" }, await Ids("partner-demo-bank", null, ["cruise"], maxPrice: 1000));
 
     [Fact]
     public async Task A_valid_place_with_no_offers_returns_an_empty_list_not_an_error()

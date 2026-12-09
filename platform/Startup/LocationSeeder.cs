@@ -18,6 +18,8 @@ public static class LocationSeeder
         ("Mexico", null, Region), ("Riviera Maya", "Mexico", Place), ("Cozumel", "Mexico", Place),
         ("USA", null, Region), ("Florida", "USA", Region), ("Miami", "Florida", Place), ("Hawaii", "USA", Region), ("Maui", "Hawaii", Place),
         ("Canada", null, Region), ("Ontario", "Canada", Region), ("Niagara Falls", "Ontario", Place),
+        ("Alberta", "Canada", Region), ("Banff", "Alberta", Place), ("British Columbia", "Canada", Region), ("Vancouver", "British Columbia", Place),
+        ("Quebec", "Canada", Region), ("Quebec City", "Quebec", Place),
         ("Asia", null, Region), ("Japan", "Asia", Country),
     ];
 

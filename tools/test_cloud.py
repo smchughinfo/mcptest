@@ -148,7 +148,7 @@ check("the family branch is marked on the parent", post("cases/open", {"caseId":
 code, again = post("rerun", {"member": "alice", "arguments": json.dumps({"maxPricePerPerson": 1500})})
 check("a search can be rerun on the platform with its trace", code == 200 and "recommendations" in again.get("result", "") and again.get("trace"), again)
 code, canada = post("rerun", {"member": "alice", "arguments": json.dumps({"locations": ["Canada"]})})
-check("Alice can book the Canadian offer (Niagara Falls Winter Escape), and only that one is in Canada", code == 200 and '"ct-002"' in canada.get("result", "") and canada["result"].count('"id"') == 1, str(canada)[:300])
+check("Alice gets a real choice in Canada (the bank's cap of 3), and Niagara Falls Winter Escape is one of them", code == 200 and '"ct-002"' in canada.get("result", "") and canada["result"].count('"id"') == 3, str(canada)[:300])
 code, start = post("cases/replay", {"caseId": root, "model": nano})
 check("replay on another model starts with the case's messages", code == 200 and len(start.get("messages", [])) == 2, start)
 for m in start.get("messages", []): post("chat", {"member": "alice", "message": m, "model": nano})

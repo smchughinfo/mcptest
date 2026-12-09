@@ -217,7 +217,7 @@ public class LocalKnowledgeTests : IAsyncLifetime
         Assert.Contains("Miami", hot.Places.Select(p => p.Place)); Assert.DoesNotContain("Zermatt", hot.Places.Select(p => p.Place));
         var drier = await _climate.LookupAsync(7, [], 25, null, 30, default);
         Assert.All(drier.Places, p => Assert.True(p.RainMm <= 30 && p.AvgHighC >= 25));
-        Assert.Equal(14, (await _climate.LookupAsync(6, [], null, null, null, default)).Matched);
+        Assert.Equal(17, (await _climate.LookupAsync(6, [], null, null, null, default)).Matched);
     }
 
     [Fact]

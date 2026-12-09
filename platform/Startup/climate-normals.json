@@ -57,6 +57,18 @@
   "Niagara Falls": {
    "latitude": 43.09,
    "longitude": -79.08
+  },
+  "Banff": {
+   "latitude": 51.18,
+   "longitude": -115.57
+  },
+  "Vancouver": {
+   "latitude": 49.28,
+   "longitude": -123.12
+  },
+  "Quebec City": {
+   "latitude": 46.81,
+   "longitude": -71.21
   }
  },
  "months": [
@@ -1403,6 +1415,294 @@
    "avgLowC": -1.9,
    "rainMm": 80,
    "rainyDays": 14
+  },
+  {
+   "place": "Banff",
+   "month": 1,
+   "avgHighC": -4.8,
+   "avgLowC": -13.7,
+   "rainMm": 20,
+   "rainyDays": 6
+  },
+  {
+   "place": "Banff",
+   "month": 2,
+   "avgHighC": -3.9,
+   "avgLowC": -14.3,
+   "rainMm": 30,
+   "rainyDays": 7
+  },
+  {
+   "place": "Banff",
+   "month": 3,
+   "avgHighC": 2.0,
+   "avgLowC": -9.3,
+   "rainMm": 33,
+   "rainyDays": 10
+  },
+  {
+   "place": "Banff",
+   "month": 4,
+   "avgHighC": 6.4,
+   "avgLowC": -4.6,
+   "rainMm": 38,
+   "rainyDays": 10
+  },
+  {
+   "place": "Banff",
+   "month": 5,
+   "avgHighC": 12.9,
+   "avgLowC": 0.8,
+   "rainMm": 57,
+   "rainyDays": 11
+  },
+  {
+   "place": "Banff",
+   "month": 6,
+   "avgHighC": 17.7,
+   "avgLowC": 4.4,
+   "rainMm": 85,
+   "rainyDays": 14
+  },
+  {
+   "place": "Banff",
+   "month": 7,
+   "avgHighC": 22.3,
+   "avgLowC": 8.3,
+   "rainMm": 70,
+   "rainyDays": 12
+  },
+  {
+   "place": "Banff",
+   "month": 8,
+   "avgHighC": 21.9,
+   "avgLowC": 8.2,
+   "rainMm": 59,
+   "rainyDays": 10
+  },
+  {
+   "place": "Banff",
+   "month": 9,
+   "avgHighC": 15.8,
+   "avgLowC": 3.4,
+   "rainMm": 51,
+   "rainyDays": 10
+  },
+  {
+   "place": "Banff",
+   "month": 10,
+   "avgHighC": 7.5,
+   "avgLowC": -3.6,
+   "rainMm": 44,
+   "rainyDays": 9
+  },
+  {
+   "place": "Banff",
+   "month": 11,
+   "avgHighC": -0.9,
+   "avgLowC": -10.4,
+   "rainMm": 38,
+   "rainyDays": 10
+  },
+  {
+   "place": "Banff",
+   "month": 12,
+   "avgHighC": -6.6,
+   "avgLowC": -14.7,
+   "rainMm": 34,
+   "rainyDays": 8
+  },
+  {
+   "place": "Vancouver",
+   "month": 1,
+   "avgHighC": 6.5,
+   "avgLowC": 1.7,
+   "rainMm": 260,
+   "rainyDays": 18
+  },
+  {
+   "place": "Vancouver",
+   "month": 2,
+   "avgHighC": 6.5,
+   "avgLowC": 1.3,
+   "rainMm": 148,
+   "rainyDays": 16
+  },
+  {
+   "place": "Vancouver",
+   "month": 3,
+   "avgHighC": 9.2,
+   "avgLowC": 3.0,
+   "rainMm": 171,
+   "rainyDays": 16
+  },
+  {
+   "place": "Vancouver",
+   "month": 4,
+   "avgHighC": 12.0,
+   "avgLowC": 5.3,
+   "rainMm": 126,
+   "rainyDays": 15
+  },
+  {
+   "place": "Vancouver",
+   "month": 5,
+   "avgHighC": 16.4,
+   "avgLowC": 9.4,
+   "rainMm": 66,
+   "rainyDays": 9
+  },
+  {
+   "place": "Vancouver",
+   "month": 6,
+   "avgHighC": 19.3,
+   "avgLowC": 12.3,
+   "rainMm": 68,
+   "rainyDays": 10
+  },
+  {
+   "place": "Vancouver",
+   "month": 7,
+   "avgHighC": 22.4,
+   "avgLowC": 14.9,
+   "rainMm": 32,
+   "rainyDays": 5
+  },
+  {
+   "place": "Vancouver",
+   "month": 8,
+   "avgHighC": 22.5,
+   "avgLowC": 15.2,
+   "rainMm": 51,
+   "rainyDays": 6
+  },
+  {
+   "place": "Vancouver",
+   "month": 9,
+   "avgHighC": 18.3,
+   "avgLowC": 12.3,
+   "rainMm": 129,
+   "rainyDays": 12
+  },
+  {
+   "place": "Vancouver",
+   "month": 10,
+   "avgHighC": 13.2,
+   "avgLowC": 8.1,
+   "rainMm": 225,
+   "rainyDays": 15
+  },
+  {
+   "place": "Vancouver",
+   "month": 11,
+   "avgHighC": 8.6,
+   "avgLowC": 4.1,
+   "rainMm": 315,
+   "rainyDays": 19
+  },
+  {
+   "place": "Vancouver",
+   "month": 12,
+   "avgHighC": 5.6,
+   "avgLowC": 1.4,
+   "rainMm": 275,
+   "rainyDays": 20
+  },
+  {
+   "place": "Quebec City",
+   "month": 1,
+   "avgHighC": -6.0,
+   "avgLowC": -14.8,
+   "rainMm": 85,
+   "rainyDays": 12
+  },
+  {
+   "place": "Quebec City",
+   "month": 2,
+   "avgHighC": -4.6,
+   "avgLowC": -14.5,
+   "rainMm": 82,
+   "rainyDays": 12
+  },
+  {
+   "place": "Quebec City",
+   "month": 3,
+   "avgHighC": 1.0,
+   "avgLowC": -8.4,
+   "rainMm": 87,
+   "rainyDays": 11
+  },
+  {
+   "place": "Quebec City",
+   "month": 4,
+   "avgHighC": 8.1,
+   "avgLowC": -1.9,
+   "rainMm": 100,
+   "rainyDays": 12
+  },
+  {
+   "place": "Quebec City",
+   "month": 5,
+   "avgHighC": 17.8,
+   "avgLowC": 6.3,
+   "rainMm": 103,
+   "rainyDays": 12
+  },
+  {
+   "place": "Quebec City",
+   "month": 6,
+   "avgHighC": 22.1,
+   "avgLowC": 12.1,
+   "rainMm": 145,
+   "rainyDays": 13
+  },
+  {
+   "place": "Quebec City",
+   "month": 7,
+   "avgHighC": 25.1,
+   "avgLowC": 15.7,
+   "rainMm": 153,
+   "rainyDays": 16
+  },
+  {
+   "place": "Quebec City",
+   "month": 8,
+   "avgHighC": 23.9,
+   "avgLowC": 15.1,
+   "rainMm": 143,
+   "rainyDays": 15
+  },
+  {
+   "place": "Quebec City",
+   "month": 9,
+   "avgHighC": 20.2,
+   "avgLowC": 10.9,
+   "rainMm": 104,
+   "rainyDays": 10
+  },
+  {
+   "place": "Quebec City",
+   "month": 10,
+   "avgHighC": 12.7,
+   "avgLowC": 4.6,
+   "rainMm": 133,
+   "rainyDays": 11
+  },
+  {
+   "place": "Quebec City",
+   "month": 11,
+   "avgHighC": 4.1,
+   "avgLowC": -3.0,
+   "rainMm": 94,
+   "rainyDays": 12
+  },
+  {
+   "place": "Quebec City",
+   "month": 12,
+   "avgHighC": -2.3,
+   "avgLowC": -10.3,
+   "rainMm": 103,
+   "rainyDays": 13
   }
  ]
 }

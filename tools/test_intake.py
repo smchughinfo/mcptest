@@ -13,7 +13,7 @@ def call(token, args=None):
 
 tok = mint()
 c, err, p = call(tok)
-check("normal: partner rules load and recommendations come back", c == 200 and not err and p and len(p["recommendations"]) == 15, (c, err, p))
+check("normal: partner rules load and recommendations come back", c == 200 and not err and p and len(p["recommendations"]) == 18, (c, err, p))
 
 docker("stop", "mcptest-partnerconfig-1")
 try:
@@ -27,7 +27,7 @@ finally:
     up(CONFIG)
 
 c, err, p = call(tok)
-check("config service back: recovers on the very next request (nothing cached)", c == 200 and not err and p and len(p["recommendations"]) == 15, (c, err, p))
+check("config service back: recovers on the very next request (nothing cached)", c == 200 and not err and p and len(p["recommendations"]) == 18, (c, err, p))
 
 text = logs("mcptest-platform-1")
 check("platform log has the refusal (code + partner) for on-call", "code=PARTNER_RULES_UNAVAILABLE" in text and "partner=partner-test" in text)
@@ -41,13 +41,13 @@ c, err, p = call(mint(sub=ALICE))
 check("WRONG PARTNER: a test-issuer token for Alice (a member of the BANK's partner) is refused", c == 200 and err is True and p and p["error"]["code"] == "MEMBER_PARTNER_MISMATCH" and p["recommendations"] == [], (c, err, p))
 check("...and the public message names neither partner", p and "partner-" not in p["error"]["message"], p)
 c, err, p = call(mint(sub="aaaaaaaa-0000-0000-0000-000000000001"))
-check("an unknown member is treated as new: still gets recommendations, marked not personalized", c == 200 and not err and p and p["personalized"] is False and len(p["recommendations"]) == 15, (c, err, p))
+check("an unknown member is treated as new: still gets recommendations, marked not personalized", c == 200 and not err and p and p["personalized"] is False and len(p["recommendations"]) == 18, (c, err, p))
 dana = mint()   # Dana: a known member of the test partner
 c, err, p = call(dana); check("a known member is personalized", c == 200 and not err and p["personalized"] is True, (c, err, p))
 docker("stop", "mcptest-memberdata-1")
 try:
     c, err, p = call(dana)
-    check("member service DOWN: the member still gets recommendations (fail soft), just not personalized", c == 200 and not err and p and p["personalized"] is False and len(p["recommendations"]) == 15, (c, err, p))
+    check("member service DOWN: the member still gets recommendations (fail soft), just not personalized", c == 200 and not err and p and p["personalized"] is False and len(p["recommendations"]) == 18, (c, err, p))
 finally:
     docker("start", "mcptest-memberdata-1")
     up(MEMBERDATA)
