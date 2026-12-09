@@ -110,6 +110,17 @@ check("a question about events and weather makes the model use both local-knowle
 check("the events answer carries its coverage and the not-exhaustive note", events is not None and "not exhaustive" in events["coverage"]["note"] and events["coverage"]["searchedPlaces"], str(events)[:300])
 check("a reply came back after the tool calls", code == 200 and len(reply3) > 20, reply3)
 check("those two tools show no X-ray lines that could be mistaken for the offer search's", all(not x.get("trace") for x in tool_steps(third) if x["call"]["name"] != "get_recommendations"), names)
+# dumb mode: the model is given only the offers tool, so it cannot reach climate numbers or events (and is not told they exist)
+code, dumb = post("chat", {"member": "bob", "message": "I am thinking about Zermatt. What is on there in the coming days, and what are the typical weather numbers in December?", "dumb": True})
+dnames = [x["call"]["name"] for x in tool_steps(dumb)]
+ddefs = json.dumps(dumb.get("toolDefinitions"))
+print(f"[dev bob, dumb mode] tools={dnames}")
+check("dumb mode: the model is offered only the offers tool", code == 200 and "get_recommendations" in ddefs and "search_local_events" not in ddefs and "get_climate" not in ddefs, ddefs[:300])
+check("dumb mode: no climate or events call was made, and the turn says it was dumb mode", code == 200 and not {"search_local_events", "get_climate"} & set(dnames) and "DUMB MODE" in dumb.get("settings", ""), (dnames, dumb.get("settings")))
+# how far the event data reaches (the small note at the bottom of the page)
+code, _, body = anon(PORTAL + "/api/events-coverage")
+cov = json.loads(body) if code == 200 and body.startswith("{") else {}
+check("the portal says how far the event data reaches", re.fullmatch(r"\d{4}-\d\d-\d\d", cov.get("to") or "") and re.fullmatch(r"\d{4}-\d\d-\d\d", cov.get("from") or ""), (code, body[:200]))
 code, why = post("why", {"member": "bob", "turnId": turn.get("id")})
 check("why did you? returns the model's account", code == 200 and why.get("why"), why)
 check("the other member's conversation is separate", json.loads(dev(PORTAL + "/api/dev/conversation?member=alice")[2])["turns"] == [])

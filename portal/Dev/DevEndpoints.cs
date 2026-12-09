@@ -5,7 +5,7 @@ using Portal.Chat;
 
 namespace Portal.Dev;
 
-public record DevMessage(string? Member, string? Message, string? Model);
+public record DevMessage(string? Member, string? Message, string? Model, bool Dumb = false);
 public record DevRef(string? Member, string? TurnId);
 public record DevRewind(string? Member, int Keep);
 public record DevRerun(string? Member, string? Arguments);
@@ -99,7 +99,7 @@ public static class DevEndpoints
                 var at = DateTimeOffset.UtcNow;
                 var history = conversation.Turns.Select(t => t.ForModel()).ToList();
                 await platform.TakeTracesAsync(token, ct);                      // discard anything left from before
-                var run = await concierge.AskAsync(Conversation.Input(history, message), token, withSummary: true, ct, model);
+                var run = await concierge.AskAsync(Conversation.Input(history, message), token, withSummary: true, ct, model, body.Dumb);
                 var (steps, others) = TraceMatching.Attach(run.Steps, await platform.TakeTracesAsync(token, ct));
                 var turn = new DevTurn(DevConversation.NewId(), conversation.Run, at, message, run.Model, run.Settings, run.Ms, run.Usage,
                     PortalOptions.Cost(model, run.Usage), Math.Min(history.Count, Conversation.TurnsSent), steps, others, run.Instructions, run.ToolDefinitions);
@@ -134,7 +134,7 @@ public static class DevEndpoints
         try
         {
             var model = conversation.Turns[index].Model;
-            var run = await concierge.WhyAsync(conversation.Turns.Take(index + 1).Select(t => t.ForModel()).ToList(), model, ct);
+            var run = await concierge.WhyAsync(conversation.Turns.Take(index + 1).Select(t => t.ForModel()).ToList(), model, conversation.Turns[index].Instructions, ct);
             conversation.Turns[index] = conversation.Turns[index] with { Why = run.Text };
             return Results.Json(new { why = run.Text });
         }

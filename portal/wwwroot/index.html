@@ -41,7 +41,8 @@ bob@bank.test / bob-demo-pass1</div>
       <button class="pill member" data-member="alice">Alice</button><button class="pill member" data-member="bob">Bob</button>
       <button id="fresh">New conversation</button>
     </div>
-    <div class="who"><label class="dim" for="model">Model</label><select id="model"></select><span id="modelpill"></span></div>
+    <div class="who"><label class="dim" for="model">Model</label><select id="model"></select><span id="modelpill"></span>
+      <label class="dim" id="dumblabel" title="Dumb mode: the model is NOT given the climate or local-events tools (or told they exist). It can only look up bookable trips, so you can see what the concierge does without that extra information."><input type="checkbox" id="dumb"> Dumb mode</label><span id="dumbnote" class="dim" hidden>no climate or event data for the model</span></div>
     <div id="sections" class="who dim"><span>Show:</span></div>
     <div id="banner"></div>
     <div id="timeline"></div>
@@ -62,12 +63,21 @@ bob@bank.test / bob-demo-pass1</div>
   </div>
 </div>
 <p class="dim">A demo, not a real bank. The concierge is an OpenAI model with three read-only tools; the platform enforces the partner's rules no matter what it is asked.</p>
+<p id="coverage" class="dim" hidden style="font-size:.75rem;opacity:.7"></p>
 
 <script>
 const $ = id => document.getElementById(id);
 // Everything from the server is added with textContent, never as HTML.
 function add(tag, text, cls, parent) { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; (parent || $("log")).appendChild(e); return e; }
 function pretty(s) { try { let v = JSON.parse(s); if (v?.content?.[0]?.text) v = JSON.parse(v.content[0].text); return JSON.stringify(v, null, 2); } catch { return s ?? ""; } }
+
+// How far the event data reaches (it changes each time the events job runs). Small and quiet; shown only if the platform answers.
+fetch("/api/events-coverage").then(r => r.status === 200 ? r.json() : null).then(c => {
+  if (!c?.to) return;
+  const day = s => new Date(s.length === 10 ? s + "T00:00:00Z" : s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: s.length === 10 ? "UTC" : undefined });
+  $("coverage").textContent = "Event data runs through " + day(c.to) + (c.refreshedAt ? " (updated " + day(c.refreshedAt) + ")" : "") + ".";
+  $("coverage").hidden = false;
+}).catch(() => {});
 
 fetch("/me").then(r => r.json()).then(me => {
   $(me.signedIn ? "chat" : "signedout").hidden = false;

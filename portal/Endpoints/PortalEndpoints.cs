@@ -17,8 +17,26 @@ public static class PortalEndpoints
         app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
         app.MapGet("/login", () => Results.Challenge(new AuthenticationProperties { RedirectUri = "/" }, [OpenIdConnectDefaults.AuthenticationScheme]));
         app.MapGet("/me", Me);
+        app.MapGet("/api/events-coverage", EventsCoverage);   // public: only dates, for the small note at the bottom of the page
         app.MapPost("/api/chat", Chat).RequireAuthorization();
         app.MapPost("/logout", Logout);
+    }
+
+    private static (DateTimeOffset At, string Json)? _coverage;
+
+    /// <summary>How far the event data reaches, read from the platform (cached a few minutes). Says nothing if the platform cannot answer: the note is simply not shown.</summary>
+    private static async Task<IResult> EventsCoverage(IHttpClientFactory clients, IOptions<PortalOptions> options, CancellationToken ct)
+    {
+        if (_coverage is { } have && DateTimeOffset.UtcNow - have.At < TimeSpan.FromMinutes(5)) return Results.Text(have.Json, "application/json");
+        try
+        {
+            var http = clients.CreateClient();
+            http.Timeout = TimeSpan.FromSeconds(45);
+            var json = await http.GetStringAsync(new Uri(new Uri(options.Value.PlatformUrl), "events/coverage"), ct);
+            _coverage = (DateTimeOffset.UtcNow, json);
+            return Results.Text(json, "application/json");
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { return Results.NoContent(); }
     }
 
     private static IResult Me(HttpContext c, TokenStore store) =>
