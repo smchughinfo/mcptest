@@ -34,9 +34,10 @@ def wrapped(x, y, w, h, s, size, fill=CREAM, weight=400, opacity=1):
     factor = 0.62 if weight >= 600 else 0.56
     while True:
         lines = textwrap.wrap(s, width=max(10, int(w / (size * factor))))
-        if len(lines) > 1:                                          # even out the line lengths so a single word is never left alone
-            lines = textwrap.wrap(s, width=min(max(10, int(w / (size * factor))), -(-len(s) // len(lines)) + 3))
-        if len(lines) <= 2 or size <= 26: break
+        if len(lines) > 1:                                          # even out the line lengths so a single word is never left alone (never adding a line)
+            even = textwrap.wrap(s, width=min(max(10, int(w / (size * factor))), -(-len(s) // len(lines)) + 6))
+            if len(even) <= len(lines): lines = even
+        if len(lines) <= 2 or size <= 24: break
         size -= 1
     top = y + (h - 1.3 * size * len(lines)) / 2 + size * 0.95
     return "".join(t(x, top + i * 1.3 * size, ln, size, fill, weight, opacity=opacity) for i, ln in enumerate(lines))
