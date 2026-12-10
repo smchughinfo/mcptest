@@ -37,8 +37,7 @@ public class Concierge(HttpClient http, IOptions<PortalOptions> options, ILogger
         "conversation needs, with different words each time: get_recommendations finds trips this member can book; search_local_events says what " +
         "is happening in a town; get_climate gives typical weather numbers for a town in a month. ";
     private const string ToolsOffersOnly =
-        "You have one tool, get_recommendations, which finds trips this member can book. Use it as often as the conversation needs, with different words each time. " +
-        "You have no weather or local event information here: do not guess about either, and if asked, say you cannot look that up. ";
+        "You have one tool, get_recommendations, which finds trips this member can book. Use it as often as the conversation needs, with different words each time. ";
     private const string Offers =
         "Only offer trips that appear in " +
         "get_recommendations results, with their real prices; if a search comes back empty, say so and suggest what to relax. Do not claim things " +

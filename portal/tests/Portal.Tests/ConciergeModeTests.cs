@@ -21,6 +21,8 @@ public class ConciergeModeTests
         Assert.Contains("get_recommendations", text);
         Assert.DoesNotContain("search_local_events", text);
         Assert.DoesNotContain("get_climate", text);
-        Assert.Contains("do not guess", text);                       // it must say it cannot look weather or events up, not invent them
+        // The model is not told that weather or events could be looked up at all: this is the "without our extra tools" comparison, so it just does its best.
+        Assert.DoesNotContain("weather", text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("event", text, StringComparison.OrdinalIgnoreCase);
     }
 }
