@@ -25,15 +25,17 @@ public class VocabularyDriftTests : IAsyncLifetime
     }
     public async Task DisposeAsync() { await _db.DisposeAsync(); await _conn.DisposeAsync(); }
 
-    private static Tool Placeholders() => new() { Name = "t", Description = $"Values: {ModelVocabulary.Terms}. Regions: {ModelVocabulary.Regions}." };
+    private static Tool Placeholders() => new() { Name = "t", Description = $"Values: {ModelVocabulary.Terms}. Places: {ModelVocabulary.LocationTree}." };
 
     [Fact]
-    public async Task The_model_is_shown_every_component_and_tag_term_and_every_top_level_place()
+    public async Task The_model_is_shown_every_component_and_tag_term_and_every_place_inside_its_parents()
     {
         var shown = (await ModelVocabulary.FillAsync(Placeholders(), _db, default)).Description!;
         foreach (var t in await _db.Terms.Where(t => t.Kind == TermKinds.Component || t.Kind == TermKinds.Tag).ToListAsync())
             Assert.Contains($"{t.Term} ({t.Description.ToLowerInvariant()})", shown);
-        Assert.EndsWith("Regions: Alaska, Asia, Canada, Caribbean, Europe, Mexico, USA.", shown);
+        Assert.Contains("Canada (Alberta (Banff), British Columbia (Vancouver), Ontario (Niagara Falls), Quebec (Quebec City))", shown);
+        Assert.Contains("USA (Florida (Miami), Hawaii (Maui))", shown);
+        foreach (var place in await _db.Locations.Select(l => l.Name).ToListAsync()) Assert.Contains(place, shown);
         Assert.DoesNotContain("{", shown);
     }
 
@@ -43,7 +45,16 @@ public class VocabularyDriftTests : IAsyncLifetime
         var tool = Placeholders();
         _db.Locations.Add(new Platform.Domain.Location { Name = "Oceania" }); await _db.SaveChangesAsync();
         Assert.Contains("Oceania", (await ModelVocabulary.FillAsync(tool, _db, default)).Description);
-        Assert.Contains(ModelVocabulary.Regions, tool.Description);
+        Assert.Contains(ModelVocabulary.LocationTree, tool.Description);
+    }
+
+    [Fact]
+    public async Task The_event_list_shows_only_towns_with_event_data_but_still_inside_their_parents()
+    {
+        _db.EventRuns.Add(new Platform.Domain.EventRun { Location = "Niagara Falls", WeekStart = new DateOnly(2026, 12, 9), WeekEnd = new DateOnly(2026, 12, 15) });
+        await _db.SaveChangesAsync();
+        var shown = (await ModelVocabulary.FillAsync(new Tool { Name = "t", Description = $"Events: {ModelVocabulary.EventPlaces}." }, _db, default)).Description!;
+        Assert.Equal("Events: Canada (Ontario (Niagara Falls)).", shown);
     }
 
     [Fact]

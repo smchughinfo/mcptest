@@ -30,9 +30,9 @@ public class RecommendationTools(CallerAccessor caller, IRecommendationService s
     [McpServerTool(Name = Name, ReadOnly = true)]
     [Description("Find travel offers for the member making this request (identified by their sign-in, never by an argument). Every argument is an optional preference that narrows the results; none can widen them, and the partner's rules always apply. Results come best match first and never exceed the partner's limit. An empty list is a normal answer: nothing matched, so tell the member plainly and consider relaxing a preference. Only present offers that appear in the result. If the result is an error, no recommendations can be given right now: say so and do not guess.")]
     public async Task<CallToolResult> GetRecommendations(
-        [Description("Optional. Things every offer must contain. Values: " + ModelVocabulary.Terms + ".")] string[]? include = null,
-        [Description("Optional. Things no offer may contain, for example flight for a member who would rather not fly. Same values as include.")] string[]? avoid = null,
-        [Description("Optional. Places to consider, at any level: a region, country or town (for example Europe, Greece or Santorini). An offer matches if any of its stops is inside one of them. Regions: " + ModelVocabulary.Regions + ". An unknown name returns the names that would work.")] string[]? locations = null,
+        [Description("Optional. Kinds of things every offer must contain. Only these values are valid (places are not: use locations): " + ModelVocabulary.Terms + ".")] string[]? include = null,
+        [Description("Optional. Kinds of things no offer may contain, for example flight for a member who would rather not fly. Same values as include, never a place. There is no way to exclude a place: to stay out of one, list the places you do want in locations.")] string[]? avoid = null,
+        [Description("Optional. Places to consider, at any level: a region, country, state or town (for example Europe, Greece or Santorini). An offer matches if any of its stops is inside one of them. Our places, written parent (what is inside it): " + ModelVocabulary.LocationTree + ". An unknown name returns the names that would work.")] string[]? locations = null,
         [Description("Optional. Maximum price per person in US dollars, as a whole number.")] int? maxPricePerPerson = null,
         CancellationToken ct = default)
     {

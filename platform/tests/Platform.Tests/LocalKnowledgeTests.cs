@@ -251,7 +251,7 @@ public class LocalKnowledgeTests : IAsyncLifetime
     {
         var events = (await ServiceRegistration.FillTool(Described(nameof(LocalKnowledgeTools.SearchLocalEvents)), _db, default)).Description!;
         Assert.Contains("convention (trade shows, expos, congresses and conferences)", events);
-        Assert.Contains("Towns with event data right now: Lisbon, Zermatt.", events);
+        Assert.Contains("Towns with event data right now, written parent (what is inside it): Europe (Portugal (Lisbon), Switzerland (Zermatt)).", events);
         Assert.DoesNotContain("{", events);
         var climate = (await ServiceRegistration.FillTool(Described(nameof(LocalKnowledgeTools.GetClimate)), _db, default)).Description!;
         Assert.Contains("Lisbon", climate); Assert.Contains("Zermatt", climate); Assert.Contains("REQUIRED", climate); Assert.DoesNotContain("{", climate);

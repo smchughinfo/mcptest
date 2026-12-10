@@ -111,7 +111,7 @@ c, r, raw = call({"include": ["beach"]}, good); e = err(raw)
 check("unknown filter value -> an error that lists every valid value with its meaning", e and e["code"] == "UNKNOWN_FILTER_VALUE" and "cruise (a sea or river voyage)" in e["message"] and "hotel (accommodation)" in e["message"], e)
 check("...and the teaching error carries no recommendations", json.loads(raw["content"][0]["text"])["recommendations"] == [])
 desc = recs["description"] + " " + " ".join(p.get("description", "") for p in recs["inputSchema"]["properties"].values())
-check("the tool description shows the model the vocabulary (terms and regions)", "cruise (a sea or river voyage)" in desc and "Alaska, Asia, Canada, Caribbean, Europe, Mexico, USA" in desc, desc[:200])
+check("the tool description shows the model the vocabulary (terms and regions)", "cruise (a sea or river voyage)" in desc and "USA (Florida (Miami), Hawaii (Maui))" in desc, desc[:200])
 check("the arguments are exactly include, avoid, locations, maxPricePerPerson", props == {"include", "avoid", "locations", "maxpriceperperson"}, props)
 
 # ---- the two local-knowledge tools (events from the fixture files above; climate from the committed numbers) ----
@@ -136,7 +136,7 @@ c, r, raw = tool("search_local_events", {"keywords": ["\" OR 1=1 --", "title:*"]
 check("events: search syntax typed as a keyword is only words", c == 200 and not raw.get("isError"), str(raw)[:300])
 ev = next(t for t in tools if t["name"] == "search_local_events")
 evdesc = ev["description"] + " " + " ".join(p.get("description", "") for p in ev["inputSchema"]["properties"].values())
-check("events: the description shows the kinds and the towns with data, and says it is not exhaustive", "convention (trade shows, expos" in evdesc and "Lisbon, Zermatt" in evdesc and "NOT exhaustive" in evdesc and "{" not in evdesc, evdesc[:300])
+check("events: the description shows the kinds and the towns with data, and says it is not exhaustive", "convention (trade shows, expos" in evdesc and "Europe (Portugal (Lisbon), Switzerland (Zermatt))" in evdesc and "NOT exhaustive" in evdesc and "{" not in evdesc, evdesc[:300])
 c, r, raw = tool("get_climate", {})
 check("climate: a missing month teaches", raw["isError"] and json.loads(raw["content"][0]["text"])["error"]["code"] == "MONTH_REQUIRED", str(raw)[:300])
 c, r, raw = tool("get_climate", {"month": 12, "places": ["Zermatt", "Miami"]})
@@ -150,7 +150,7 @@ c, r, raw = tool("search_local_events", {}, mint(scope="something:else"))
 check("the new tools need the same scope (wrong scope -> 403)", c == 403, c)
 
 # ---- untrusted input ----
-for name, args in [("11 include values", {"include": ["hotel"] * 11}), ("a value with markup", {"avoid": ["<script>"]}),
+for name, args in [("41 include values", {"include": ["hotel"] * 41}), ("a value with markup", {"avoid": ["<script>"]}),
                    ("an overlong location", {"locations": ["x" * 41]}), ("negative price", {"maxPricePerPerson": -5}), ("price too large", {"maxPricePerPerson": 10**7})]:
     c, r, raw = call(args, good)
     check(f"rejects {name}", r is None and raw is not None and raw.get("isError") is True, str(raw)[:120])

@@ -8,9 +8,10 @@ namespace Platform.Tools;
 /// <summary>What every tool does with the model's arguments and its own answer. The model may itself have been fed untrusted text, so the arguments get a structural check here; vocabulary mistakes are the services' job and TEACH.</summary>
 public static partial class ToolInput
 {
-    public const int MaxValues = 10;
+    /// <summary>A guard against absurd input only. It must stay well above the number of towns we have, or a list such as "everywhere outside one country" is refused.</summary>
+    public const int MaxValues = 40;
 
-    /// <summary>A list of short words: at most 10, each 1-40 letters, digits, spaces, '&amp;', '-' or apostrophes. Anything else is refused outright (an MCP error, not an answer).</summary>
+    /// <summary>A list of short words: at most <see cref="MaxValues"/>, each 1-40 letters, digits, spaces, '&amp;', '-' or apostrophes. Anything else is refused outright (an MCP error, not an answer).</summary>
     public static void CheckList(string name, string[] list)
     {
         if (list.Length > MaxValues) throw new McpException($"At most {MaxValues} values in {name}.");
