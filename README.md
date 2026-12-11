@@ -4,6 +4,8 @@ An MCP server that gives a travel concierge agent recommendations for the signed
 
 The written deliverable (architecture, runbook, AI usage log) is submitted as a separate document. This file is how to see it and run it.
 
+Source with its full commit history: **https://github.com/smchughinfo/mcptest**
+
 ## See it live
 
 **https://vibes.seanmchugh.dev/travel** — the apps sleep when idle, so the first load can take a couple of minutes while they wake.
