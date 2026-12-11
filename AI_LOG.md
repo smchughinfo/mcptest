@@ -265,3 +265,8 @@ Session: roughly 2026-12-01 to 2026-12-03. Tooling: Claude Code driving a Window
 - **Asked:** Preparing the video, the human noticed that an earlier restructuring had only moved HTML strings from one C# file into others, and asked for proper files and how much complexity that would add.
 - **Came back:** Five .html files and one .css file; about twenty lines of C# that load a page and fill its blanks, HTML-encoding every value (before, each place had to remember to). No view engine, no new packages, login logic untouched.
 - **Checked:** Screenshots of the five pages before and after are pixel-identical; the bank smoke test (12) and the OAuth suite (39) on the local copy; the bank redeployed and the cloud test (41). Noted, not changed: the build warns that a package pulled in indirectly (Microsoft.Bcl.Cryptography 10.0.2) has a published high-severity advisory.
+
+## 44. Final pass before submission
+- **Asked:** Package everything for submission, give it a last think and clean it up.
+- **Came back:** The challenge page takes the code as any file, with the README document and video separate; the AI recommended a zip of the public repository with its link inside. Cleanup: two published package advisories fixed (versions pinned to patched ones), a video-only script removed, personal folder paths taken out of the figure scripts, the Compose project name fixed so the test scripts work from any folder, and a short README added to the repository on how to see and run it (not the written deliverable).
+- **Checked:** Unit tests (208 and 8); no vulnerable packages reported; all three apps redeployed and the cloud test (41); the zip unpacked into a fresh folder and run as the README says.

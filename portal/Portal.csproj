@@ -10,6 +10,8 @@
     <Content Remove="tests/**" />
   </ItemGroup>
   <ItemGroup>
+    <!-- pulled in indirectly at an older version with a published advisory; pinned to the patched one -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Azure.Identity" Version="1.*" />
     <PackageReference Include="Azure.Storage.Blobs" Version="12.*" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.*" />

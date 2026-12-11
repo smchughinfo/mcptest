@@ -4,6 +4,8 @@
 # There is no portal here (the chat needs OpenAI to reach the platform from the internet, so the chat runs in the cloud only).
 # Two things exist only in this local copy and are switched off in the cloud: a test token issuer for the platform, and a test client at the bank.
 # Ports: bank 5080, platform 5090 (MCP at /mcp), partner config 5100, member data 5110. The last two are published on 127.0.0.1 only.
+# The project name is fixed, so the containers are called mcptest-...-1 (which the test scripts expect) whatever folder this is in.
+name: mcptest
 services:
   bank:
     build: ./bank

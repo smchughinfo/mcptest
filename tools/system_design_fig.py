@@ -113,4 +113,4 @@ def export(folder):
         b.close()
 
 if __name__ == "__main__":
-    export(sys.argv[1] if len(sys.argv) > 1 else "/mnt/c/Users/seanm/Desktop/mcptest-video")
+    export(sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/mcptest-video"))
