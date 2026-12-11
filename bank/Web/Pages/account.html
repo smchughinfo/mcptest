@@ -1,0 +1,10 @@
+<div class="card">
+  <b>{{email}}</b><br>
+  Checking balance: <b>$1,234.56</b> <span class="dim">(pretend)</span>
+  <p class="dim">Your member id (this is the <code>sub</code> in your tokens):<br><code>{{memberId}}</code></p>
+  <p class="travel"><a href="{{portal}}">Book travel &rarr;</a></p>
+</div>
+<form method="post" action="/logout">
+  <input type="hidden" name="{{antiforgeryName}}" value="{{antiforgeryToken}}">
+  <button>Log out</button>
+</form>

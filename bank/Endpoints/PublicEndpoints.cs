@@ -15,5 +15,5 @@ public static class PublicEndpoints
     private static IResult Home(HttpContext c) =>
         c.User.Identity?.IsAuthenticated == true
             ? Results.Redirect("/account")
-            : Page("Welcome", """<div class="card">Welcome. <a href="/login">Log in</a> or <a href="/register">open an account</a>.</div>""");
+            : Page("Welcome", "home");
 }

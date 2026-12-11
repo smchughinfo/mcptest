@@ -1,0 +1,10 @@
+<div class="card">
+  <form method="post" action="/register">
+    <input type="hidden" name="{{antiforgeryName}}" value="{{antiforgeryToken}}">
+    <label>Email<input name="email" type="email" required autocomplete="email"></label>
+    <label>Password (8+ chars)<input name="password" type="password" required autocomplete="new-password"></label>
+    <button>Open account</button>
+    <p class="err">{{error}}</p>
+  </form>
+</div>
+<p class="dim"><a href="/login">Already have an account?</a></p>

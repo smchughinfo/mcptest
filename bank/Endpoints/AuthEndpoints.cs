@@ -18,13 +18,8 @@ public static class AuthEndpoints
     }
 
     // ---- Register ----
-    private static IResult RegisterForm(HttpContext c, IAntiforgery af, string? error) => Page("Open an account", $"""
-<div class="card"><form method="post" action="/register">{AntiforgeryField(c, af)}
-<label>Email<input name="email" type="email" required autocomplete="email"></label>
-<label>Password (8+ chars)<input name="password" type="password" required autocomplete="new-password"></label>
-<button>Open account</button>{ErrorLine(error)}
-</form></div><p class="dim"><a href="/login">Already have an account?</a></p>
-""");
+    private static IResult RegisterForm(HttpContext c, IAntiforgery af, string? error) =>
+        Page("Open an account", "register", [.. Antiforgery(c, af), ("error", error)]);
 
     private static async Task<IResult> Register([FromForm] string email, [FromForm] string password,
         UserManager<IdentityUser> users, SignInManager<IdentityUser> signIn)
@@ -39,13 +34,8 @@ public static class AuthEndpoints
     }
 
     // ---- Login ----
-    private static IResult LoginForm(HttpContext c, IAntiforgery af, string? error, string? returnUrl) => Page("Log in", $"""
-<div class="card"><form method="post" action="/login">{AntiforgeryField(c, af)}<input type="hidden" name="returnUrl" value="{Encode(returnUrl)}">
-<label>Email<input name="email" type="email" required autocomplete="email"></label>
-<label>Password<input name="password" type="password" required autocomplete="current-password"></label>
-<button>Log in</button>{ErrorLine(error)}
-</form></div><p class="dim"><a href="/register">Open an account</a></p>
-""");
+    private static IResult LoginForm(HttpContext c, IAntiforgery af, string? error, string? returnUrl) =>
+        Page("Log in", "login", [.. Antiforgery(c, af), ("returnUrl", returnUrl), ("error", error)]);
 
     private static async Task<IResult> Login([FromForm] string email, [FromForm] string password, [FromForm] string? returnUrl, SignInManager<IdentityUser> signIn)
     {
@@ -65,5 +55,4 @@ public static class AuthEndpoints
         return Results.Redirect("/");
     }
 
-    private static string ErrorLine(string? error) => error is null ? "" : $"<p class=\"err\">{Encode(error)}</p>";
 }

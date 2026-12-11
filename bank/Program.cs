@@ -10,6 +10,7 @@ builder.AddBankServices();          // Startup/ServiceRegistration.cs
 var app = builder.Build();
 await app.SeedDatabaseAsync();      // Startup/DatabaseSeeder.cs
 
+app.UseStaticFiles();               // wwwroot/bank.css
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
