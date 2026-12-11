@@ -7,6 +7,7 @@ from lib import check, curl as raw_curl, database, docker, finish, logs, mcp as 
 
 BANK, PLATFORM = "http://localhost:5080", "http://localhost:5090"
 ISSUER = os.environ.get("BANK_ISSUER", "http://localhost:5080/")
+if not (up(BANK, 90) and up(PLATFORM, 90)): sys.exit("the bank or the platform did not come up: is `docker compose up -d` running?")
 CLIENT, REDIRECT = "test-cli", "http://127.0.0.1/callback"
 SCOPE = "openid email recommendations:read offline_access"
 ALICE = ("alice@bank.test", "alice-demo-pass1", "11111111-1111-1111-1111-111111111111")
